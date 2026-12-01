@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import PanelBar from '../components/PanelBar'
 import ClaudeConnect from '../components/ClaudeConnect'
@@ -380,9 +381,40 @@ function Promotions({ business }: { business: Business }) {
 }
 
 /** El QR para que los clientes se unan, y el cartel para imprimirlo. */
+/** La oferta del cartel, en una línea, del primer programa abierto (las gift cards se venden en caja). */
+function posterOffer(programs: Program[] | null) {
+  const p = programs?.find((x) => x.active && x.type !== 'giftcard')
+  if (!p) return null
+  switch (p.type) {
+    case 'sellos':
+      return `Junta ${p.stamps_goal} sellos y te llevas ${p.reward}`
+    case 'puntos':
+      return `Junta puntos en cada compra y canjéalos por ${p.reward}`
+    case 'cashback':
+      return `Te regresamos el ${(p.cashback_bp ?? 0) / 100} % de cada compra`
+    default:
+      return null
+  }
+}
+
+/** Imprime solo el cartel (una hoja): el resto de la página se esconde mientras se imprime. */
+function printPoster() {
+  document.body.classList.add('printing-poster')
+  const done = () => {
+    document.body.classList.remove('printing-poster')
+    window.removeEventListener('afterprint', done)
+  }
+  window.addEventListener('afterprint', done)
+  window.print()
+  // Algunos navegadores no avisan al terminar: se limpia igual al volver.
+  window.setTimeout(done, 1000)
+}
+
 function JoinPoster({ business }: { business: Business }) {
   const url = appUrl(`unete/${business.slug}`)
   const [copied, setCopied] = useState(false)
+  const { data: programs } = useApi<Program[]>(`/businesses/${business.id}/programs`)
+  const offer = posterOffer(programs)
   return (
     <>
       <div className="panel stack no-print" data-tour="cartel">
@@ -401,7 +433,7 @@ function JoinPoster({ business }: { business: Business }) {
               {url}
             </a>
             <div className="row">
-              <button className="btn btn-primary" onClick={() => window.print()}>
+              <button type="button" className="btn btn-ghost" onClick={printPoster}>
                 Imprimir cartel
               </button>
               <button
@@ -416,13 +448,26 @@ function JoinPoster({ business }: { business: Business }) {
           </div>
         </div>
       </div>
-      <div className="print-only">
-        <BrandMark size={64} />
-        <h1>{business.name}</h1>
-        <p style={{ fontSize: 24, margin: 0 }}>Escanea, únete y gana premios en cada visita</p>
-        <Qr value={url} alt="" size={800} />
-        <p style={{ fontSize: 18, margin: 0 }}>Tu tarjeta se guarda en Apple Wallet o Google Wallet</p>
-      </div>
+      {/* El cartel impreso: fuera del panel (en <body>) para que ocupe la hoja completa, sin columnas ni menú */}
+      {createPortal(
+        <div className="poster" aria-hidden="true">
+          <div className="poster-brand">
+            <BrandMark size={64} />
+          </div>
+          <h1 className="poster-name">{business.name}</h1>
+          <p className="poster-lead">{offer ?? 'Únete y gana premios en cada visita'}</p>
+          <div className="poster-qr">
+            <Qr value={url} alt="" size={800} />
+          </div>
+          <ol className="poster-steps">
+            <li>Escanea el código con la cámara</li>
+            <li>Pon tu nombre y tu celular</li>
+            <li>Guarda tu tarjeta en el Wallet</li>
+          </ol>
+          <p className="poster-url">{url.replace(/^https?:\/\//, '')}</p>
+        </div>,
+        document.body,
+      )}
     </>
   )
 }

@@ -966,11 +966,7 @@ h3 {
   }
 }
 
-/* Cartel para imprimir y pegar en el mostrador (Panel → Imprimir cartel) */
-.print-only {
-  display: none;
-}
-
+/* Al imprimir: sin el fondo ni lo que solo sirve en pantalla */
 @media print {
   body {
     background: #fff;
@@ -980,22 +976,91 @@ h3 {
   .no-print {
     display: none !important;
   }
+}
 
-  .print-only {
-    display: grid;
-    gap: 24px;
-    justify-items: center;
+/* El cartel para el mostrador (Panel → Imprimir cartel): una hoja carta o A4, en blanco y negro, con medidas fijas
+   que caben con los márgenes de la impresora. Solo se ve al imprimirlo. */
+.poster {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body.printing-poster > *:not(.poster) {
+    display: none !important;
+  }
+
+  body.printing-poster .poster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7mm;
+    padding-top: 6mm;
     text-align: center;
-    padding: 40px;
+    color: #000;
+    font-family: var(--font-sans);
+    break-inside: avoid;
   }
 
-  .print-only img {
-    width: 9cm;
-    height: 9cm;
+  .poster-brand img,
+  .poster-brand svg {
+    width: 20mm;
+    height: 20mm;
   }
 
-  .print-only h1 {
-    font-size: 40px;
+  .poster-name {
+    margin: 0;
+    font-size: 38pt;
+    line-height: 1.1;
+    font-weight: 600;
+  }
+
+  .poster-lead {
+    margin: 0;
+    max-width: 150mm;
+    font-size: 17pt;
+    line-height: 1.3;
+  }
+
+  .poster-qr {
+    padding: 6mm;
+    border: 0.6mm solid #000;
+    border-radius: 6mm;
+  }
+
+  .poster-qr img {
+    display: block;
+    width: 120mm;
+    height: 120mm;
+  }
+
+  .poster-steps {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 8mm;
+    list-style: none;
+    counter-reset: paso;
+    font-size: 12pt;
+  }
+
+  .poster-steps li {
+    counter-increment: paso;
+    max-width: 48mm;
+  }
+
+  .poster-steps li::before {
+    content: counter(paso) '. ';
+    font-weight: 600;
+  }
+
+  .poster-url {
+    margin: 0;
+    font-size: 11pt;
+    color: #333;
   }
 }
 
@@ -1868,8 +1933,7 @@ body.tour-on {
   order: 5;
 }
 
-.home-side [data-tour='cartel'],
-.home-side .print-only {
+.home-side [data-tour='cartel'] {
   order: 6;
 }
 
