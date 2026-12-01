@@ -2079,3 +2079,8 @@ body.tour-on {
     display: block;
   }
 }
+
+/* El botón tocado mientras carga la página nueva */
+.side-link.pending {
+  opacity: 0.75;
+}

@@ -73,12 +73,34 @@ export function InstallApp({ compact = false }: { compact?: boolean }) {
   )
 }
 
+// Las páginas del panel se cargan aparte; al abrir el panel se bajan todas, así cambiar de página es inmediato.
+const preloadPages = () =>
+  Promise.allSettled([
+    import('../pages/PanelHome'),
+    import('../pages/Dashboard'),
+    import('../pages/Scan'),
+    import('../pages/ProgramPage'),
+    import('../pages/NewProgram'),
+    import('../pages/StaffCardPage'),
+    import('../pages/Assistant'),
+    import('../pages/BackOffice'),
+  ])
+
 function Sidebar() {
   const { user, signOut } = useAuth()
   const { current } = useBusinesses()
   const { data: programs } = useApi<Program[]>(current ? `/businesses/${current.id}/programs` : null)
   const location = useLocation()
   const operator = isDemoUser(user) || location.pathname.startsWith('/bo')
+  // El botón tocado se marca al momento, aunque la página nueva tarde un poco en aparecer.
+  const [pending, setPending] = useState<string | null>(null)
+  useEffect(() => setPending(null), [location.pathname])
+  useEffect(() => {
+    void preloadPages()
+  }, [])
+  const linkClass = (to: string) => ({ isActive }: { isActive: boolean }) =>
+    `side-link${isActive || pending === to ? ' active' : ''}${pending === to ? ' pending' : ''}`
+  const go = (to: string) => () => setPending(to)
 
   return (
     <aside className="sidebar no-print" aria-label="Menú">
@@ -87,39 +109,44 @@ function Sidebar() {
       </div>
       {current && <p className="side-business">{current.name}</p>}
       <nav className="side-nav">
-        <NavLink className="side-link" to="/panel" end>
+        <NavLink className={linkClass('/panel')} onClick={go('/panel')} to="/panel" end>
           <Icon name="inicio" /> Inicio
         </NavLink>
-        <NavLink className="side-link" to="/panel/tablero">
+        <NavLink className={linkClass('/panel/tablero')} onClick={go('/panel/tablero')} to="/panel/tablero">
           <Icon name="tablero" /> Tablero
         </NavLink>
-        <NavLink className="side-link" to="/panel/escanear">
+        <NavLink className={linkClass('/panel/escanear')} onClick={go('/panel/escanear')} to="/panel/escanear">
           <Icon name="escanear" /> Escanear tarjeta
         </NavLink>
 
         <p className="side-label">Programas</p>
         {programs?.map((p) => (
-          <NavLink key={p.id} className="side-link side-program" to={`/panel/programas/${p.id}`}>
+          <NavLink
+            key={p.id}
+            className={(state) => `${linkClass(`/panel/programas/${p.id}`)(state)} side-program`}
+            onClick={go(`/panel/programas/${p.id}`)}
+            to={`/panel/programas/${p.id}`}
+          >
             <span className="side-dot" style={{ background: p.color }}>
               <TypeIcon type={p.type} size={12} />
             </span>
             <span className="side-text">{p.name}</span>
           </NavLink>
         ))}
-        <NavLink className="side-link" to="/panel/programas/nuevo" end>
+        <NavLink className={linkClass('/panel/programas/nuevo')} onClick={go('/panel/programas/nuevo')} to="/panel/programas/nuevo" end>
           <Icon name="nuevo" /> Nuevo programa
         </NavLink>
 
         <p className="side-label">Más</p>
-        <NavLink className="side-link" to="/panel/asistente">
+        <NavLink className={linkClass('/panel/asistente')} onClick={go('/panel/asistente')} to="/panel/asistente">
           <Icon name="claude" /> Asistente
         </NavLink>
         {operator && (
-          <NavLink className="side-link" to="/bo">
+          <NavLink className={linkClass('/bo')} onClick={go('/bo')} to="/bo">
             <Icon name="red" /> Back office
           </NavLink>
         )}
-        <NavLink className="side-link" to="/guia">
+        <NavLink className={linkClass('/guia')} onClick={go('/guia')} to="/guia">
           <Icon name="guia" /> Cómo se usa
         </NavLink>
       </nav>
