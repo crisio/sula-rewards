@@ -11,6 +11,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.cristopherpineda.sularewards.core.Config
 
 /** Los colores de la web (src/styles.css) y de la app de iPhone, con su versión para modo oscuro. */
 @Immutable
@@ -24,6 +25,9 @@ data class SulaColors(
     val accent: Color,
     val danger: Color,
     val success: Color,
+    /** El botón principal: tinta en Sula Rewards, el naranja de la marca en ClinPays Rewards. */
+    val brand: Color,
+    val onBrand: Color,
 )
 
 private val Light = SulaColors(
@@ -36,6 +40,8 @@ private val Light = SulaColors(
     accent = Color(0xFF4F3FE0),
     danger = Color(0xFFC8323C),
     success = Color(0xFF15803D),
+    brand = Color(0xFF1D1B26),
+    onBrand = Color(0xFFF1ECFB),
 )
 
 private val Dark = SulaColors(
@@ -48,6 +54,37 @@ private val Dark = SulaColors(
     accent = Color(0xFF9D93FF),
     danger = Color(0xFFFF7B83),
     success = Color(0xFF4ADE80),
+    brand = Color(0xFFF3F0FA),
+    onBrand = Color(0xFF14121B),
+)
+
+// ClinPays Rewards: el naranja y el gris de clinpays.com (brands/clinpays/theme.css).
+private val ClinpaysLight = SulaColors(
+    bg = Color(0xFFFFF8F1),
+    surface = Color(0xFFFFFFFF),
+    sunken = Color(0xFFFDF1E6),
+    ink = Color(0xFF262626),
+    muted = Color(0xFF6B6662),
+    line = Color(0xFFF0DFCF),
+    accent = Color(0xFFE8720F),
+    danger = Color(0xFFC8323C),
+    success = Color(0xFF15803D),
+    brand = Color(0xFFF48020),
+    onBrand = Color(0xFFFFFFFF),
+)
+
+private val ClinpaysDark = SulaColors(
+    bg = Color(0xFF15110E),
+    surface = Color(0xFF211B16),
+    sunken = Color(0xFF2A231D),
+    ink = Color(0xFFF7F1EA),
+    muted = Color(0xFFB3AAA1),
+    line = Color(0xFF3A3029),
+    accent = Color(0xFFFFA152),
+    danger = Color(0xFFFF7B83),
+    success = Color(0xFF4ADE80),
+    brand = Color(0xFFF48020),
+    onBrand = Color(0xFFFFFFFF),
 )
 
 private val LocalSulaColors = staticCompositionLocalOf { Light }
@@ -77,7 +114,13 @@ fun hexColor(hex: String): Color =
 @Composable
 fun SulaTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val c = if (dark) Dark else Light
+    val clinpays = Config.BRAND_ID == "clinpays"
+    val c = when {
+        clinpays && dark -> ClinpaysDark
+        clinpays -> ClinpaysLight
+        dark -> Dark
+        else -> Light
+    }
     val scheme = if (dark) {
         darkColorScheme(
             primary = c.accent, onPrimary = c.bg, secondary = c.ink, onSecondary = c.bg,

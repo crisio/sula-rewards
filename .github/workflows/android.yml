@@ -31,9 +31,9 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Pruebas y lint
-        run: ./gradlew testDebugUnitTest lintDebug
-      - name: APK de prueba
-        run: ./gradlew assembleDebug
+        run: ./gradlew testSulaDebugUnitTest lintSulaDebug lintClinpaysDebug
+      - name: APK de prueba (Sula Rewards y ClinPays Rewards)
+        run: ./gradlew assembleSulaDebug assembleClinpaysDebug
       - name: Llave de subida
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -50,7 +50,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease
+        run: ./gradlew bundleSulaRelease
       - name: Huella SHA-1 de la llave (para el cliente OAuth de Android en Google Cloud)
         if: env.ANDROID_KEYSTORE_PATH != ''
         env:
@@ -60,8 +60,9 @@ jobs:
         with:
           name: sula-rewards-android-${{ github.run_number }}
           path: |
-            android/app/build/outputs/bundle/release/*.aab
-            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/sulaRelease/*.aab
+            android/app/build/outputs/apk/sula/debug/*.apk
+            android/app/build/outputs/apk/clinpays/debug/*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: failure()

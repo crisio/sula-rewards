@@ -146,7 +146,7 @@ object LogoImage {
 
 /** El cartel para imprimir (como el de la web): logo, nombre, QR y cómo se guarda la tarjeta. */
 object Poster {
-    fun render(businessName: String, url: String): Bitmap {
+    fun render(context: Context, businessName: String, url: String): Bitmap {
         val width = 1800
         val ink = 0xFF1D1B26.toInt()
         val pad = 128f
@@ -162,7 +162,7 @@ object Poster {
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
         var y = pad
-        drawLogoMark(canvas, (width - logo) / 2f, y, logo)
+        drawBrandMark(context, canvas, (width - logo) / 2f, y, logo)
         y += logo + gap
         y = drawLayout(canvas, title, pad, y) + gap
         y = drawLayout(canvas, lead, pad, y) + gap
@@ -174,17 +174,11 @@ object Poster {
         return bitmap
     }
 
-    /** Los cuatro puntos de Sula Rewards (public/favicon.svg). */
-    fun drawLogoMark(canvas: Canvas, x: Float, y: Float, size: Float) {
-        val unit = size / 64f
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = 0xFF1D1B26.toInt()
-        canvas.drawRoundRect(RectF(x, y, x + size, y + size), 16 * unit, 16 * unit, paint)
-        listOf(Triple(22f, 22f, 0xFF4F3FE0), Triple(42f, 22f, 0xFFF2820F), Triple(22f, 42f, 0xFF16A34A), Triple(42f, 42f, 0xFFF1ECFB))
-            .forEach { (cx, cy, color) ->
-                paint.color = color.toInt()
-                canvas.drawCircle(x + cx * unit, y + cy * unit, 9 * unit, paint)
-            }
+    /** El símbolo de la marca (res/drawable/brand_mark.xml). */
+    fun drawBrandMark(context: Context, canvas: Canvas, x: Float, y: Float, size: Float) {
+        val mark = androidx.core.content.ContextCompat.getDrawable(context, com.cristopherpineda.sularewards.R.drawable.brand_mark) ?: return
+        mark.setBounds(x.toInt(), y.toInt(), (x + size).toInt(), (y + size).toInt())
+        mark.draw(canvas)
     }
 
     private fun layout(text: String, size: Float, color: Int, bold: Boolean, width: Int): StaticLayout {

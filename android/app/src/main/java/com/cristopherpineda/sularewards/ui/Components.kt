@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -62,8 +61,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -80,6 +77,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.cristopherpineda.sularewards.R
 import com.cristopherpineda.sularewards.core.ProgramType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -122,15 +122,15 @@ fun PrimaryButton(
         modifier = modifier.fillMaxWidth().heightIn(min = if (big) 64.dp else 52.dp),
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = c.ink,
-            contentColor = c.bg,
-            disabledContainerColor = c.ink.copy(alpha = if (busy) 0.8f else 0.3f),
-            disabledContentColor = c.bg.copy(alpha = 0.9f),
+            containerColor = c.brand,
+            contentColor = c.onBrand,
+            disabledContainerColor = c.brand.copy(alpha = if (busy) 0.8f else 0.3f),
+            disabledContentColor = c.onBrand.copy(alpha = 0.9f),
         ),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
     ) {
         if (busy) {
-            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = c.bg, strokeWidth = 2.5.dp)
+            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = c.onBrand, strokeWidth = 2.5.dp)
         } else {
             if (icon != null) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(if (big) 24.dp else 20.dp))
@@ -356,15 +356,10 @@ fun BusinessLogo(url: String?, name: String, size: Dp = 44.dp) {
     }
 }
 
-/** Cuatro puntos, uno por tipo de programa: sellos, puntos, cashback y gift cards (public/favicon.svg). */
+/** El símbolo de la marca (res/drawable/brand_mark.xml): los cuatro puntos de Sula o el de cada sabor. */
 @Composable
 fun LogoMark(size: Dp = 64.dp) {
-    Canvas(Modifier.size(size)) {
-        val unit = this.size.width / 64f
-        drawRoundRect(Sula.logoInk, cornerRadius = CornerRadius(16 * unit, 16 * unit))
-        listOf(Triple(22f, 22f, Sula.sellos), Triple(42f, 22f, Sula.puntos), Triple(22f, 42f, Sula.cashback), Triple(42f, 42f, Sula.logoLight))
-            .forEach { (x, y, color) -> drawCircle(color, radius = 9 * unit, center = Offset(x * unit, y * unit)) }
-    }
+    Image(painterResource(R.drawable.brand_mark), contentDescription = null, modifier = Modifier.size(size))
 }
 
 @Composable

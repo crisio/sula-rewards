@@ -35,6 +35,30 @@ android {
         }
     }
 
+    // Una app por marca (brands/<id>/ en la raíz del repo): mismo código, otro paquete, nombre, colores y API.
+    flavorDimensions += "brand"
+    productFlavors {
+        create("sula") {
+            dimension = "brand"
+            isDefault = true
+            applicationId = "com.cristopherpineda.sularewards"
+            buildConfigField("String", "BRAND_ID", "\"sula\"")
+            buildConfigField("String", "BRAND_NAME", "\"Sula Rewards\"")
+            buildConfigField("String", "BRAND_FOOTER", "\"Hecho en San Pedro Sula\"")
+            buildConfigField("String", "API_URL", "\"https://sula-rewards-api.cristopheropineda.workers.dev\"")
+            buildConfigField("String", "WEB_URL", "\"https://crisio.github.io/sula-rewards/\"")
+        }
+        create("clinpays") {
+            dimension = "brand"
+            applicationId = "com.pensolabs.clinpaysrewards"
+            buildConfigField("String", "BRAND_ID", "\"clinpays\"")
+            buildConfigField("String", "BRAND_NAME", "\"ClinPays Rewards\"")
+            buildConfigField("String", "BRAND_FOOTER", "\"Demo con la tecnología de Sula Rewards\"")
+            buildConfigField("String", "API_URL", "\"https://clinpays-rewards-api.cristopheropineda.workers.dev\"")
+            buildConfigField("String", "WEB_URL", "\"https://clinpays-rewards.pensolabs.com/\"")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

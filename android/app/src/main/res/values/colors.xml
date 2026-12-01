@@ -2,6 +2,7 @@
 <resources>
     <color name="bg">#F1ECFB</color>
     <color name="logo_ink">#1D1B26</color>
+    <color name="ic_launcher_background">#1D1B26</color>
     <color name="sellos">#4F3FE0</color>
     <color name="puntos">#F2820F</color>
     <color name="cashback">#16A34A</color>

@@ -158,13 +158,13 @@ fun ProfileScreen() {
             }
         }
 
-        FinePrint("Sula Rewards ${Config.version} · Hecho en San Pedro Sula", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        FinePrint("${Config.BRAND_NAME} ${Config.version} · ${Config.BRAND_FOOTER}", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }
 
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
-            title = { Text("¿Salir de Sula Rewards?") },
+            title = { Text("¿Salir de ${Config.BRAND_NAME}?") },
             text = { Text("Tus tarjetas siguen guardadas en tu cuenta para cuando vuelvas a entrar.") },
             confirmButton = {
                 TextButton(onClick = {

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.aspectRatio
 import com.cristopherpineda.sularewards.core.Api
 import com.cristopherpineda.sularewards.core.CardCode
+import com.cristopherpineda.sularewards.core.Config
 import com.cristopherpineda.sularewards.core.CustomerCard
 import com.cristopherpineda.sularewards.core.Fmt
 import com.cristopherpineda.sularewards.core.GoogleSaveUrl
@@ -176,7 +177,7 @@ fun AddCardScreen() {
             when (val result = CardCode.read(payload)) {
                 is CardCode.Scan.Card -> add(result.id)
                 is CardCode.Scan.JoinPoster -> Nav.replace(Screen.BusinessPage(result.slug))
-                CardCode.Scan.Unknown -> error = "Ese QR no es de una tarjeta de Sula Rewards."
+                CardCode.Scan.Unknown -> error = "Ese QR no es de una tarjeta de ${Config.BRAND_NAME}."
             }
         }
     }

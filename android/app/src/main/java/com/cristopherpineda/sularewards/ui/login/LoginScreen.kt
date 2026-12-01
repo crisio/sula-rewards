@@ -158,7 +158,7 @@ fun LoginScreen() {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.padding(top = 24.dp))
             LogoMark(76.dp)
-            Text("Sula Rewards", color = c.ink, fontSize = 36.sp, fontWeight = FontWeight.Black)
+            Text(Config.BRAND_NAME, color = c.ink, fontSize = 36.sp, fontWeight = FontWeight.Black)
             Text(
                 "Tus tarjetas de lealtad de San Pedro Sula en un solo lugar. Y si tienes negocio, tu caja para sumar y canjear.",
                 color = c.muted,

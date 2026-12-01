@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.cristopherpineda.sularewards.core.Api
 import com.cristopherpineda.sularewards.core.Business
 import com.cristopherpineda.sularewards.core.BusinessStore
+import com.cristopherpineda.sularewards.core.Config
 import com.cristopherpineda.sularewards.core.Fmt
 import com.cristopherpineda.sularewards.core.Nav
 import com.cristopherpineda.sularewards.core.Promotion
@@ -310,7 +311,7 @@ fun PromotionsScreen(business: Business) {
         onRefresh = { load() },
         spacing = 14.dp,
     ) {
-        FinePrint("Tus promociones salen en Explorar de la app de Sula Rewards para todos los clientes. Puedes tener hasta 5 activas.")
+        FinePrint("Tus promociones salen en Explorar de la app de ${Config.BRAND_NAME} para todos los clientes. Puedes tener hasta 5 activas.")
         error?.let { Notice(it) }
         val list = promotions
         when {

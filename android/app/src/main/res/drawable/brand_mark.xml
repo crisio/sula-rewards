@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El símbolo de la marca: los cuatro puntos de Sula Rewards (public/favicon.svg). Cada sabor lo reemplaza. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#1D1B26"
+        android:pathData="M16,0h32a16,16 0,0 1,16 16v32a16,16 0,0 1,-16 16h-32a16,16 0,0 1,-16 -16v-32a16,16 0,0 1,16 -16z" />
+    <path
+        android:fillColor="#4F3FE0"
+        android:pathData="M13,22a9,9 0,1 0,18 0a9,9 0,1 0,-18 0z" />
+    <path
+        android:fillColor="#F2820F"
+        android:pathData="M33,22a9,9 0,1 0,18 0a9,9 0,1 0,-18 0z" />
+    <path
+        android:fillColor="#16A34A"
+        android:pathData="M13,42a9,9 0,1 0,18 0a9,9 0,1 0,-18 0z" />
+    <path
+        android:fillColor="#F1ECFB"
+        android:pathData="M33,42a9,9 0,1 0,18 0a9,9 0,1 0,-18 0z" />
+</vector>

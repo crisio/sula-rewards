@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cristopherpineda.sularewards.core.Api
 import com.cristopherpineda.sularewards.core.CardProgram
+import com.cristopherpineda.sularewards.core.Config
 import com.cristopherpineda.sularewards.core.DirectoryBusiness
 import com.cristopherpineda.sularewards.core.FeedPromotion
 import com.cristopherpineda.sularewards.core.Fmt
@@ -139,7 +140,7 @@ fun ExploreScreen() {
                         )
                     }
                 }
-                SectionTitle("Negocios en Sula Rewards", Modifier.padding(top = 4.dp))
+                SectionTitle("Negocios en ${Config.BRAND_NAME}", Modifier.padding(top = 4.dp))
                 if (visibleBusinesses.isEmpty()) {
                     FinePrint(if (query.isBlank()) "Pronto habrá más negocios aquí." else "Ningún negocio con esa búsqueda.")
                 } else {

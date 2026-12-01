@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El isotipo de ClinPays (la moneda con la «C»), sacado de su logo en clinpays.com. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.0000"
+        android:scaleY="1.0000"
+        android:translateX="25.000"
+        android:translateY="25.600">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M29.8889 0C29.6509 0 29.413 0.0117012 29.179 0.019502C44.531 0.397842 56.8602 12.9533 56.8602 28.395C56.8602 43.8367 44.531 56.3921 29.179 56.7705C29.4169 56.7744 29.6509 56.7861 29.8889 56.7861C45.5685 56.7861 58.2799 44.0746 58.2799 28.395C58.2799 12.7153 45.5685 0 29.8889 0Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M56.2907 28.3915C56.2907 43.9346 43.6885 56.5368 28.1454 56.5368C12.6022 56.5368 0 43.9385 0 28.3915C0 12.8444 12.6022 0.246094 28.1454 0.246094C43.6885 0.246094 56.2907 12.8483 56.2907 28.3915Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M44.5856 42.1555C40.6501 46.6761 34.8463 49.5234 28.3677 49.5234C16.4714 49.5234 6.82571 39.8777 6.82571 27.9736C6.82571 16.0696 16.4714 6.43164 28.3677 6.43164C34.4601 6.43164 39.9636 8.95521 43.8757 13.0233L37.3893 19.7671C35.1661 17.3177 31.9444 15.777 28.3677 15.777C21.6317 15.777 16.1711 21.2376 16.1711 27.9736C16.1711 34.7096 21.6317 40.178 28.3677 40.178C32.116 40.178 35.4703 38.4852 37.7131 35.8134L44.5856 42.1555Z" />
+    </group>
+</vector>

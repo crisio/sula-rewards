@@ -199,7 +199,7 @@ private fun HomeScreen() {
                     Haptics.error(view)
                 }
                 CardCode.Scan.Unknown -> {
-                    codeError = "Ese QR no es de una tarjeta de Sula Rewards."
+                    codeError = "Ese QR no es de una tarjeta de ${Config.BRAND_NAME}."
                     Haptics.error(view)
                 }
             }
@@ -329,7 +329,7 @@ private fun JoinPoster(business: Business) {
         PrimaryButton("Compartir o imprimir el cartel", busy = busy, icon = Icons.Outlined.Print, onClick = {
             scope.launch {
                 busy = true
-                val poster = withContext(Dispatchers.Default) { Poster.render(business.name, url) }
+                val poster = withContext(Dispatchers.Default) { Poster.render(context, business.name, url) }
                 Links.shareImage(context, poster, "cartel-${business.slug}.png", "Cartel de ${business.name}")
                 busy = false
             }
