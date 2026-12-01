@@ -25,7 +25,9 @@
     "GOOGLE_IOS_CLIENT_ID": "",
     "GOOGLE_WEB_CLIENT_ID": "",
     // A dónde llegan los reportes de promociones que hacen los clientes desde la app.
-    "REPORTS_EMAIL": "hola@cristopherpineda.com"
+    "REPORTS_EMAIL": "hola@cristopherpineda.com",
+    // Back office de la red (src/admin.ts): correos de los operadores, separados por comas.
+    "ADMIN_EMAILS": ""
   },
   // Al publicar por primera vez, Cloudflare crea la base de datos automáticamente.
   "d1_databases": [{ "binding": "DB", "database_name": "sula-rewards", "migrations_dir": "migrations" }],
@@ -38,6 +40,9 @@
         "APP_NAME": "ClinPays Rewards",
         // Demo: el panel ofrece «Cargar comercios de ejemplo» (POST /demo/seed, src/demo.ts).
         "DEMO_SEED": "true",
+        // Demo abierta sin registrarse (src/demoOpen.ts): la cuenta compartida demo@demo.invalid, que también ve el
+        // back office de toda la red.
+        "DEMO_OPEN": "true",
         "APP_URL": "https://clinpays-rewards.pensolabs.com/",
         "ALLOWED_ORIGINS": "https://clinpays-rewards.pensolabs.com,https://clinpays-rewards-web.cristopheropineda.workers.dev,http://localhost:5173",
         "EMAIL_MODE": "resend",
@@ -49,7 +54,8 @@
         "APPLE_SIGNIN_KEY_ID": "",
         "GOOGLE_IOS_CLIENT_ID": "",
         "GOOGLE_WEB_CLIENT_ID": "",
-        "REPORTS_EMAIL": "hola@cristopherpineda.com"
+        "REPORTS_EMAIL": "hola@cristopherpineda.com",
+        "ADMIN_EMAILS": ""
       },
       "d1_databases": [{ "binding": "DB", "database_name": "clinpays-rewards", "migrations_dir": "migrations" }]
     }

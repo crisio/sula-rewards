@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { USER_COLUMNS, type AppEnv, type Env, type User } from './env'
+import { DEMO_EMAIL, USER_COLUMNS, type AppEnv, type Env, type User } from './env'
 import { hmac, randomCode, randomToken, safeEqual, sha256 } from './crypto'
 import { loginCodeMail, sendMail } from './email'
 import { fail } from './errors'
@@ -177,6 +177,8 @@ meRoutes.patch('/', async (c) => {
 // Los pases que los clientes guardaron en el Wallet dejan de actualizarse. Las tarjetas que tenía como cliente siguen
 // en sus negocios, solo dejan de estar en su cuenta.
 meRoutes.delete('/', async (c) => {
+  // La cuenta compartida de la demo abierta (src/demoOpen.ts) no se borra: se reinicia con POST /demo/reset.
+  if (c.var.user.email.toLowerCase() === DEMO_EMAIL) fail(403, 'La cuenta de demostración no se puede borrar')
   // Si entró con Apple, se le revoca el acceso a la app (lo pide la App Store). No bloquea el borrado.
   const { results: apple } = await c.env.DB.prepare(
     "SELECT refresh_token FROM identities WHERE user_id = ? AND provider = 'apple' AND refresh_token IS NOT NULL",
