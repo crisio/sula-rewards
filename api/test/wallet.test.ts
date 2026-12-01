@@ -69,7 +69,17 @@ describe('Apple Wallet', () => {
       organizationName: business.name,
       webServiceURL: 'https://api.test/apple/',
       backgroundColor: 'rgb(79, 63, 224)',
-      storeCard: { headerFields: [{ label: 'SELLOS', value: '7/8' }], secondaryFields: [{ value: 'Andrea Pérez' }, { value: 'Café gratis' }] },
+      logoText: business.name,
+      // Fondo oscuro: texto blanco
+      foregroundColor: 'rgb(255, 255, 255)',
+      storeCard: {
+        headerFields: [{ label: 'SELLOS', value: '7 de 8' }],
+        primaryFields: [{ label: 'sellos', value: '7 de 8' }],
+        secondaryFields: [
+          { label: 'CLIENTE', value: 'Andrea' },
+          { label: 'PARA TU PREMIO', value: 'Faltan 1' },
+        ],
+      },
       barcodes: [{ format: 'PKBarcodeFormatQR', message: cardId }],
     })
     expect(pass.authenticationToken.length).toBeGreaterThanOrEqual(16)
@@ -123,7 +133,7 @@ describe('Apple Wallet', () => {
     const latest = await call(passUrl, { env: vars, headers: auth })
     expect(latest.status).toBe(200)
     const pass = JSON.parse(strFromU8(unzipSync(new Uint8Array(await latest.res.arrayBuffer()))['pass.json']))
-    expect(pass.storeCard.headerFields[0].value).toBe('1/8')
+    expect(pass.storeCard.headerFields[0].value).toBe('1 de 8')
     expect((await call(passUrl, { env: vars, headers: { ...auth, 'If-Modified-Since': latest.res.headers.get('Last-Modified')! } })).status).toBe(304)
     expect((await call(passUrl, { env: vars })).status).toBe(401)
 
@@ -176,7 +186,7 @@ describe('Google Wallet', () => {
       hexBackgroundColor: '#4f3fe0',
       header: { defaultValue: { value: '3/8' } },
       barcode: { type: 'QR_CODE', value: cardId },
-      heroImage: { sourceUri: { uri: `https://api.test/public/cards/${cardId}/strip.png?v=3` } },
+      heroImage: { sourceUri: { uri: expect.stringMatching(new RegExp(`^https://api.test/public/cards/${cardId}/strip.png\\?v=\\d+$`)) } },
     })
     expect((await call(`/public/cards/${cardId}`, { env: vars })).data.wallet).toEqual({ apple: false, google: true })
   })

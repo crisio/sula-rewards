@@ -178,7 +178,95 @@ export const logoUrl = (origin: string, business: { id: string; logo_version: nu
   business.logo_version ? `${origin}/public/logos/${business.id}.png?v=${business.logo_version}` : null
 
 /** El negocio como lo ven el panel y la app: con la URL de su logo. */
-export const businessJson = <T extends { id: string; logo_version: number | null }>(origin: string, business: T) => ({
+export const businessJson = <T extends { id: string; logo_version: number | null; wordmark_version?: number | null }>(origin: string, business: T) => ({
   ...business,
   logo_url: logoUrl(origin, business),
+  wordmark_url: wordmarkUrl(origin, business),
 })
+
+// ---------------------------------------------------------------------------------------------------------------------
+// El logo horizontal (como «ITALO»): un PNG transparente de hasta 1200×600. Se le quita el margen transparente y se
+// sacan las versiones del pase, que caben en 160×50 puntos (lo más grande que Apple Wallet muestra arriba a la izquierda).
+
+const WORDMARK_MAX = 1200
+
+/** Recorta el margen casi transparente. */
+function trim(rgba: Uint8Array, width: number, height: number) {
+  let x0 = width
+  let y0 = height
+  let x1 = -1
+  let y1 = -1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (rgba[(y * width + x) * 4 + 3] > 12) {
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y < y0) y0 = y
+        if (y > y1) y1 = y
+      }
+    }
+  }
+  if (x1 < 0) fail(400, 'El logo está vacío (todo transparente)')
+  const w = x1 - x0 + 1
+  const h = y1 - y0 + 1
+  const out = new Uint8Array(w * h * 4)
+  for (let y = 0; y < h; y++) out.set(rgba.subarray(((y + y0) * width + x0) * 4, ((y + y0) * width + x1 + 1) * 4), y * w * 4)
+  return { rgba: out, width: w, height: h }
+}
+
+/** Reduce una imagen RGBA a w×h promediando el área de cada pixel (con alfa premultiplicado, sin bordes oscuros). */
+export function resizeRGBA(src: Uint8Array, sw: number, sh: number, dw: number, dh: number) {
+  const out = new Uint8Array(dw * dh * 4)
+  const fx = sw / dw
+  const fy = sh / dh
+  for (let y = 0; y < dh; y++) {
+    const sy0 = y * fy
+    const sy1 = sy0 + fy
+    for (let x = 0; x < dw; x++) {
+      const sx0 = x * fx
+      const sx1 = sx0 + fx
+      let r = 0
+      let g = 0
+      let b = 0
+      let a = 0
+      let area = 0
+      for (let yy = Math.floor(sy0); yy < Math.ceil(sy1); yy++) {
+        const wy = Math.min(yy + 1, sy1) - Math.max(yy, sy0)
+        for (let xx = Math.floor(sx0); xx < Math.ceil(sx1); xx++) {
+          const w = (Math.min(xx + 1, sx1) - Math.max(xx, sx0)) * wy
+          const i = (Math.min(yy, sh - 1) * sw + Math.min(xx, sw - 1)) * 4
+          const alpha = (src[i + 3] / 255) * w
+          r += src[i] * alpha
+          g += src[i + 1] * alpha
+          b += src[i + 2] * alpha
+          a += alpha
+          area += w
+        }
+      }
+      const i = (y * dw + x) * 4
+      if (a > 0) out.set([Math.round(r / a), Math.round(g / a), Math.round(b / a)], i)
+      out[i + 3] = Math.round((a / area) * 255)
+    }
+  }
+  return out
+}
+
+/** Valida el logo horizontal y saca el original (recortado) y las tres versiones del pase. */
+export function processWordmark(bytes: Uint8Array) {
+  if (bytes.length > MAX_BYTES) fail(413, 'El logo pesa demasiado (máximo 1.5 MB)')
+  const decoded = decodePng(bytes)
+  if (decoded.width > WORDMARK_MAX || decoded.height > WORDMARK_MAX) fail(400, `El logo debe medir como máximo ${WORDMARK_MAX} pixeles por lado`)
+  const { rgba, width, height } = trim(decoded.rgba, decoded.width, decoded.height)
+  if (width < 2 * height * 0.6) fail(400, 'Este logo es para uno horizontal (más ancho que alto). El cuadrado va en «Logo».')
+  const version = (scale: number) => {
+    const fit = Math.min((160 * scale) / width, (50 * scale) / height, 1)
+    const w = Math.max(1, Math.round(width * fit))
+    const h = Math.max(1, Math.round(height * fit))
+    return encodeRGBA(w, h, resizeRGBA(rgba, width, height, w, h))
+  }
+  return { original: encodeRGBA(width, height, rgba), pass1x: version(1), pass2x: version(2), pass3x: version(3) }
+}
+
+/** URL pública del logo horizontal, o null. */
+export const wordmarkUrl = (origin: string, business: { id: string; wordmark_version?: number | null }) =>
+  business.wordmark_version ? `${origin}/public/wordmarks/${business.id}.png?v=${business.wordmark_version}` : null

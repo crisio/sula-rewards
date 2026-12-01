@@ -2,6 +2,7 @@ import type { Business, Card, Env, Program } from './env'
 import { importRsaKey } from './der'
 import { cardUrl } from './apple'
 import { logoUrl } from './logo'
+import { cardDesign } from './cardDesign'
 import { formatCardId, headline, status } from './rules'
 
 // Google Wallet: pase genérico con el color del programa. El enlace «Guardar en Google Wallet» lleva el pase
@@ -19,6 +20,7 @@ export const classId = (env: Env, program: Program) => `${env.GOOGLE_WALLET_ISSU
 
 export function genericObject(env: Env, apiOrigin: string, card: Card, program: Program, business: Business) {
   const head = headline(program, card)
+  const design = cardDesign(program)
   return {
     id: objectId(env, card),
     classId: classId(env, program),
@@ -29,13 +31,13 @@ export function genericObject(env: Env, apiOrigin: string, card: Card, program: 
     subheader: localized(head.label),
     header: localized(head.value),
     textModulesData: [
-      { id: 'cliente', header: 'Cliente', body: card.customer_name },
+      { id: 'cliente', header: design.memberLabel, body: card.customer_name },
       { id: 'estado', header: program.name, body: status(program, card) },
     ],
     barcode: { type: 'QR_CODE', value: card.id, alternateText: formatCardId(card.id) },
-    // La versión en la URL hace que Google vuelva a bajar la imagen cuando cambian los sellos.
-    ...(program.type === 'sellos' && {
-      heroImage: { sourceUri: { uri: `${apiOrigin}/public/cards/${card.id}/strip.png?v=${card.stamps}` }, contentDescription: localized(head.value) },
+    // La versión en la URL hace que Google vuelva a bajar la imagen cuando cambian los sellos o el diseño.
+    ...((program.type === 'sellos' || design.pattern !== 'liso') && {
+      heroImage: { sourceUri: { uri: `${apiOrigin}/public/cards/${card.id}/strip.png?v=${card.updated_at}` }, contentDescription: localized(head.value) },
     }),
     linksModuleData: { uris: [{ id: 'tarjeta', uri: cardUrl(env, card.id), description: 'Ver mi tarjeta' }] },
   }

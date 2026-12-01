@@ -67,6 +67,8 @@ export interface Business {
   created_at: string
   /** Cambia cada vez que se sube el logo; NULL = sin logo. */
   logo_version: number | null
+  /** Igual, para el logo horizontal (el que va arriba en el pase, como «ITALO»). */
+  wordmark_version?: number | null
 }
 
 export interface Program {
@@ -82,6 +84,13 @@ export interface Program {
   cashback_bp: number | null
   active: number
   created_at: string
+  // El diseño de la tarjeta (src/cardDesign.ts); NULL = el valor por defecto.
+  text_color?: string | null
+  stamp_icon?: string | null
+  reward_icon?: string | null
+  pattern?: string | null
+  logo_text?: string | null
+  member_label?: string | null
 }
 
 export interface Card {
@@ -103,4 +112,4 @@ export interface Card {
 }
 
 /** Columnas del programa que viajan a la app (en la tarjeta pública y en el panel). */
-export const PROGRAM_COLUMNS = 'id, business_id, type, name, color, reward, stamps_goal, points_per_100, reward_points, cashback_bp, active, created_at'
+export const PROGRAM_COLUMNS = 'id, business_id, type, name, color, reward, stamps_goal, points_per_100, reward_points, cashback_bp, active, created_at, text_color, stamp_icon, reward_icon, pattern, logo_text, member_label'

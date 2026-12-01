@@ -5,8 +5,9 @@ import { fail } from './errors'
 import { appleConfigured, buildPkpass, pkpassResponse } from './apple'
 import { cardView, createCard, loadProgramAndBusiness, parseCustomer } from './cards'
 import { googleConfigured, saveUrl } from './google'
-import { programIcon, stampStrip } from './images'
-import { blobBytes, logoUrl } from './logo'
+import { programIcon, programStrip } from './images'
+import { blobBytes, logoUrl, wordmarkUrl } from './logo'
+import { cardDesign } from './cardDesign'
 import { todayInHonduras } from './promotions'
 
 // Sin sesión: la página del negocio para unirse, la tarjeta del cliente y sus pases de Wallet.
@@ -28,7 +29,8 @@ publicRoutes.get('/b/:slug', async (c) => {
   if (!business) fail(404, 'No encontramos ese negocio')
   const [{ results: programs }, { results: promotions }] = await c.env.DB.batch([
     c.env.DB.prepare(
-      `SELECT id, type, name, color, reward, stamps_goal, points_per_100, reward_points, cashback_bp FROM programs
+      `SELECT id, type, name, color, reward, stamps_goal, points_per_100, reward_points, cashback_bp,
+         text_color, stamp_icon, reward_icon, pattern, logo_text, member_label FROM programs
        WHERE business_id = ? AND active = 1 AND type != 'giftcard' ORDER BY created_at`,
     ).bind(business.id),
     c.env.DB.prepare(
@@ -42,7 +44,13 @@ publicRoutes.get('/b/:slug', async (c) => {
     city: business.city,
     category: business.category,
     logo_url: logoUrl(origin(c), business),
-    programs,
+    wordmark_url: wordmarkUrl(origin(c), business),
+    programs: (programs as (Program & Record<string, unknown>)[]).map(
+      ({ text_color, stamp_icon, reward_icon, pattern, logo_text, member_label, ...program }) => ({
+        ...program,
+        design: cardDesign({ color: program.color, text_color, stamp_icon, reward_icon, pattern, logo_text, member_label }),
+      }),
+    ),
     promotions,
   })
 })
@@ -83,6 +91,16 @@ publicRoutes.get('/logos/:file', async (c) => {
   const id = c.req.param('file').replace(/\.png$/, '')
   const row = await c.env.DB.prepare('SELECT original FROM business_logos WHERE business_id = ?').bind(id).first<{ original: unknown }>()
   if (!row) fail(404, 'Este negocio no tiene logo')
+  return new Response(blobBytes(row.original), {
+    headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' },
+  })
+})
+
+// El logo horizontal del negocio (igual que el logo: la URL lleva ?v=).
+publicRoutes.get('/wordmarks/:file', async (c) => {
+  const id = c.req.param('file').replace(/\.png$/, '')
+  const row = await c.env.DB.prepare('SELECT original FROM business_wordmarks WHERE business_id = ?').bind(id).first<{ original: unknown }>()
+  if (!row) fail(404, 'Este negocio no tiene logo horizontal')
   return new Response(blobBytes(row.original), {
     headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' },
   })
@@ -129,8 +147,9 @@ publicRoutes.get('/cards/:id/google', async (c) => {
 // Imagen de los sellos para Google Wallet (Apple la lleva dentro del .pkpass).
 publicRoutes.get('/cards/:id/strip.png', async (c) => {
   const { card, program } = await findCard(c, c.req.param('id'))
-  if (program.type !== 'sellos') fail(404, 'Esta tarjeta no tiene sellos')
-  return new Response(stampStrip(program.color, program.stamps_goal!, card.stamps, 2), {
+  const strip = programStrip(program, card, 2, 123, 0)
+  if (!strip) fail(404, 'Esta tarjeta no tiene sellos ni fondo')
+  return new Response(strip, {
     headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' },
   })
 })

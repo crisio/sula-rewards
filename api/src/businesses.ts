@@ -4,7 +4,8 @@ import { PROGRAM_COLUMNS, type AppEnv, type Business, type Card, type Program } 
 import { ownedBusiness } from './access'
 import { fail } from './errors'
 import { googleConfigured, syncGoogle } from './google'
-import { businessJson, processLogo, toBlob } from './logo'
+import { businessJson, processLogo, processWordmark, toBlob } from './logo'
+import { DESIGN_COLUMNS, parseDesign } from './design'
 import { createPromotion, listPromotions } from './promotions'
 import { parseProgram, text } from './rules'
 
@@ -81,15 +82,17 @@ businessRoutes.patch('/:id', async (c) => {
  * Después de cambiar el logo: los pases de Apple Wallet lo bajan la próxima vez que el iPhone pregunte (cambia su
  * updated_at) y los de Google Wallet se actualizan ya.
  */
-async function refreshPasses(c: Context<AppEnv>, business: Business) {
-  await c.env.DB.prepare('UPDATE cards SET updated_at = ? WHERE program_id IN (SELECT id FROM programs WHERE business_id = ?)')
-    .bind(Date.now(), business.id)
+export async function refreshPasses(c: Context<AppEnv>, business: Business, programId?: string) {
+  // Solo un programa (cuando cambia su diseño) o todos los del negocio (cuando cambia el logo).
+  const scope = programId ? 'program_id = ?' : 'program_id IN (SELECT id FROM programs WHERE business_id = ?)'
+  await c.env.DB.prepare(`UPDATE cards SET updated_at = ? WHERE ${scope}`)
+    .bind(Date.now(), programId ?? business.id)
     .run()
   if (!googleConfigured(c.env)) return
   const { results } = await c.env.DB.prepare(
-    `SELECT k.* FROM cards k JOIN programs p ON p.id = k.program_id WHERE p.business_id = ? AND k.google_saved = 1 LIMIT 200`,
+    `SELECT k.* FROM cards k JOIN programs p ON p.id = k.program_id WHERE p.business_id = ? AND k.google_saved = 1 ${programId ? 'AND p.id = ?' : ''} LIMIT 200`,
   )
-    .bind(business.id)
+    .bind(...(programId ? [business.id, programId] : [business.id]))
     .all<Card>()
   const programs = new Map<string, Program | null>()
   c.executionCtx.waitUntil(
@@ -133,6 +136,35 @@ businessRoutes.delete('/:id/logo', async (c) => {
   return c.json(businessJson(origin(c), updated))
 })
 
+// El logo horizontal (opcional): un PNG transparente, más ancho que alto. Va arriba a la izquierda del pase, como el
+// «ITALO» de ITALO Club. Si no hay, el pase usa el logo cuadrado y el nombre.
+businessRoutes.put('/:id/wordmark', async (c) => {
+  const business = await ownedBusiness(c, c.req.param('id'))
+  const wordmark = processWordmark(new Uint8Array(await c.req.arrayBuffer()))
+  const version = Date.now()
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO business_wordmarks (business_id, original, pass_1x, pass_2x, pass_3x) VALUES (?1, ?2, ?3, ?4, ?5)
+       ON CONFLICT (business_id) DO UPDATE SET original = ?2, pass_1x = ?3, pass_2x = ?4, pass_3x = ?5`,
+    ).bind(business.id, toBlob(wordmark.original), toBlob(wordmark.pass1x), toBlob(wordmark.pass2x), toBlob(wordmark.pass3x)),
+    c.env.DB.prepare('UPDATE businesses SET wordmark_version = ? WHERE id = ?').bind(version, business.id),
+  ])
+  const updated = { ...business, wordmark_version: version }
+  await refreshPasses(c, updated)
+  return c.json(businessJson(origin(c), updated))
+})
+
+businessRoutes.delete('/:id/wordmark', async (c) => {
+  const business = await ownedBusiness(c, c.req.param('id'))
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM business_wordmarks WHERE business_id = ?').bind(business.id),
+    c.env.DB.prepare('UPDATE businesses SET wordmark_version = NULL WHERE id = ?').bind(business.id),
+  ])
+  const updated = { ...business, wordmark_version: null }
+  await refreshPasses(c, updated)
+  return c.json(businessJson(origin(c), updated))
+})
+
 // Promociones del negocio (se cambian y se borran en /promotions/:id).
 businessRoutes.get('/:id/promotions', async (c) => c.json(await listPromotions(c, await ownedBusiness(c, c.req.param('id')))))
 
@@ -152,14 +184,25 @@ businessRoutes.get('/:id/programs', async (c) => {
 
 businessRoutes.post('/:id/programs', async (c) => {
   const business = await ownedBusiness(c, c.req.param('id'))
-  const fields = parseProgram(await c.req.json<Record<string, unknown>>().catch(() => ({})))
+  const body = await c.req.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>)
+  const fields = parseProgram(body)
+  const design = parseDesign(body)
   const count = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM programs WHERE business_id = ?').bind(business.id).first<number>('n')
   if ((count ?? 0) >= MAX_PROGRAMS) fail(409, `Puedes tener hasta ${MAX_PROGRAMS} programas por negocio`)
 
-  const program: Program = { id: crypto.randomUUID(), business_id: business.id, ...fields, active: 1, created_at: new Date().toISOString() }
+  const program: Program = {
+    id: crypto.randomUUID(),
+    business_id: business.id,
+    ...fields,
+    active: 1,
+    created_at: new Date().toISOString(),
+    ...Object.fromEntries(DESIGN_COLUMNS.map((col) => [col, null])),
+    ...design,
+  }
   await c.env.DB.prepare(
-    `INSERT INTO programs (id, business_id, type, name, color, reward, stamps_goal, points_per_100, reward_points, cashback_bp, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO programs (id, business_id, type, name, color, reward, stamps_goal, points_per_100, reward_points, cashback_bp, created_at,
+       ${DESIGN_COLUMNS.join(', ')})
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${DESIGN_COLUMNS.map(() => '?').join(', ')})`,
   )
     .bind(
       program.id,
@@ -173,6 +216,7 @@ businessRoutes.post('/:id/programs', async (c) => {
       program.reward_points,
       program.cashback_bp,
       program.created_at,
+      ...DESIGN_COLUMNS.map((col) => program[col] ?? null),
     )
     .run()
   return c.json(program, 201)

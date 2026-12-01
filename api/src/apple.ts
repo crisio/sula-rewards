@@ -3,9 +3,10 @@ import { strToU8, zipSync } from 'fflate'
 import type { AppEnv, Business, Card, Env, Program } from './env'
 import { safeEqual } from './crypto'
 import { signDetached } from './der'
-import { programIcon, programLogo, stampStrip } from './images'
+import { programIcon, programLogo, programStrip } from './images'
+import { cardDesign, mix } from './cardDesign'
 import { blobBytes } from './logo'
-import { formatCardId, headline, status } from './rules'
+import { formatCardId, headline, lempiras, status } from './rules'
 
 // Apple Wallet: el pase (.pkpass) de cada tarjeta y el servicio web con el que el iPhone pregunta si cambió.
 // Formato: https://developer.apple.com/documentation/walletpasses — configuración en docs/wallet.md.
@@ -18,9 +19,42 @@ const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i
 /** Enlace a la página de la tarjeta en la app (GitHub Pages). */
 export const cardUrl = (env: Env, cardId: string) => new URL(`tarjeta/${cardId}`, env.APP_URL).toString()
 
+/** Los campos grandes del pase según el tipo, como en la tarjeta de ITALO Club: «SELLOS 1 de 5» y «Faltan 4». */
+function passFields(program: Program, card: Card) {
+  const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+  switch (program.type) {
+    case 'sellos': {
+      const value = `${card.stamps} de ${program.stamps_goal}`
+      const left = (program.stamps_goal ?? 0) - card.stamps
+      return {
+        header: { label: 'SELLOS', value },
+        primary: { label: 'sellos', value },
+        goal: { label: 'PARA TU PREMIO', value: card.rewards > 0 ? '¡Ya lo ganaste!' : `Faltan ${left}` },
+      }
+    }
+    case 'puntos': {
+      const value = card.points.toLocaleString('en-US')
+      const left = (program.reward_points ?? 0) - card.points
+      return {
+        header: { label: 'PUNTOS', value },
+        primary: { label: 'puntos', value },
+        goal: { label: 'PARA TU PREMIO', value: left <= 0 ? '¡Ya puedes canjear!' : `Faltan ${plural(left, 'punto', 'puntos')}` },
+      }
+    }
+    case 'cashback':
+    case 'giftcard': {
+      const head = headline(program, card)
+      return { header: { label: 'SALDO', value: head.value }, primary: { label: head.label.toLowerCase(), value: lempiras(card.balance_cents) }, goal: null }
+    }
+  }
+}
+
 export function passJson(env: Env, apiOrigin: string, card: Card, program: Program, business: Business) {
-  const head = headline(program, card)
   const url = cardUrl(env, card.id)
+  const design = cardDesign(program)
+  const fields = passFields(program, card)
+  // El texto junto al logo: el que eligió el comercio («CLUB»), ninguno si subió su logo horizontal, o su nombre.
+  const logoText = design.logoText ?? (business.wordmark_version ? '' : business.name)
   return {
     formatVersion: 1,
     passTypeIdentifier: env.APPLE_PASS_TYPE_ID,
@@ -31,18 +65,22 @@ export function passJson(env: Env, apiOrigin: string, card: Card, program: Progr
     webServiceURL: `${apiOrigin}/apple/`,
     organizationName: business.name,
     description: `${program.name} de ${business.name}`,
-    logoText: business.name,
+    ...(logoText && { logoText }),
     backgroundColor: rgb(program.color),
-    foregroundColor: 'rgb(255, 255, 255)',
-    labelColor: 'rgb(255, 255, 255)',
+    foregroundColor: rgb(design.textColor),
+    // Las etiquetas, un poco más suaves que los valores.
+    labelColor: rgb(mix(design.textColor, program.color, 0.28)),
     storeCard: {
-      headerFields: [{ key: 'valor', label: head.label, value: head.value, changeMessage: `${program.name}: %@` }],
+      headerFields: [{ key: 'valor', ...fields.header, changeMessage: `${program.name}: %@` }],
+      primaryFields: [{ key: 'grande', ...fields.primary }],
       secondaryFields: [
-        { key: 'cliente', label: 'CLIENTE', value: card.customer_name },
-        ...(program.reward ? [{ key: 'premio', label: 'PREMIO', value: program.reward, textAlignment: 'PKTextAlignmentRight' }] : []),
+        { key: 'cliente', label: design.memberLabel.toUpperCase(), value: card.customer_name.split(' ')[0] || card.customer_name },
+        ...(fields.goal ? [{ key: 'meta', ...fields.goal, textAlignment: 'PKTextAlignmentRight' }] : []),
       ],
       backFields: [
         { key: 'estado', label: program.name, value: status(program, card) },
+        ...(program.reward ? [{ key: 'premio', label: 'Premio', value: program.reward }] : []),
+        { key: 'nombre', label: design.memberLabel, value: card.customer_name },
         { key: 'codigo', label: 'Código de la tarjeta', value: formatCardId(card.id) },
         { key: 'web', label: 'Tu tarjeta en la web', value: url, attributedValue: `<a href="${url}">Abrir mi tarjeta</a>` },
         { key: 'comercio', label: business.name, value: `${business.city}, Honduras` },
@@ -52,8 +90,14 @@ export function passJson(env: Env, apiOrigin: string, card: Card, program: Progr
   }
 }
 
-/** logo.png del pase: el que subió el negocio o, si no tiene, el ícono del programa. */
+/** logo.png del pase: el logo horizontal del negocio, su logo cuadrado o, si no tiene, el ícono del programa. */
 async function passLogo(env: Env, program: Program, business: Business): Promise<Record<string, Uint8Array>> {
+  if (business.wordmark_version) {
+    const row = await env.DB.prepare('SELECT pass_1x, pass_2x, pass_3x FROM business_wordmarks WHERE business_id = ?')
+      .bind(business.id)
+      .first<{ pass_1x: unknown; pass_2x: unknown; pass_3x: unknown }>()
+    if (row) return { 'logo.png': blobBytes(row.pass_1x), 'logo@2x.png': blobBytes(row.pass_2x), 'logo@3x.png': blobBytes(row.pass_3x) }
+  }
   if (business.logo_version) {
     const row = await env.DB.prepare('SELECT pass_1x, pass_2x, pass_3x FROM business_logos WHERE business_id = ?')
       .bind(business.id)
@@ -79,11 +123,11 @@ export async function buildPkpass(env: Env, apiOrigin: string, card: Card, progr
     // Como en la web: el logo del negocio (o el ícono del programa en un cuadro blanco) de 30 puntos, junto a su nombre.
     ...(await passLogo(env, program, business)),
   }
-  if (program.type === 'sellos') {
-    // En la storeCard la tira mide 375×144 puntos; con otra proporción Wallet la agranda y recorta los lados.
-    for (const scale of [1, 2, 3]) {
-      files[scale === 1 ? 'strip.png' : `strip@${scale}x.png`] = stampStrip(program.color, program.stamps_goal!, card.stamps, scale, 144)
-    }
+  // En la storeCard la tira mide 375×144 puntos; con otra proporción Wallet la agranda y recorta los lados. Los
+  // sellos van a la derecha: a la izquierda Wallet escribe el número grande («1 de 5 sellos»).
+  for (const scale of [1, 2, 3]) {
+    const strip = programStrip(program, card, scale, 144, 128)
+    if (strip) files[scale === 1 ? 'strip.png' : `strip@${scale}x.png`] = strip
   }
   const manifest: Record<string, string> = {}
   for (const [name, data] of Object.entries(files)) manifest[name] = toHex(await crypto.subtle.digest('SHA-1', data))

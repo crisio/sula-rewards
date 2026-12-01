@@ -4,6 +4,8 @@ import { ownedProgram } from './access'
 import { normalizeCardId } from './crypto'
 import { createCard, parseCustomer } from './cards'
 import { businessJson } from './logo'
+import { DESIGN_COLUMNS, parseDesign } from './design'
+import { refreshPasses } from './businesses'
 import { fail } from './errors'
 import { cents, color, formatCardId, headline, text } from './rules'
 
@@ -30,10 +32,17 @@ programRoutes.patch('/:id', async (c) => {
     color: body.color === undefined ? program.color : color(body.color, program.type),
     reward: body.reward === undefined || !program.reward ? program.reward : text(body.reward, 'el premio', { max: 40 }),
     active: body.active === undefined ? program.active : body.active ? 1 : 0,
+    ...parseDesign(body),
   }
-  await c.env.DB.prepare('UPDATE programs SET name = ?, color = ?, reward = ?, active = ? WHERE id = ?')
-    .bind(next.name, next.color, next.reward, next.active, program.id)
+  const columns = ['name', 'color', 'reward', 'active', ...DESIGN_COLUMNS.filter((col) => col in next)] as (keyof typeof next)[]
+  await c.env.DB.prepare(`UPDATE programs SET ${columns.map((col) => `${col} = ?`).join(', ')} WHERE id = ?`)
+    .bind(...columns.map((col) => next[col] ?? null), program.id)
     .run()
+  // El color o el diseño cambian el pase: el iPhone lo vuelve a bajar y Google Wallet se actualiza.
+  if (columns.length > 4 || next.color !== program.color || next.name !== program.name) {
+    const business = await c.env.DB.prepare('SELECT * FROM businesses WHERE id = ?').bind(program.business_id).first<Business>()
+    if (business) await refreshPasses(c, business, program.id)
+  }
   return c.json({ ...program, ...next })
 })
 

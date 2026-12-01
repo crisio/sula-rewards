@@ -7,7 +7,8 @@ import { randomCardId, randomToken } from './crypto'
 import { fail } from './errors'
 import { appleConfigured } from './apple'
 import { googleConfigured, syncGoogle } from './google'
-import { logoUrl } from './logo'
+import { logoUrl, wordmarkUrl } from './logo'
+import { cardDesign } from './cardDesign'
 import { cashbackFor, cents, formatCardId, headline, int, lempiras, MAX_CENTS, normalizePhone, pointsFor, status, text } from './rules'
 
 export interface CustomerInput {
@@ -85,8 +86,16 @@ export function cardView(env: Env, origin: string, card: Card, program: Program,
       points_per_100: program.points_per_100,
       reward_points: program.reward_points,
       cashback_bp: program.cashback_bp,
+      design: cardDesign(program),
     },
-    business: { name: business.name, slug: business.slug, city: business.city, category: business.category, logo_url: logoUrl(origin, business) },
+    business: {
+      name: business.name,
+      slug: business.slug,
+      city: business.city,
+      category: business.category,
+      logo_url: logoUrl(origin, business),
+      wordmark_url: wordmarkUrl(origin, business),
+    },
     wallet: { apple: appleConfigured(env), google: googleConfigured(env) },
   }
 }
