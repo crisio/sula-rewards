@@ -215,11 +215,5 @@ export function cardDesign(program: DesignColumns): CardDesign {
   }
 }
 
-/**
- * Cuánto espacio (en puntos, de 375) deja la tira a la izquierda para el número grande («1 de 5»): más si la meta
- * tiene dos cifras («10 de 10»).
- */
-export const stripReserve = (goal: number) => (goal >= 10 ? 168 : 128)
-
 /** Un trazo del ícono como `d` de SVG (para la web). */
 export const svgPath = (path: Path) => path.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join(' ')

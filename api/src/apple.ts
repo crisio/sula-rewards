@@ -4,7 +4,7 @@ import type { AppEnv, Business, Card, Env, Program } from './env'
 import { safeEqual } from './crypto'
 import { signDetached } from './der'
 import { programIcon, programLogo, programStrip } from './images'
-import { cardDesign, mix, stripReserve } from './cardDesign'
+import { cardDesign, mix } from './cardDesign'
 import { blobBytes } from './logo'
 import { formatCardId, headline, lempiras, status } from './rules'
 
@@ -26,9 +26,11 @@ function passFields(program: Program, card: Card) {
     case 'sellos': {
       const value = `${card.stamps} de ${program.stamps_goal}`
       const left = (program.stamps_goal ?? 0) - card.stamps
+      // Sin campo grande: Wallet lo escribe encima de la tira, con su tamaño y su color, y tapaba los sellos. El
+      // número va arriba («SELLOS 6 de 8») y los sellos usan todo el ancho.
       return {
         header: { label: 'SELLOS', value },
-        primary: { label: 'sellos', value },
+        primary: null,
         goal: { label: 'PARA TU PREMIO', value: card.rewards > 0 ? '¡Ya lo ganaste!' : `Faltan ${left}` },
       }
     }
@@ -72,7 +74,7 @@ export function passJson(env: Env, apiOrigin: string, card: Card, program: Progr
     labelColor: rgb(mix(design.textColor, program.color, 0.28)),
     storeCard: {
       headerFields: [{ key: 'valor', ...fields.header, changeMessage: `${program.name}: %@` }],
-      primaryFields: [{ key: 'grande', ...fields.primary }],
+      ...(fields.primary && { primaryFields: [{ key: 'grande', ...fields.primary }] }),
       secondaryFields: [
         { key: 'cliente', label: design.memberLabel.toUpperCase(), value: card.customer_name.split(' ')[0] || card.customer_name },
         ...(fields.goal ? [{ key: 'meta', ...fields.goal, textAlignment: 'PKTextAlignmentRight' }] : []),
@@ -113,6 +115,15 @@ async function passLogo(env: Env, program: Program, business: Business): Promise
 
 const toHex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 
+/**
+ * Cuándo cambió el diseño de todos los pases (ms). Un pase guardado antes se considera cambiado desde aquí, así el
+ * iPhone baja la versión nueva aunque la tarjeta no haya tenido movimientos. Al cambiar el pase, sube esta fecha.
+ */
+export const PASS_LAYOUT_AT = Date.UTC(2026, 11, 1, 21, 0)
+
+/** La última vez que cambió el pase de esta tarjeta (su último movimiento o el último cambio de diseño). */
+export const passUpdatedAt = (card: Pick<Card, 'updated_at'>) => Math.max(card.updated_at, PASS_LAYOUT_AT)
+
 /** El .pkpass: un zip con pass.json, las imágenes, manifest.json (SHA-1 de cada archivo) y su firma. */
 export async function buildPkpass(env: Env, apiOrigin: string, card: Card, program: Program, business: Business) {
   const files: Record<string, Uint8Array> = {
@@ -123,10 +134,9 @@ export async function buildPkpass(env: Env, apiOrigin: string, card: Card, progr
     // Como en la web: el logo del negocio (o el ícono del programa en un cuadro blanco) de 30 puntos, junto a su nombre.
     ...(await passLogo(env, program, business)),
   }
-  // En la storeCard la tira mide 375×144 puntos; con otra proporción Wallet la agranda y recorta los lados. Los
-  // sellos van a la derecha: a la izquierda Wallet escribe el número grande («1 de 5 sellos»).
+  // En la storeCard la tira mide 375×144 puntos; con otra proporción Wallet la agranda y recorta los lados.
   for (const scale of [1, 2, 3]) {
-    const strip = programStrip(program, card, scale, 144, stripReserve(program.stamps_goal ?? 0))
+    const strip = programStrip(program, card, scale, 144, 0)
     if (strip) files[scale === 1 ? 'strip.png' : `strip@${scale}x.png`] = strip
   }
   const manifest: Record<string, string> = {}
@@ -142,7 +152,7 @@ export function pkpassResponse(pass: Uint8Array, card: Card) {
     headers: {
       'Content-Type': 'application/vnd.apple.pkpass',
       'Content-Disposition': `attachment; filename="tarjeta-${card.id}.pkpass"`,
-      'Last-Modified': new Date(card.updated_at).toUTCString(),
+      'Last-Modified': new Date(passUpdatedAt(card)).toUTCString(),
       'Cache-Control': 'no-store',
     },
   })
@@ -188,10 +198,10 @@ appleRoutes.get('/v1/devices/:device/registrations/:passType', async (c) => {
   if (!appleConfigured(c.env) || c.req.param('passType') !== c.env.APPLE_PASS_TYPE_ID) return c.body(null, 404)
   const since = Number(c.req.query('passesUpdatedSince') ?? 0) || 0
   const { results } = await c.env.DB.prepare(
-    `SELECT k.id, k.updated_at FROM apple_registrations r JOIN cards k ON k.id = r.card_id
-     WHERE r.device_id = ? AND k.updated_at > ?`,
+    `SELECT k.id, MAX(k.updated_at, ?2) AS updated_at FROM apple_registrations r JOIN cards k ON k.id = r.card_id
+     WHERE r.device_id = ?1 AND MAX(k.updated_at, ?2) > ?3`,
   )
-    .bind(c.req.param('device'), since)
+    .bind(c.req.param('device'), PASS_LAYOUT_AT, since)
     .all<{ id: string; updated_at: number }>()
   if (!results.length) return c.body(null, 204)
   return c.json({ serialNumbers: results.map((r) => r.id), lastUpdated: String(Math.max(...results.map((r) => r.updated_at))) })
@@ -202,7 +212,7 @@ appleRoutes.get('/v1/passes/:passType/:serial', async (c) => {
   if (!card) return c.body(null, 401)
   const since = Date.parse(c.req.header('If-Modified-Since') ?? '')
   // Last-Modified va en segundos: se compara contra el segundo del último cambio.
-  if (since && Math.floor(card.updated_at / 1000) * 1000 <= since) return c.body(null, 304)
+  if (since && Math.floor(passUpdatedAt(card) / 1000) * 1000 <= since) return c.body(null, 304)
   const program = await c.env.DB.prepare('SELECT * FROM programs WHERE id = ?').bind(card.program_id).first<Program>()
   const business = await c.env.DB.prepare('SELECT * FROM businesses WHERE id = ?').bind(program!.business_id).first<Business>()
   return pkpassResponse(await buildPkpass(c.env, new URL(c.req.url).origin, card, program!, business!), card)

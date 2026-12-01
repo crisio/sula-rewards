@@ -607,7 +607,7 @@ h3 {
   left: 18px;
   top: 50%;
   transform: translateY(-50%);
-  max-width: calc(var(--reserve, 34%) - 18px);
+  max-width: calc(100% - 36px);
   display: grid;
   line-height: 1;
 }

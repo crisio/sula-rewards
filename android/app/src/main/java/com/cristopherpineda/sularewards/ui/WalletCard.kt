@@ -162,9 +162,12 @@ fun WalletCard(
                         if (goal > 0) drawStamps(goal, stamps, rewards > 0 || stamps >= goal, d, color, ink, s)
                     }
                 }
-                Column(Modifier.padding(start = 18.dp)) {
-                    Text(big.first, color = ink, fontSize = 32.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false)
-                    Text(big.second, color = label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                // El número grande solo sin sellos (puntos, saldo): con sellos va arriba, como en el pase de Wallet.
+                if (goal == 0) {
+                    Column(Modifier.padding(start = 18.dp)) {
+                        Text(big.first, color = ink, fontSize = 32.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false)
+                        Text(big.second, color = label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
 
@@ -197,23 +200,20 @@ private fun DesignLabel(text: String, color: Color) {
 private const val STRIP_W = 375f
 private const val STRIP_H = 144f
 
-/** Lo que deja libre a la izquierda para el número grande: más si la meta tiene dos cifras. */
-private fun stripReserve(goal: Int) = if (goal >= 10) 168f else 128f
-
 private class Slot(val x: Float, val y: Float, val d: Float)
 
+/** Los sellos a todo lo ancho, en las filas (1 a 3) que los dejen más grandes (máximo 56 puntos). */
 private fun stampLayout(goal: Int): List<Slot> {
-    val reserve = stripReserve(goal)
     val margin = 14f
     val gap = 8f
-    val areaW = STRIP_W - reserve - margin
+    val areaW = STRIP_W - 2 * margin
     val areaH = STRIP_H - 2 * margin
     val layouts = (1..3).map { rows ->
         val perRow = ceil(goal / rows.toFloat()).toInt()
         Triple(rows, perRow, floor(min(min((areaW - (perRow - 1) * gap) / perRow, (areaH - (rows - 1) * gap) / rows), 56f)))
     }
-    val (rows, perRow, d) = layouts.firstOrNull { it.third >= 34f } ?: layouts.maxBy { it.third }
-    val left = reserve + (areaW - (perRow * d + (perRow - 1) * gap)) / 2
+    val (rows, perRow, d) = layouts.reduce { a, b -> if (b.third > a.third) b else a }
+    val left = margin + (areaW - (perRow * d + (perRow - 1) * gap)) / 2
     val top = (STRIP_H - (rows * d + (rows - 1) * gap)) / 2
     return (0 until goal).map { Slot(left + (it % perRow) * (d + gap), top + (it / perRow) * (d + gap), d) }
 }

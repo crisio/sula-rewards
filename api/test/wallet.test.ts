@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bytesOf, children, concat, readNode } from '../src/der'
 import { exportDer, rsaKeys, selfSigned, toPem } from './certs'
 import { stampStrip } from '../src/images'
+import { PASS_LAYOUT_AT, passUpdatedAt } from '../src/apple'
 import { act, call, newCard, setupProgram } from './helpers'
 
 const SELLOS = { type: 'sellos', name: 'Café de la casa', stamps_goal: 8, reward: 'Café gratis' }
@@ -74,7 +75,6 @@ describe('Apple Wallet', () => {
       foregroundColor: 'rgb(255, 255, 255)',
       storeCard: {
         headerFields: [{ label: 'SELLOS', value: '7 de 8' }],
-        primaryFields: [{ label: 'sellos', value: '7 de 8' }],
         secondaryFields: [
           { label: 'CLIENTE', value: 'Andrea' },
           { label: 'PARA TU PREMIO', value: 'Faltan 1' },
@@ -83,6 +83,8 @@ describe('Apple Wallet', () => {
       barcodes: [{ format: 'PKBarcodeFormatQR', message: cardId }],
     })
     expect(pass.authenticationToken.length).toBeGreaterThanOrEqual(16)
+    // En sellos no hay número grande sobre la tira (Wallet lo escribía encima de los sellos)
+    expect(pass.storeCard.primaryFields).toBeUndefined()
 
     // El manifest trae el SHA-1 de cada archivo
     const manifest = JSON.parse(strFromU8(files['manifest.json']))
@@ -122,7 +124,7 @@ describe('Apple Wallet', () => {
     expect((await call(`${base}/${cardId}`, { method: 'POST', json: { pushToken: 'tok' }, env: vars, headers: auth })).status).toBe(201)
     expect((await call(`${base}/${cardId}`, { method: 'POST', json: { pushToken: 'tok2' }, env: vars, headers: auth })).status).toBe(200)
 
-    const since = card!.updated_at
+    const since = passUpdatedAt(card!)
     expect((await call(`${base}?passesUpdatedSince=${since}`, { env: vars })).status).toBe(204)
     await act(token, cardId, { action: 'sello' })
     const changed = await call(`${base}?passesUpdatedSince=${since}`, { env: vars })
@@ -136,6 +138,13 @@ describe('Apple Wallet', () => {
     expect(pass.storeCard.headerFields[0].value).toBe('1 de 8')
     expect((await call(passUrl, { env: vars, headers: { ...auth, 'If-Modified-Since': latest.res.headers.get('Last-Modified')! } })).status).toBe(304)
     expect((await call(passUrl, { env: vars })).status).toBe(401)
+
+    // Un pase guardado antes del último cambio de diseño se considera cambiado: el iPhone lo vuelve a bajar
+    await env.DB.prepare('UPDATE cards SET updated_at = ? WHERE id = ?').bind(PASS_LAYOUT_AT - 60_000, cardId).run()
+    const old = await call(`${base}?passesUpdatedSince=${PASS_LAYOUT_AT - 120_000}`, { env: vars })
+    expect(old.data.serialNumbers).toEqual([cardId])
+    expect(Number(old.data.lastUpdated)).toBe(PASS_LAYOUT_AT)
+    expect((await call(passUrl, { env: vars, headers: { ...auth, 'If-Modified-Since': new Date(PASS_LAYOUT_AT - 60_000).toUTCString() } })).status).toBe(200)
 
     expect((await call(`${base}/${cardId}`, { method: 'DELETE', env: vars, headers: auth })).status).toBe(200)
     expect((await call(`${base}?passesUpdatedSince=0`, { env: vars })).status).toBe(204)

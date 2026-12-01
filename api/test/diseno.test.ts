@@ -120,7 +120,6 @@ describe('diseño de la tarjeta', () => {
       foregroundColor: 'rgb(29, 27, 38)',
       storeCard: {
         headerFields: [{ label: 'SELLOS', value: '1 de 5' }],
-        primaryFields: [{ label: 'sellos', value: '1 de 5' }],
         secondaryFields: [
           { label: 'MIEMBRO', value: 'Julio' },
           { label: 'PARA TU PREMIO', value: 'Faltan 4' },
@@ -196,11 +195,11 @@ describe('diseño de la tarjeta', () => {
     for (const x of [0, 6, 12, width - 13, width - 7, width - 1]) expect(new Set(column(x))).toEqual(new Set([0xf4]))
   })
 
-  it('la tira deja libre la izquierda para el número y pinta los sellos llenos', () => {
+  it('la tira del pase pone los sellos a todo lo ancho, grandes y con margen, y pinta los llenos', () => {
     const png = cardStrip({
       background: '#cfe8c8',
       text: DARK_TEXT,
-      goal: 5,
+      goal: 8,
       stamps: 2,
       rewardReady: false,
       stampPaths: STAMP_ICONS.helado.paths,
@@ -209,15 +208,25 @@ describe('diseño de la tarjeta', () => {
       pattern: 'liso',
       scale: 1,
       heightPt: 144,
-      reservePt: 128,
+      reservePt: 0,
     })
     expect(size(png)).toEqual([375, 144])
-    // Se decodifica con la paleta: a la izquierda solo el fondo; a la derecha hay pixeles del color del texto
     const { rgba, width, height } = decodePng(png)
     const at = (x: number, y: number) => [...rgba.subarray((y * width + x) * 4, (y * width + x) * 4 + 3)]
-    for (let y = 0; y < height; y += 7) for (let x = 0; x < 120; x += 5) expect(at(x, y)).toEqual([207, 232, 200])
+    // Margen a los dos lados
+    for (let y = 0; y < height; y += 4) for (const x of [0, 8, width - 9, width - 1]) expect(at(x, y)).toEqual([207, 232, 200])
+    // 8 sellos en dos filas de 4: círculos de 54 puntos (en una fila serían de 36)
+    const row = Math.round(height / 2 - 4 - 27) // centro de la primera fila
+    let run = 0
+    let longest = 0
+    for (let x = 0; x < width; x++) {
+      run = at(x, row).join() === '207,232,200' ? 0 : run + 1
+      longest = Math.max(longest, run)
+    }
+    expect(longest).toBeGreaterThanOrEqual(50)
+    // Los dos primeros, llenos (del color del texto)
     let dark = 0
-    for (let y = 0; y < height; y++) for (let x = 128; x < width; x++) if (at(x, y)[0] < 60) dark++
-    expect(dark).toBeGreaterThan(500)
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (at(x, y)[0] < 60) dark++
+    expect(dark).toBeGreaterThan(2 * 1500)
   })
 })

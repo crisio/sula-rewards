@@ -409,13 +409,12 @@ function drawStamps(raw: Uint8Array, width: number, height: number, o: StripOpti
   const areaX = Math.max(o.reservePt, 14) * s // sin espacio reservado (Google), el mismo margen que a la derecha
   const areaW = width - areaX - margin
   const areaH = height - 2 * margin
-  // Una sola fila (como las tarjetas de sellos de papel) si los círculos quedan de 34 puntos o más; si no, las filas
-  // que los dejen más grandes (máximo 56 puntos).
+  // Las filas (1 a 3) que dejen los círculos más grandes (máximo 56 puntos); si empatan, menos filas.
   const layouts = [1, 2, 3].map((rows) => {
     const perRow = Math.ceil(o.goal / rows)
     return { rows, perRow, d: Math.floor(Math.min((areaW - (perRow - 1) * gap) / perRow, (areaH - (rows - 1) * gap) / rows, 56 * s)) }
   })
-  const best = layouts.find((l) => l.d >= 34 * s) ?? layouts.reduce((a, b) => (b.d > a.d ? b : a))
+  const best = layouts.reduce((a, b) => (b.d > a.d ? b : a))
   const { rows, perRow, d } = best
   const r = d / 2
   const blockW = perRow * d + (perRow - 1) * gap

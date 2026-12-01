@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import type { Headline, ProgramType } from '../lib/types'
-import { cardDesign, mix, STAMP_ICONS, stripReserve, svgPath, type CardDesign } from '../lib/cardDesign'
+import { cardDesign, mix, STAMP_ICONS, svgPath, type CardDesign } from '../lib/cardDesign'
 import { TypeIcon } from './Icons'
 
 export interface WalletCardProps {
@@ -31,18 +31,18 @@ export interface WalletCardProps {
 const W = 375
 const H = 144
 
+// Los sellos van a todo lo ancho, en las filas (1 a 3) que los dejen más grandes (máximo 56 puntos).
 function stampLayout(goal: number) {
-  const reserve = stripReserve(goal)
   const margin = 14
   const gap = 8
-  const areaW = W - reserve - margin
+  const areaW = W - 2 * margin
   const areaH = H - 2 * margin
   const layouts = [1, 2, 3].map((rows) => {
     const perRow = Math.ceil(goal / rows)
     return { rows, perRow, d: Math.floor(Math.min((areaW - (perRow - 1) * gap) / perRow, (areaH - (rows - 1) * gap) / rows, 56)) }
   })
-  const { rows, perRow, d } = layouts.find((l) => l.d >= 34) ?? layouts.reduce((a, b) => (b.d > a.d ? b : a))
-  const left = reserve + (areaW - (perRow * d + (perRow - 1) * gap)) / 2
+  const { rows, perRow, d } = layouts.reduce((a, b) => (b.d > a.d ? b : a))
+  const left = margin + (areaW - (perRow * d + (perRow - 1) * gap)) / 2
   const top = (H - (rows * d + (rows - 1) * gap)) / 2
   return Array.from({ length: goal }, (_, i) => ({ x: left + (i % perRow) * (d + gap), y: top + Math.floor(i / perRow) * (d + gap), d }))
 }
@@ -173,7 +173,7 @@ export default function WalletCard(props: WalletCardProps) {
         </div>
       </div>
       {!compact && (
-        <div className={`wcard-strip${goal > 0 || design.pattern !== 'liso' ? '' : ' plain'}`} style={{ '--reserve': `${(stripReserve(goal) / W) * 100}%` } as CSSProperties}>
+        <div className={`wcard-strip${goal > 0 || design.pattern !== 'liso' ? '' : ' plain'}`}>
           {(goal > 0 || design.pattern !== 'liso') && (
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
               {design.pattern !== 'liso' && (
@@ -189,10 +189,13 @@ export default function WalletCard(props: WalletCardProps) {
               })}
             </svg>
           )}
-          <div className="wcard-big">
-            <span>{big.value}</span>
-            <span className="wcard-label">{big.label}</span>
-          </div>
+          {/* El número grande solo sin sellos (puntos, saldo): con sellos va arriba, como en el pase de Wallet */}
+          {goal === 0 && (
+            <div className="wcard-big">
+              <span>{big.value}</span>
+              <span className="wcard-label">{big.label}</span>
+            </div>
+          )}
         </div>
       )}
       {!compact && (customerName || goalText) && (
