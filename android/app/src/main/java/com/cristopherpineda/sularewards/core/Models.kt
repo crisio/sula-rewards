@@ -2,6 +2,7 @@ package com.cristopherpineda.sularewards.core
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 // Lo que manda la API (api/src). Las llaves llegan en snake_case y el decodificador las pasa a camelCase (Api.json).
 
@@ -25,6 +26,8 @@ data class Business(
     val programs: Int? = null,
     /** El logo que subió el negocio (URL con versión), o null. */
     val logoUrl: String? = null,
+    /** El logo horizontal (va arriba en la tarjeta, como «ITALO»), o null. */
+    val wordmarkUrl: String? = null,
 )
 
 @Serializable
@@ -75,6 +78,13 @@ data class Program(
     val active: Int = 1,
     /** Cuántos clientes tiene (solo en la lista del negocio). */
     val cards: Int? = null,
+    // El diseño de la tarjeta (null = por defecto; ver api/src/cardDesign.ts)
+    val textColor: String? = null,
+    val stampIcon: String? = null,
+    val rewardIcon: String? = null,
+    val pattern: String? = null,
+    val logoText: String? = null,
+    val memberLabel: String? = null,
 ) : ProgramRules {
     val isActive: Boolean get() = active != 0
 }
@@ -104,6 +114,8 @@ data class CardProgram(
     @SerialName("points_per_100") override val pointsPer100: Int? = null,
     override val rewardPoints: Int? = null,
     override val cashbackBp: Int? = null,
+    /** El diseño ya resuelto por la API (sus llaves vienen en camelCase: se lee a mano en ui/CardDesign.kt). */
+    val design: JsonObject? = null,
 ) : ProgramRules
 
 @Serializable
@@ -113,6 +125,7 @@ data class CardBusiness(
     val city: String,
     val category: String? = null,
     val logoUrl: String? = null,
+    val wordmarkUrl: String? = null,
 )
 
 @Serializable

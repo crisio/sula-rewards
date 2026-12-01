@@ -62,6 +62,7 @@ import com.cristopherpineda.sularewards.core.Screen
 import com.cristopherpineda.sularewards.core.Tab
 import com.cristopherpineda.sularewards.core.WalletStore
 import com.cristopherpineda.sularewards.core.userMessage
+import com.cristopherpineda.sularewards.ui.cardDesign
 import com.cristopherpineda.sularewards.ui.EmptyState
 import com.cristopherpineda.sularewards.ui.FieldLabel
 import com.cristopherpineda.sularewards.ui.FinePrint
@@ -126,6 +127,11 @@ fun WalletScreen() {
                     reward = card.program.reward,
                     stamps = card.stamps,
                     stampsGoal = card.program.stampsGoal,
+                    rewards = card.rewards,
+                    points = card.points,
+                    rewardPoints = card.program.rewardPoints,
+                    wordmarkUrl = card.business.wordmarkUrl,
+                    design = card.program.cardDesign(),
                     modifier = Modifier.clickable { Nav.push(Screen.CustomerCard(card.id)) },
                 )
             }
@@ -256,6 +262,11 @@ fun CustomerCardScreen(cardId: String) {
                     reward = shown.program.reward,
                     stamps = shown.stamps,
                     stampsGoal = shown.program.stampsGoal,
+                    rewards = shown.rewards,
+                    points = shown.points,
+                    rewardPoints = shown.program.rewardPoints,
+                    wordmarkUrl = shown.business.wordmarkUrl,
+                    design = shown.program.cardDesign(),
                 )
                 Text(
                     shown.status,

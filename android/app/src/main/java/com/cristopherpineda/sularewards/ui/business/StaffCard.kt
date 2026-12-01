@@ -40,6 +40,7 @@ import com.cristopherpineda.sularewards.core.ProgramType
 import com.cristopherpineda.sularewards.core.StaffCard
 import com.cristopherpineda.sularewards.core.jsonOf
 import com.cristopherpineda.sularewards.core.userMessage
+import com.cristopherpineda.sularewards.ui.cardDesign
 import com.cristopherpineda.sularewards.ui.EmptyState
 import com.cristopherpineda.sularewards.ui.FieldLabel
 import com.cristopherpineda.sularewards.ui.Haptics
@@ -158,6 +159,11 @@ fun StaffCardScreen(cardId: String, isNew: Boolean) {
                     reward = p.reward,
                     stamps = shown.stamps,
                     stampsGoal = p.stampsGoal,
+                    rewards = shown.rewards,
+                    points = shown.points,
+                    rewardPoints = p.rewardPoints,
+                    wordmarkUrl = shown.business.wordmarkUrl,
+                    design = p.cardDesign(),
                 )
                 Text(
                     shown.status,
