@@ -73,6 +73,9 @@ object Fmt {
     /** Hoy en Honduras: «2026-10-29». Las fechas de las promociones son días de calendario. */
     fun today(): String = LocalDate.now(zone).toString()
 
+    /** «2026-12-31» → «31 de diciembre». */
+    fun day(day: String): String = runCatching { dayFormatter.format(LocalDate.parse(day)) }.getOrDefault(day)
+
     /** «2026-12-31» → «Hasta el 31 de diciembre». */
     fun until(day: String): String =
         runCatching { "Hasta el " + dayFormatter.format(LocalDate.parse(day)) }.getOrDefault(day)

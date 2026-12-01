@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -12,11 +13,14 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,6 +41,7 @@ import com.cristopherpineda.sularewards.core.Config
 import com.cristopherpineda.sularewards.core.Fmt
 import com.cristopherpineda.sularewards.core.MovementKind
 import com.cristopherpineda.sularewards.core.Nav
+import com.cristopherpineda.sularewards.core.PendingPrize
 import com.cristopherpineda.sularewards.core.ProgramType
 import com.cristopherpineda.sularewards.core.StaffCard
 import com.cristopherpineda.sularewards.core.jsonOf
@@ -64,8 +70,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * La tarjeta en caja: sumar sellos, registrar compras, canjear, cobrar o recargar, el historial y mandarla por WhatsApp
- * (src/pages/StaffCardPage.tsx).
+ * La tarjeta en caja: sumar sellos, registrar compras, canjear, cobrar o recargar, los premios de la ruleta por canjear,
+ * el historial y mandarla por WhatsApp (src/pages/StaffCardPage.tsx).
  */
 @Composable
 fun StaffCardScreen(cardId: String, isNew: Boolean) {
@@ -82,6 +88,7 @@ fun StaffCardScreen(cardId: String, isNew: Boolean) {
     var purchase by rememberSaveable { mutableStateOf("") }
     var spend by rememberSaveable { mutableStateOf("") }
     var topUp by rememberSaveable { mutableStateOf("") }
+    var prizesReload by remember { mutableIntStateOf(0) }
 
     suspend fun load() {
         try {
@@ -141,7 +148,10 @@ fun StaffCardScreen(cardId: String, isNew: Boolean) {
     Page(
         title = card?.program?.name ?: "Tarjeta",
         onBack = { Nav.pop() },
-        onRefresh = { load() },
+        onRefresh = {
+            prizesReload++
+            load()
+        },
         overlay = { toast.Host(Modifier.align(Alignment.BottomCenter)) },
     ) {
         val shown = card
@@ -222,6 +232,8 @@ fun StaffCardScreen(cardId: String, isNew: Boolean) {
                     actionError?.let { Notice(it) }
                 }
 
+                PrizesToRedeem(shown.id, prizesReload, onMessage = { toast.show(it) })
+
                 // El cliente y cómo mandarle su tarjeta.
                 val link = Config.cardUrl(shown.id)
                 val message = "¡Hola ${Fmt.firstName(shown.customerName)}! Esta es tu tarjeta de ${shown.business.name}. Guárdala en tu Wallet: $link"
@@ -296,5 +308,93 @@ private fun AmountForm(
             Text(preview(cents), color = Sula.colors.muted, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
         PrimaryButton(button, onClick = { if (cents != null) submit(cents) }, enabled = cents != null, busy = busy)
+    }
+}
+
+/**
+ * «Premios por canjear»: lo que el cliente ganó en la ruleta y todavía no ha recogido (GET /cards/:id/prizes). El
+ * cliente enseña el código del cupón y el cajero lo canjea. Sin premios no se muestra nada.
+ */
+@Composable
+private fun PrizesToRedeem(cardId: String, reload: Int, onMessage: (String) -> Unit) {
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    var prizes by remember(cardId) { mutableStateOf<List<PendingPrize>>(emptyList()) }
+    var busyId by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf<PendingPrize?>(null) }
+
+    suspend fun load() {
+        try {
+            prizes = Api.request<List<PendingPrize>>("GET", "/cards/$cardId/prizes")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (ignored: Exception) {
+            // Es un extra de la caja: si no carga, lo demás funciona igual.
+        }
+    }
+    LaunchedEffect(cardId, reload) { load() }
+
+    fun redeem(prize: PendingPrize) {
+        if (busyId != null) return
+        scope.launch {
+            busyId = prize.id
+            try {
+                Api.send("POST", "/cards/$cardId/prizes/${prize.id}/redeem")
+                prizes = prizes.filterNot { it.id == prize.id }
+                Haptics.success(view)
+                onMessage("Premio canjeado: ${prize.label}")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Haptics.error(view)
+                onMessage(e.userMessage)
+                load()
+            }
+            busyId = null
+        }
+    }
+
+    if (prizes.isEmpty()) return
+    val c = Sula.colors
+    Panel(spacing = 0.dp) {
+        SectionTitle("Premios por canjear", Modifier.padding(bottom = 8.dp))
+        prizes.forEachIndexed { index, prize ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(prize.label, color = c.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${prize.gameName} · ${Fmt.dateTime(prize.createdAt)}", color = c.muted, fontSize = 13.sp)
+                    SelectionContainer {
+                        Text("Código ${prize.code}", color = c.ink, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
+                    }
+                }
+                Button(
+                    onClick = { confirm = prize },
+                    enabled = busyId == null,
+                    colors = ButtonDefaults.buttonColors(containerColor = c.brand, contentColor = c.onBrand),
+                ) {
+                    Text(if (busyId == prize.id) "Canjeando…" else "Canjear", fontWeight = FontWeight.Bold)
+                }
+            }
+            if (index < prizes.lastIndex) RowDivider()
+        }
+    }
+
+    confirm?.let { prize ->
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text("¿Canjear ${prize.label}?") },
+            text = { Text("Revisa que el cliente te enseñe el código ${prize.code}. Después de canjearlo ya no se puede usar.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = null
+                    redeem(prize)
+                }) { Text("Canjear", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } },
+        )
     }
 }

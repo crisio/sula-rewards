@@ -45,4 +45,10 @@ object Auth {
 
     suspend fun verify(email: String, code: String): SignedIn =
         Api.request("POST", "/auth/verify", body = jsonOf("email" to email, "code" to code))
+
+    /**
+     * «Probar la demo» (solo en las marcas de demo, con DEMO_OPEN en la API): entra a la cuenta compartida
+     * demo@demo.invalid con sus comercios de ejemplo. La primera vez la API siembra los datos, por eso espera más.
+     */
+    suspend fun demo(): SignedIn = Api.request("POST", "/demo/session", timeoutSeconds = 60)
 }

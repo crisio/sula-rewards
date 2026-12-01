@@ -1,8 +1,18 @@
 package com.cristopherpineda.sularewards.core
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
 
 // Lo que manda la API (api/src). Las llaves llegan en snake_case y el decodificador las pasa a camelCase (Api.json).
 
@@ -307,7 +317,7 @@ data class AuthConfig(
 @Serializable
 data class AssistantReply(val reply: String)
 
-/** POST /auth/verify, /auth/google */
+/** POST /auth/verify, /auth/google y POST /demo/session (la cuenta compartida de la demo, demo@demo.invalid). */
 @Serializable
 data class SignedIn(val token: String, val user: User)
 
@@ -318,3 +328,65 @@ data class GoogleSaveUrl(val url: String)
 /** El texto que se muestra debajo del nombre: «Cafetería · San Pedro Sula». */
 fun subtitle(category: String?, city: String?): String =
     listOfNotNull(category, city).filter { it.isNotBlank() }.joinToString(" · ")
+
+/** La API guarda los sí/no de D1 como 0/1: aquí se aceptan 0/1 y true/false. */
+object FlexibleBoolean : KSerializer<Boolean> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("com.cristopherpineda.sularewards.FlexibleBoolean", PrimitiveKind.BOOLEAN)
+
+    override fun serialize(encoder: Encoder, value: Boolean) = encoder.encodeBoolean(value)
+
+    override fun deserialize(decoder: Decoder): Boolean {
+        val json = decoder as? JsonDecoder ?: return decoder.decodeBoolean()
+        val value = json.decodeJsonElement() as? JsonPrimitive ?: return false
+        return value.booleanOrNull ?: value.intOrNull?.let { it != 0 } ?: false
+    }
+}
+
+/** Un premio de la ruleta (en el orden en que se dibuja). losing = «Sigue intentando». */
+@Serializable
+data class WheelPrize(
+    val id: String,
+    val label: String,
+    val color: String? = null,
+    @Serializable(with = FlexibleBoolean::class) val losing: Boolean = false,
+)
+
+/**
+ * Un juego activo del negocio, como lo ve el cliente en su tarjeta (GET /public/cards/:id/games). Cada visita da una
+ * vuelta de ruleta o un boleto de rifa. winner: null = la rifa no se ha sorteado.
+ */
+@Serializable
+data class CardGame(
+    val id: String,
+    val type: String,
+    val name: String,
+    val prize: String? = null,
+    val drawOn: String? = null,
+    val prizes: List<WheelPrize> = emptyList(),
+    val spins: Int = 0,
+    val tickets: Int = 0,
+    @Serializable(with = FlexibleBoolean::class) val winner: Boolean? = null,
+) {
+    val isRuleta: Boolean get() = type == "ruleta"
+    val isRifa: Boolean get() = type == "rifa"
+}
+
+/** POST /public/cards/:id/games/:gameId/spin: el premio, su posición en la ruleta y el cupón para caja (null si perdió). */
+@Serializable
+data class SpinResult(
+    val prize: WheelPrize,
+    val index: Int,
+    val code: String? = null,
+    val spins: Int = 0,
+)
+
+/** Un premio de ruleta que el cliente ganó y falta canjear en caja (GET /cards/:id/prizes). */
+@Serializable
+data class PendingPrize(
+    val id: String,
+    val gameName: String,
+    val label: String,
+    val code: String,
+    val createdAt: String,
+)

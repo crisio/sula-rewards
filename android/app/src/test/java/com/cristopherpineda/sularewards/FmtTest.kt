@@ -50,6 +50,7 @@ class FmtTest {
     fun dates() {
         assertEquals("Hasta el 31 de diciembre", Fmt.until("2026-12-31"))
         assertEquals("ayer", Fmt.until("ayer"))
+        assertEquals("24 de diciembre", Fmt.day("2026-12-24"))
         // 17:58 UTC son las 11:58 en Honduras (UTC−6, sin horario de verano).
         val text = Fmt.dateTime("2026-10-29T17:58:26.123Z")
         assertTrue(text, text.startsWith("29 oct") && text.contains("11:58"))
