@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -78,6 +79,7 @@ fun LoginScreen() {
     var email by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var demoing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var wait by rememberSaveable { mutableIntStateOf(0) }
 
@@ -127,6 +129,25 @@ fun LoginScreen() {
         }
     }
 
+    fun demo() {
+        if (busy) return
+        scope.launch {
+            busy = true
+            demoing = true
+            error = null
+            try {
+                Session.signIn(Auth.demo())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.userMessage
+                Haptics.error(view)
+            }
+            busy = false
+            demoing = false
+        }
+    }
+
     fun google(clientId: String) {
         scope.launch {
             busy = true
@@ -167,6 +188,14 @@ fun LoginScreen() {
             )
         }
 
+        // Las marcas de demo (ClinPays Rewards) entran con un toque a la cuenta compartida con datos de ejemplo.
+        if (Config.BRAND_ID != "sula") {
+            Panel(spacing = 10.dp) {
+                PrimaryButton("Probar la demo", onClick = ::demo, enabled = !busy, busy = demoing, big = true, icon = Icons.Filled.PlayArrow)
+                FinePrint("Entra a una cuenta de ejemplo con comercios, clientes y juegos. Es compartida: no pongas datos reales.")
+            }
+        }
+
         Panel {
             val googleId = config?.googleWebClientId
             if (googleId != null) {
@@ -175,7 +204,7 @@ fun LoginScreen() {
             if (!usingEmail) {
                 SecondaryButton("Entrar con mi correo", onClick = { usingEmail = true; error = null }, enabled = !busy, icon = Icons.Filled.Email)
             }
-            if (busy && !usingEmail) {
+            if (busy && !usingEmail && !demoing) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(color = c.muted) }
             }
             if (!usingEmail) error?.let { Notice(it) }

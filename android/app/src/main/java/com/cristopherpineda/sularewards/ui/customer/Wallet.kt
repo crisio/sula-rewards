@@ -30,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -201,7 +202,7 @@ fun AddCardScreen() {
     }
 }
 
-/** Una tarjeta del cliente: el QR para caja, cómo va, su historial y guardarla en Google Wallet. */
+/** Una tarjeta del cliente: el QR para caja, cómo va, sus juegos, su historial y guardarla en Google Wallet. */
 @Composable
 fun CustomerCardScreen(cardId: String) {
     val context = LocalContext.current
@@ -210,6 +211,7 @@ fun CustomerCardScreen(cardId: String) {
     var error by remember { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
+    var gamesReload by remember { mutableIntStateOf(0) }
 
     suspend fun load() {
         try {
@@ -241,7 +243,10 @@ fun CustomerCardScreen(cardId: String) {
                 )
             }
         },
-        onRefresh = { load() },
+        onRefresh = {
+            gamesReload++
+            load()
+        },
     ) {
         val shown = card
         when {
@@ -267,6 +272,7 @@ fun CustomerCardScreen(cardId: String) {
                 )
                 QrPanel(shown.id, shown.code)
                 if (shown.wallet.google) GoogleWalletButton(shown.id)
+                CardGames(shown.id, shown.business.name, gamesReload)
                 History(shown.movements)
                 SecondaryButton(
                     "Ver ${shown.business.name}",
