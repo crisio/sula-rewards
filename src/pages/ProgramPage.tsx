@@ -150,7 +150,7 @@ function DesignPanel({ program, onSaved }: { program: ProgramDetail; onSaved: (n
   }
 
   return (
-    <div className="panel stack">
+    <div className="panel stack" data-tour="diseno">
       <h2>Diseño de la tarjeta</h2>
       <p className="small muted" style={{ margin: 0 }}>
         Así la ven tus clientes en la web, en la app y en Apple Wallet o Google Wallet. Los cambios llegan a las tarjetas que ya tienen.

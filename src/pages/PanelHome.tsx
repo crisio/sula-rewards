@@ -212,7 +212,7 @@ function Programs({ business }: { business: Business }) {
   if (error) return <p className="notice notice-error">{error}</p>
   if (!programs) return <p className="muted">Cargando programas…</p>
   return (
-    <div className="panel stack">
+    <div className="panel stack" data-tour="programas">
       <div className="row spread">
         <h2>Tus programas</h2>
         <Link className="btn btn-primary" to={`/panel/programas/nuevo?negocio=${business.id}`}>
@@ -379,7 +379,7 @@ function JoinPoster({ business }: { business: Business }) {
   const [copied, setCopied] = useState(false)
   return (
     <>
-      <div className="panel stack no-print">
+      <div className="panel stack no-print" data-tour="cartel">
         <div>
           <h2>Cartel para el mostrador</h2>
           <p className="muted" style={{ margin: 0 }}>
@@ -498,7 +498,7 @@ export default function PanelHome() {
           <div className="no-print">
             <Promotions key={current.id} business={current} />
           </div>
-          <div className="no-print">
+          <div className="no-print" data-tour="juegos">
             <Games key={current.id} business={current} />
           </div>
           <div className="no-print">

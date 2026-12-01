@@ -74,6 +74,16 @@ comercios de ejemplo** (`POST /demo/seed`, `api/src/demo.ts`): Café La Ceiba (s
 gift card) y Farmacia La Esperanza (cashback), con clientes, historial de las últimas semanas, promociones y una tarjeta
 del propio usuario. Todo es ficticio; se borra borrando los negocios o la cuenta. En Sula Rewards esa ruta no existe.
 
+## Guía y recorrido guiado
+
+- **`/guia`** (`src/pages/Guide.tsx`): cómo se usa, paso a paso, para el comercio, el cliente y (en las demos) el
+  operador. Los ejemplos son los componentes reales (tarjeta, QR, ruleta). Con la demo abierta, cada paso tiene
+  «Pruébalo en la demo». Se llega desde «Cómo se usa» en el inicio.
+- **Recorrido guiado** (`src/components/Tour.tsx`, solo con `DEMO_OPEN`): un panel abajo («Paso 1 de 11») que lleva por
+  el back office, el panel, el diseño de la tarjeta, la ruleta, el cartel, la página para unirse, la tarjeta del
+  cliente y la caja, y marca lo que hay que ver. Se empieza en el inicio, en entrar, en la guía o en la franja de la demo.
+  Cada paso marca un elemento con `data-tour="…"`: si cambias esa pantalla, deja el atributo.
+
 ## Claude: asistente en la app y MCP
 
 - **Asistente** (`api/src/assistant.ts`): el dueño o el cliente le pregunta en la app (web: **Panel → Claude →

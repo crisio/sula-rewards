@@ -103,7 +103,7 @@ export default function Join() {
               <p className="center" style={{ margin: 0, fontWeight: 600 }}>
                 {pitch(program)}
               </p>
-              <form className="panel stack" onSubmit={submit}>
+              <form className="panel stack" onSubmit={submit} data-tour="unirse">
                 <h2>Únete gratis</h2>
                 <label className="field">
                   <span>Tu nombre</span>

@@ -7,6 +7,7 @@ import { api } from '../lib/api'
 import { appUrl } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import type { DemoInfo, User } from '../lib/types'
+import { TourButton } from './Tour'
 
 /** Los tres accesos de la demo (back office, panel y vista del cliente) y el enlace para unirse como cliente. */
 export function DemoAccess({
@@ -57,6 +58,13 @@ export function DemoAccess({
   return (
     <div className="demo-access">
       <strong>{title}</strong>
+      <div className="demo-tour">
+        <TourButton label="Ver el recorrido guiado (2 min)" onSession={onSession} />
+        <Link className="small" to="/guia" style={{ fontWeight: 600 }}>
+          Cómo se usa, paso a paso ›
+        </Link>
+      </div>
+      <span className="small muted">O entra directo a una vista:</span>
       <div className="demo-options">
         <button type="button" className="demo-option" disabled={busy !== null} onClick={() => enter('/bo')}>
           <strong>{busy === '/bo' ? 'Entrando…' : `Back office de ${OPERATOR}`}</strong>
@@ -117,6 +125,7 @@ export function DemoStrip({ onReset }: { onReset: () => Promise<void> | void }) 
         <Link className="btn btn-ghost" to="/bo">
           Back office
         </Link>
+        <TourButton className="btn btn-ghost" label="Recorrido guiado" />
       </span>
       {error && <p className="notice notice-error" style={{ margin: 0, flexBasis: '100%' }}>{error}</p>}
     </section>

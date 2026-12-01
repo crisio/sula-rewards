@@ -159,7 +159,7 @@ function Kpis({ data, period }: { data: DashboardData; period: string }) {
   const p = data.previous
   const d = (cur: number, prev: number, extra: Partial<Parameters<typeof Delta>[0]> = {}) => <Delta current={cur} previous={prev} period={period} {...extra} />
   return (
-    <section className="kpis" aria-label="Indicadores">
+    <section className="kpis" aria-label="Indicadores" data-tour="tablero">
       <Kpi label="Visitas" value={num(k.visits)} delta={d(k.visits, p.visits)} />
       <Kpi label="Ventas" value={lempiras(k.purchases_cents)} delta={d(k.purchases_cents, p.purchases_cents)} />
       <Kpi label="Ticket promedio" value={lempiras(k.avg_ticket_cents)} delta={d(k.avg_ticket_cents, p.avg_ticket_cents)} />

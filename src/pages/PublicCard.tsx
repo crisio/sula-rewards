@@ -88,7 +88,9 @@ export default function PublicCard() {
         {(apple || google) && <div className="stack" style={{ gap: 10 }}>{isApple() ? [apple, google] : [google, apple]}</div>}
         {walletError && <p className="notice notice-error">{walletError}</p>}
 
-        <PlayGames cardId={card.id} />
+        <div data-tour="juegos-cliente">
+          <PlayGames cardId={card.id} />
+        </div>
 
         <div className="qr-box">
           <Qr value={card.id} alt={`QR de tu tarjeta ${card.code}`} />

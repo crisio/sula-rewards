@@ -120,7 +120,7 @@ export default function BackOffice() {
       {!data && !error && <p className="muted">Cargando la red…</p>}
       {data && (
         <div className="stack" style={{ opacity: loading ? 0.55 : 1, transition: 'opacity 0.2s ease' }} aria-busy={loading}>
-          <section className="kpis" aria-label="Indicadores de la red">
+          <section className="kpis" aria-label="Indicadores de la red" data-tour="bo-kpis">
             {(
               [
                 ['Comercios', 'businesses', num],

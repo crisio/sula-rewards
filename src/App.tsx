@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth'
 import { isConfigured } from './lib/api'
 import Landing from './pages/Landing'
+import { TourPanel } from './components/Tour'
 
 // La página de inicio va en el bundle inicial; lo demás se carga al entrar.
 const Login = lazy(() => import('./pages/Login'))
@@ -17,6 +18,7 @@ const Assistant = lazy(() => import('./pages/Assistant'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const BackOffice = lazy(() => import('./pages/BackOffice'))
 const BoBusinesses = lazy(() => import('./pages/BackOffice').then((m) => ({ default: m.BoBusinesses })))
+const Guide = lazy(() => import('./pages/Guide'))
 const BoBusiness = lazy(() => import('./pages/BackOffice').then((m) => ({ default: m.BoBusiness })))
 
 function NeedsApi({ children }: { children: ReactNode }) {
@@ -45,6 +47,7 @@ export default function App() {
       <Routes>
         <Route index element={<Landing />} />
         <Route path="entrar" element={<NeedsApi><Login /></NeedsApi>} />
+        <Route path="guia" element={<Guide />} />
         <Route path="unete/:slug" element={<NeedsApi><Join /></NeedsApi>} />
         <Route path="tarjeta/:id" element={<NeedsApi><PublicCard /></NeedsApi>} />
         <Route path="panel" element={<NeedsApi><Private><PanelHome /></Private></NeedsApi>} />
@@ -59,6 +62,7 @@ export default function App() {
         <Route path="bo/comercios/:id" element={<NeedsApi><Private><BoBusiness /></Private></NeedsApi>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <TourPanel />
     </Suspense>
   )
 }

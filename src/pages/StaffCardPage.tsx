@@ -195,7 +195,7 @@ export default function StaffCardPage() {
           {card.status}
         </p>
 
-        <div className="panel stack">
+        <div className="panel stack" data-tour="caja">
           {p.type === 'sellos' && (
             <>
               <button className="btn btn-primary btn-big btn-block" disabled={busy} onClick={() => run('sello')}>

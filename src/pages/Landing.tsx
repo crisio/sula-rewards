@@ -37,9 +37,14 @@ export default function Landing() {
     <>
       <header className="page topbar">
         <Logo />
-        <Link className="btn btn-primary" to={user ? '/panel' : '/entrar'}>
-          {user ? 'Mi panel' : 'Entrar'}
-        </Link>
+        <span className="row" style={{ gap: 8 }}>
+          <Link className="btn btn-ghost hide-small" to="/guia">
+            Cómo se usa
+          </Link>
+          <Link className="btn btn-primary" to={user ? '/panel' : '/entrar'}>
+            {user ? 'Mi panel' : 'Entrar'}
+          </Link>
+        </span>
       </header>
 
       <main className="page">
@@ -52,6 +57,12 @@ export default function Landing() {
               {L.heroAfter}
             </h1>
             <p>{L.lead}</p>
+            {/* En la demo, el enlace va junto a los accesos de la demo */}
+            {!(BRAND.demo && isConfigured) && (
+              <Link className="guide-link" to="/guia">
+                Cómo se usa, paso a paso ›
+              </Link>
+            )}
             {BRAND.demo && isConfigured && (
               <div className="panel">
                 <DemoAccess />
