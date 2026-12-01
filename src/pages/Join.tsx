@@ -94,7 +94,11 @@ export default function Join() {
                 stampsGoal={program.stamps_goal}
                 customerName={name.trim() || 'Tu nombre'}
                 reward={program.reward}
+                points={program.type === 'puntos' ? 0 : undefined}
+                rewardPoints={program.reward_points}
                 logoUrl={business.logo_url}
+                wordmarkUrl={business.wordmark_url}
+                design={program.design}
               />
               <p className="center" style={{ margin: 0, fontWeight: 600 }}>
                 {pitch(program)}

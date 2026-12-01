@@ -383,6 +383,74 @@ h3 {
   box-shadow: 0 0 0 3px var(--ink);
 }
 
+/* Otro color: el selector del sistema dentro de un círculo de colores */
+.swatch-custom {
+  position: relative;
+  background: conic-gradient(#f03e3e, #f59f00, #37b24d, #1c7ed6, #ae3ec9, #f03e3e);
+  overflow: hidden;
+}
+
+.swatch-custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Botones de opción en una fila (texto automático/oscuro/blanco, fondo) */
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.segmented button {
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: inherit;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* Los íconos de los sellos */
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.icon-choice {
+  aspect-ratio: 1;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: inherit;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.icon-choice svg {
+  width: 24px;
+  height: 24px;
+}
+
+.icon-choice[aria-checked='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
 .notice {
   border-radius: 12px;
   padding: 12px 14px;
@@ -401,25 +469,33 @@ h3 {
   font-weight: 600;
 }
 
-/* La tarjeta del Wallet */
+/* La tarjeta del Wallet (con el diseño del comercio: --card es el fondo, --card-ink el texto y --label las etiquetas) */
 .wcard {
   --card: var(--sellos);
+  --card-ink: #fff;
+  --label: rgb(255 255 255 / 85%);
   background: var(--card);
-  color: #fff;
+  color: var(--card-ink);
   border-radius: 20px;
-  padding: 18px 20px;
+  padding: 16px 0 18px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  box-shadow: 0 10px 30px color-mix(in srgb, var(--card) 35%, transparent);
+  gap: 12px;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--card) 35%, transparent), inset 0 0 0 1px rgb(0 0 0 / 6%);
   position: relative;
   overflow: hidden;
+  container-type: inline-size;
+}
+
+.wcard-head,
+.wcard-foot {
+  padding: 0 18px;
 }
 
 .wcard-head {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
 }
 
@@ -433,10 +509,18 @@ h3 {
   flex: 1;
 }
 
-.wcard-brand span:last-child {
+.wcard-logotext {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.wcard-wordmark {
+  height: 30px;
+  max-width: 55%;
+  object-fit: contain;
+  object-position: left center;
+  display: block;
 }
 
 .wcard-icon {
@@ -484,44 +568,60 @@ h3 {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  opacity: 0.85;
+  color: var(--label);
   text-transform: uppercase;
 }
 
 .wcard-value {
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   line-height: 1.1;
   text-align: right;
   white-space: nowrap;
 }
 
-.wcard-stamps {
+/* La tira: el número grande a la izquierda y los sellos a la derecha, como en el pase (375×144) */
+.wcard-strip {
+  position: relative;
+  aspect-ratio: 375 / 144;
+}
+
+.wcard-strip > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Sin sellos ni dibujo no hay tira: solo el número grande */
+.wcard-strip.plain {
+  aspect-ratio: auto;
+  min-height: 64px;
+}
+
+.wcard-big {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: calc(var(--reserve, 34%) - 18px);
   display: grid;
-  grid-template-columns: repeat(var(--per-row, 8), 1fr);
-  gap: 8px;
-  background: rgb(255 255 255 / 10%);
-  border-radius: 14px;
-  padding: 12px;
+  line-height: 1;
 }
 
-.stamp {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2px dashed rgb(255 255 255 / 55%);
-  display: grid;
-  place-items: center;
+.wcard-big > span:first-child {
+  font-size: clamp(22px, 9cqw, 38px);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
-.stamp.filled {
-  background: #fff;
-  border: 0;
-  color: var(--card);
-}
-
-.stamp svg {
-  width: 55%;
-  height: 55%;
+.wcard-big .wcard-label {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  margin-top: 4px;
 }
 
 .wcard-foot {
@@ -533,7 +633,8 @@ h3 {
 
 .wcard-foot strong {
   display: block;
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 500;
 }
 
 .wcard-foot > div:last-child {
@@ -821,7 +922,7 @@ h3 {
   }
 
   .wcard-value {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   /* En el teléfono las capturas se deslizan de lado */

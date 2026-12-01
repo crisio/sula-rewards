@@ -2,13 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import PanelBar from '../components/PanelBar'
 import WalletCard from '../components/WalletCard'
+import CardDesigner, { draftOf, type DesignDraft } from '../components/CardDesigner'
+import { cardDesign } from '../lib/cardDesign'
 import { TypeIcon } from '../components/Icons'
 import { api } from '../lib/api'
 import { useBusinesses } from '../lib/business'
 import { DEFAULT_COLOR, lempiras, TYPE_LABEL } from '../lib/format'
 import type { Headline, Program, ProgramType } from '../lib/types'
-
-const SWATCHES = ['#4f3fe0', '#f2820f', '#16a34a', '#2e2b38', '#d92d6b', '#0e7490', '#b45309', '#7c3aed']
 
 const HINT: Record<ProgramType, string> = {
   sellos: 'Un sello por visita o por compra',
@@ -33,6 +33,8 @@ export default function NewProgram() {
   const [type, setType] = useState<ProgramType>('sellos')
   const [name, setName] = useState('')
   const [color, setColor] = useState<string | null>(null)
+  // El diseño (íconos, fondo, textos); el color va aparte porque cambia con el tipo hasta que se elige uno.
+  const [design, setDesign] = useState<DesignDraft>(() => draftOf({ color: DEFAULT_COLOR.sellos }))
   const [stampsGoal, setStampsGoal] = useState(8)
   const [reward, setReward] = useState('')
   const [pointsPer100, setPointsPer100] = useState(10)
@@ -42,6 +44,7 @@ export default function NewProgram() {
   const [error, setError] = useState<string | null>(null)
 
   const cardColor = color ?? DEFAULT_COLOR[type]
+  const draft = { ...design, color: cardColor }
   const cashbackBp = Math.round(Number(cashbackPct) * 100)
   const preview: Headline = {
     sellos: { label: 'Sellos', value: `3/${stampsGoal}` },
@@ -61,7 +64,7 @@ export default function NewProgram() {
         json: {
           type,
           name: name.trim() || DEFAULT_NAME[type],
-          color: cardColor,
+          ...draft,
           ...(type === 'sellos' && { stamps_goal: stampsGoal, reward }),
           ...(type === 'puntos' && { points_per_100: pointsPer100, reward_points: rewardPoints, reward }),
           ...(type === 'cashback' && { cashback_bp: cashbackBp }),
@@ -108,9 +111,13 @@ export default function NewProgram() {
           headline={preview}
           stamps={3}
           stampsGoal={stampsGoal}
+          points={type === 'puntos' ? 250 : undefined}
+          rewardPoints={rewardPoints}
           customerName="Gabriela Mejía"
           reward={type === 'sellos' || type === 'puntos' ? reward || 'Tu premio' : null}
           logoUrl={business?.logo_url}
+          wordmarkUrl={business?.wordmark_url}
+          design={cardDesign(draft)}
         />
 
         <div className="panel stack">
@@ -170,15 +177,18 @@ export default function NewProgram() {
               Las gift cards se crean en caja con el saldo que pagó el cliente, y se cobran escaneando su QR.
             </p>
           )}
+        </div>
 
-          <div className="field">
-            <span>Color de la tarjeta</span>
-            <div className="swatches">
-              {SWATCHES.map((s) => (
-                <button key={s} type="button" className="swatch" style={{ background: s }} aria-label={`Color ${s}`} aria-pressed={cardColor === s} onClick={() => setColor(s)} />
-              ))}
-            </div>
-          </div>
+        <div className="panel stack">
+          <h2>Diseño de la tarjeta</h2>
+          <CardDesigner
+            type={type}
+            value={draft}
+            onChange={({ color: next, ...rest }) => {
+              if (next !== cardColor) setColor(next)
+              setDesign({ ...rest, color: next })
+            }}
+          />
         </div>
 
         {error && <p className="notice notice-error">{error}</p>}

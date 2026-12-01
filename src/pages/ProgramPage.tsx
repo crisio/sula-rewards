@@ -1,11 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import PanelBar from '../components/PanelBar'
+import CardDesigner, { draftOf, type DesignDraft } from '../components/CardDesigner'
+import WalletCard from '../components/WalletCard'
 import { TypeIcon } from '../components/Icons'
 import { api } from '../lib/api'
 import { formatPhone, lempiras, parseLempiras, TYPE_LABEL } from '../lib/format'
 import { useApi } from '../lib/useApi'
-import type { CardRow, ProgramDetail } from '../lib/types'
+import { cardDesign } from '../lib/cardDesign'
+import type { Business, CardRow, ProgramDetail } from '../lib/types'
 
 function rules(p: ProgramDetail) {
   switch (p.type) {
@@ -78,6 +81,140 @@ function NewCustomer({ program }: { program: ProgramDetail }) {
   )
 }
 
+/** Un ejemplo de cómo se ve la tarjeta de un cliente (para la vista previa del diseño). */
+export function sampleCard(program: Pick<ProgramDetail, 'type' | 'stamps_goal' | 'reward_points' | 'cashback_bp'>) {
+  const goal = program.stamps_goal ?? 8
+  switch (program.type) {
+    case 'sellos':
+      return { headline: { label: 'SELLOS', value: '' }, stamps: Math.max(1, Math.floor(goal / 3)), points: undefined }
+    case 'puntos':
+      return { headline: { label: 'PUNTOS', value: Math.round((program.reward_points ?? 100) * 0.4).toLocaleString('en-US') }, stamps: 0, points: Math.round((program.reward_points ?? 100) * 0.4) }
+    case 'cashback':
+      return { headline: { label: `CASHBACK ${(program.cashback_bp ?? 500) / 100}%`, value: 'L 45.00' }, stamps: 0, points: undefined }
+    case 'giftcard':
+      return { headline: { label: 'GIFT CARD', value: 'L 500.00' }, stamps: 0, points: undefined }
+  }
+}
+
+/** Convierte la imagen elegida en PNG (sin recortar, máximo 1200 pixeles por lado) para el logo horizontal. */
+async function wordmarkPng(file: File) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const fit = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * fit))
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * fit))
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No pudimos leer la imagen'))), 'image/png'))
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+/** El diseño de la tarjeta: vista previa en vivo, el editor y el logo horizontal del negocio. */
+function DesignPanel({ program, onSaved }: { program: ProgramDetail; onSaved: (next: ProgramDetail) => void }) {
+  const [draft, setDraft] = useState<DesignDraft>(() => draftOf(program))
+  const [business, setBusiness] = useState<Business>(program.business)
+  const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(program))
+  const sample = sampleCard(program)
+
+  async function save() {
+    setBusy(true)
+    setError(null)
+    try {
+      const next = await api<ProgramDetail>(`/programs/${program.id}`, { method: 'PATCH', json: draft })
+      onSaved({ ...program, ...next, business, stats: program.stats })
+      setSaved(true)
+    } catch (err) {
+      setError((err as Error).message)
+    }
+    setBusy(false)
+  }
+
+  async function wordmark(run: () => Promise<Business>) {
+    setBusy(true)
+    setError(null)
+    try {
+      setBusiness(await run())
+    } catch (err) {
+      setError((err as Error).message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="panel stack">
+      <h2>Diseño de la tarjeta</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        Así la ven tus clientes en la web, en la app y en Apple Wallet o Google Wallet. Los cambios llegan a las tarjetas que ya tienen.
+      </p>
+      <WalletCard
+        type={program.type}
+        color={draft.color}
+        businessName={business.name}
+        headline={sample.headline}
+        stamps={sample.stamps}
+        stampsGoal={program.stamps_goal}
+        points={sample.points}
+        rewardPoints={program.reward_points}
+        customerName="Gabriela Mejía"
+        reward={program.reward}
+        logoUrl={business.logo_url}
+        wordmarkUrl={business.wordmark_url}
+        design={cardDesign(draft)}
+      />
+      <CardDesigner
+        type={program.type}
+        value={draft}
+        onChange={(next) => {
+          setDraft(next)
+          setSaved(false)
+        }}
+      />
+      <div className="field">
+        <span>Logo horizontal (opcional)</span>
+        <div className="row">
+          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => fileInput.current?.click()}>
+            {business.wordmark_url ? 'Cambiar logo horizontal' : 'Subir logo horizontal'}
+          </button>
+          {business.wordmark_url && (
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => wordmark(() => api<Business>(`/businesses/${business.id}/wordmark`, { method: 'DELETE' }))}>
+              Quitar
+            </button>
+          )}
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/png,image/svg+xml,image/webp"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) {
+                void wordmark(async () =>
+                  api<Business>(`/businesses/${business.id}/wordmark`, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: await wordmarkPng(file) }),
+                )
+              }
+            }}
+          />
+        </div>
+        <span className="small muted">Tu logo con letras (más ancho que alto), en PNG o SVG con fondo transparente. Va arriba a la izquierda, como en las tarjetas de las marcas grandes.</span>
+      </div>
+      {error && <p className="notice notice-error">{error}</p>}
+      <button type="button" className="btn btn-primary" disabled={busy || !dirty} onClick={save}>
+        {busy ? 'Guardando…' : saved && !dirty ? 'Guardado' : 'Guardar diseño'}
+      </button>
+    </div>
+  )
+}
+
 function Customers({ programId }: { programId: string }) {
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
@@ -143,7 +280,7 @@ export default function ProgramPage() {
         <div className="stack">
           <div className="panel stack" style={{ gap: 12 }}>
             <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <span className="wcard-icon" style={{ background: program.color, color: '#fff', width: 44, height: 44 }}>
+              <span className="wcard-icon" style={{ background: program.color, color: cardDesign(program).textColor, width: 44, height: 44 }}>
                 <TypeIcon type={program.type} size={24} />
               </span>
               <div>
@@ -181,6 +318,7 @@ export default function ProgramPage() {
           </div>
           {!!program.active && <NewCustomer program={program} />}
           <Customers programId={program.id} />
+          <DesignPanel program={program} onSaved={setData} />
         </div>
       )}
     </main>

@@ -130,7 +130,12 @@ export default function StaffCardPage() {
           stampsGoal={p.stamps_goal}
           customerName={card.customer_name}
           reward={p.reward}
+          rewards={card.rewards}
+          points={card.points}
+          rewardPoints={p.reward_points}
           logoUrl={card.business.logo_url}
+          wordmarkUrl={card.business.wordmark_url}
+          design={p.design}
         />
         <p className="center" style={{ margin: 0, fontWeight: 600 }}>
           {card.status}

@@ -4,7 +4,7 @@ import type { AppEnv, Business, Card, Env, Program } from './env'
 import { safeEqual } from './crypto'
 import { signDetached } from './der'
 import { programIcon, programLogo, programStrip } from './images'
-import { cardDesign, mix } from './cardDesign'
+import { cardDesign, mix, stripReserve } from './cardDesign'
 import { blobBytes } from './logo'
 import { formatCardId, headline, lempiras, status } from './rules'
 
@@ -126,7 +126,7 @@ export async function buildPkpass(env: Env, apiOrigin: string, card: Card, progr
   // En la storeCard la tira mide 375×144 puntos; con otra proporción Wallet la agranda y recorta los lados. Los
   // sellos van a la derecha: a la izquierda Wallet escribe el número grande («1 de 5 sellos»).
   for (const scale of [1, 2, 3]) {
-    const strip = programStrip(program, card, scale, 144, 128)
+    const strip = programStrip(program, card, scale, 144, stripReserve(program.stamps_goal ?? 0))
     if (strip) files[scale === 1 ? 'strip.png' : `strip@${scale}x.png`] = strip
   }
   const manifest: Record<string, string> = {}

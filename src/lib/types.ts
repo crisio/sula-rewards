@@ -1,3 +1,5 @@
+import type { CardDesign } from './cardDesign'
+
 export type ProgramType = 'sellos' | 'puntos' | 'cashback' | 'giftcard'
 
 export interface User {
@@ -15,6 +17,8 @@ export interface Business {
   programs?: number
   /** URL absoluta del logo (con ?v=), o null si no tiene. */
   logo_url?: string | null
+  /** El logo horizontal (va arriba en el pase), o null. */
+  wordmark_url?: string | null
 }
 
 export interface Program {
@@ -30,6 +34,13 @@ export interface Program {
   cashback_bp: number | null
   active: number
   cards?: number
+  // El diseño de la tarjeta (null = por defecto; ver src/lib/cardDesign.ts)
+  text_color?: string | null
+  stamp_icon?: string | null
+  reward_icon?: string | null
+  pattern?: string | null
+  logo_text?: string | null
+  member_label?: string | null
 }
 
 export interface ProgramDetail extends Program {
@@ -55,8 +66,10 @@ export interface CardView {
   updated_at: number
   headline: Headline
   status: string
-  program: Pick<Program, 'id' | 'type' | 'name' | 'color' | 'reward' | 'stamps_goal' | 'points_per_100' | 'reward_points' | 'cashback_bp'>
-  business: Pick<Business, 'name' | 'slug' | 'city' | 'category' | 'logo_url'>
+  program: Pick<Program, 'id' | 'type' | 'name' | 'color' | 'reward' | 'stamps_goal' | 'points_per_100' | 'reward_points' | 'cashback_bp'> & {
+    design?: CardDesign
+  }
+  business: Pick<Business, 'name' | 'slug' | 'city' | 'category' | 'logo_url' | 'wordmark_url'>
   wallet: { apple: boolean; google: boolean }
 }
 
@@ -109,6 +122,7 @@ export interface PublicBusiness {
   city: string
   category: string | null
   logo_url?: string | null
+  wordmark_url?: string | null
   programs: CardView['program'][]
   /** Solo las vigentes. */
   promotions?: Pick<Promotion, 'id' | 'title' | 'body' | 'ends_on' | 'created_at'>[]
