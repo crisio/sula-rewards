@@ -20,8 +20,10 @@
   color-scheme: light;
 }
 
+/* Modo noche: según el sistema, salvo que la persona elija «Día»; o siempre, si elige «Noche» (src/lib/theme.ts). */
+/* Los chips oscuros necesitan borde para no perderse en el fondo */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #14121b;
     --surface: #1f1c29;
     --surface-2: #26222f;
@@ -35,12 +37,31 @@
     color-scheme: dark;
   }
 
-  /* Los chips oscuros necesitan borde para no perderse en el fondo */
-  .chip-dark,
-  .chip-giftcard {
+  :root:not([data-theme='light']) .chip-dark,
+  :root:not([data-theme='light']) .chip-giftcard {
     box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 22%);
   }
 }
+
+:root[data-theme='dark'] {
+  --bg: #14121b;
+  --surface: #1f1c29;
+  --surface-2: #26222f;
+  --ink: #f3f0fa;
+  --muted: #a7a2b8;
+  --line: #34303f;
+  --focus: #9d93ff;
+  --danger: #ff7b83;
+  --success: #4ade80;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 30%);
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] .chip-dark,
+:root[data-theme='dark'] .chip-giftcard {
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 22%);
+}
+
 
 * {
   box-sizing: border-box;
@@ -1003,11 +1024,17 @@ h3 {
   --viz: #4f3fe0;
 }
 
+/* Modo noche: según el sistema, salvo que la persona elija «Día»; o siempre, si elige «Noche» (src/lib/theme.ts). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --viz: #8f83ff;
   }
 }
+
+:root[data-theme='dark'] {
+  --viz: #8f83ff;
+}
+
 
 .sr-only {
   position: absolute;
@@ -1801,5 +1828,254 @@ body.tour-on {
 @media (max-width: 560px) {
   .hide-small {
     display: none;
+  }
+}
+
+/* ——— Panel en computadora y tablet (src/components/AppShell.tsx) ——— */
+.home-cols,
+.split-cols {
+  display: grid;
+  gap: 16px;
+}
+
+/* En el teléfono, una sola columna: la caja primero, luego programas, promociones, juegos, Claude y el cartel */
+.home-col {
+  display: contents;
+}
+
+.home-actions {
+  order: 1;
+}
+
+.home-programs {
+  order: 2;
+}
+
+.home-promos {
+  order: 3;
+}
+
+.home-games {
+  order: 4;
+}
+
+.home-claude {
+  order: 5;
+}
+
+.home-side [data-tour='cartel'],
+.home-side .print-only {
+  order: 6;
+}
+
+.home-app {
+  order: 7;
+}
+
+.theme-switch button {
+  flex: 1;
+}
+
+.install-hint {
+  margin: 0;
+}
+
+@media (min-width: 960px) {
+  .shell-wide {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .shell-wide .shell-main {
+    min-width: 0;
+    padding: 8px 24px 0;
+  }
+
+  /* El logo y «Salir» están en el menú: arriba solo queda el regreso */
+  .shell-wide .panelbar-home,
+  .shell-wide .panelbar-exit {
+    display: none;
+  }
+
+  .shell-wide .page.narrow {
+    max-width: 760px;
+  }
+
+  .shell-wide .page.narrow.wide,
+  .shell-wide .page {
+    max-width: 1240px;
+  }
+
+  .shell-wide .page.narrow.wide {
+    padding-top: 16px;
+  }
+
+  .home-cols {
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .home-col {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+
+  .home-app {
+    display: none;
+  }
+
+  .split-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Programa nuevo: el formulario a la izquierda y la tarjeta fija a la derecha */
+  .new-program {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .new-program > * {
+    grid-column: 1;
+  }
+
+  .new-program > .wcard {
+    grid-column: 2;
+    grid-row: 1 / span 8;
+    position: sticky;
+    top: 24px;
+  }
+}
+
+/* El menú de la izquierda */
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 14px;
+  background: var(--surface);
+  box-shadow: inset -1px 0 0 var(--line);
+}
+
+.side-brand {
+  padding: 4px 8px 10px;
+}
+
+.side-brand .logo img {
+  height: 30px;
+}
+
+.side-business {
+  margin: 0 8px 6px;
+  font-weight: 700;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-nav {
+  display: grid;
+  gap: 2px;
+}
+
+.side-label {
+  margin: 14px 10px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.side-link:hover {
+  background: var(--surface-2);
+}
+
+.side-link.active {
+  background: color-mix(in srgb, var(--brand, var(--focus)) 14%, var(--surface));
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--brand, var(--focus));
+}
+
+.side-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.side-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex: none;
+}
+
+.side-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-foot {
+  margin-top: auto;
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.side-foot .theme-switch button {
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.side-user {
+  margin: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media print {
+  .sidebar {
+    display: none;
+  }
+
+  .shell-wide {
+    display: block;
   }
 }

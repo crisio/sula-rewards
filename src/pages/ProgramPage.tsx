@@ -273,52 +273,57 @@ export default function ProgramPage() {
   }
 
   return (
-    <main className="page narrow">
+    <main className="page narrow wide">
       <PanelBar back="/panel" title="Panel" />
       {error && <p className="notice notice-error">{error}</p>}
       {program && (
-        <div className="stack">
-          <div className="panel stack" style={{ gap: 12 }}>
-            <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <span className="wcard-icon" style={{ background: program.color, color: cardDesign(program).textColor, width: 44, height: 44 }}>
-                <TypeIcon type={program.type} size={24} />
-              </span>
-              <div>
-                <h1 style={{ fontSize: 24 }}>{program.name}</h1>
-                <span className="small muted">
-                  {TYPE_LABEL[program.type]} · {program.business.name}
+        // En computadora y tablet: el programa y sus clientes a la izquierda; el diseño de la tarjeta a la derecha
+        <div className="split-cols">
+          <div className="stack split-main">
+            <div className="panel stack" style={{ gap: 12 }}>
+              <div className="row" style={{ flexWrap: 'nowrap' }}>
+                <span className="wcard-icon" style={{ background: program.color, color: cardDesign(program).textColor, width: 44, height: 44 }}>
+                  <TypeIcon type={program.type} size={24} />
                 </span>
+                <div>
+                  <h1 style={{ fontSize: 24 }}>{program.name}</h1>
+                  <span className="small muted">
+                    {TYPE_LABEL[program.type]} · {program.business.name}
+                  </span>
+                </div>
+              </div>
+              <p style={{ margin: 0 }}>{rules(program)}</p>
+              <div className="row" style={{ gap: 24 }}>
+                <span className="stat">
+                  <b>{program.stats.cards}</b>
+                  <span className="small muted">clientes</span>
+                </span>
+                {program.type === 'sellos' && (
+                  <span className="stat">
+                    <b>{program.stats.rewards_pending}</b>
+                    <span className="small muted">premios por canjear</span>
+                  </span>
+                )}
+                {(program.type === 'cashback' || program.type === 'giftcard') && (
+                  <span className="stat">
+                    <b>{lempiras(program.stats.balance_cents)}</b>
+                    <span className="small muted">saldo de clientes</span>
+                  </span>
+                )}
+              </div>
+              <div className="row spread">
+                <span className="small muted">{program.active ? 'Activo' : 'Pausado: no acepta clientes ni movimientos'}</span>
+                <button className="btn btn-ghost" disabled={toggling} onClick={toggleActive}>
+                  {program.active ? 'Pausar' : 'Reactivar'}
+                </button>
               </div>
             </div>
-            <p style={{ margin: 0 }}>{rules(program)}</p>
-            <div className="row" style={{ gap: 24 }}>
-              <span className="stat">
-                <b>{program.stats.cards}</b>
-                <span className="small muted">clientes</span>
-              </span>
-              {program.type === 'sellos' && (
-                <span className="stat">
-                  <b>{program.stats.rewards_pending}</b>
-                  <span className="small muted">premios por canjear</span>
-                </span>
-              )}
-              {(program.type === 'cashback' || program.type === 'giftcard') && (
-                <span className="stat">
-                  <b>{lempiras(program.stats.balance_cents)}</b>
-                  <span className="small muted">saldo de clientes</span>
-                </span>
-              )}
-            </div>
-            <div className="row spread">
-              <span className="small muted">{program.active ? 'Activo' : 'Pausado: no acepta clientes ni movimientos'}</span>
-              <button className="btn btn-ghost" disabled={toggling} onClick={toggleActive}>
-                {program.active ? 'Pausar' : 'Reactivar'}
-              </button>
-            </div>
+            {!!program.active && <NewCustomer program={program} />}
+            <Customers programId={program.id} />
           </div>
-          {!!program.active && <NewCustomer program={program} />}
-          <Customers programId={program.id} />
-          <DesignPanel program={program} onSaved={setData} />
+          <div className="stack split-side">
+            <DesignPanel program={program} onSaved={setData} />
+          </div>
         </div>
       )}
     </main>

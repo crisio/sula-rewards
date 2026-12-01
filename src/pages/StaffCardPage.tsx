@@ -171,125 +171,130 @@ export default function StaffCardPage() {
   const message = `¡Hola ${card.customer_name.split(' ')[0]}! Esta es tu tarjeta de ${card.business.name}. Guárdala en tu Wallet: ${link}`
 
   return (
-    <main className="page narrow">
+    <main className="page narrow wide">
       <PanelBar back={`/panel/programas/${p.id}`} title={p.name} />
-      <div className="stack">
-        {params.get('nueva') && <p className="notice notice-success">Tarjeta creada. Mándasela por WhatsApp para que la guarde en su Wallet.</p>}
-        <WalletCard
-          type={p.type}
-          color={p.color}
-          businessName={card.business.name}
-          headline={card.headline}
-          stamps={card.stamps}
-          stampsGoal={p.stamps_goal}
-          customerName={card.customer_name}
-          reward={p.reward}
-          rewards={card.rewards}
-          points={card.points}
-          rewardPoints={p.reward_points}
-          logoUrl={card.business.logo_url}
-          wordmarkUrl={card.business.wordmark_url}
-          design={p.design}
-        />
-        <p className="center" style={{ margin: 0, fontWeight: 600 }}>
-          {card.status}
-        </p>
-
-        <div className="panel stack" data-tour="caja">
-          {p.type === 'sellos' && (
-            <>
-              <button className="btn btn-primary btn-big btn-block" disabled={busy} onClick={() => run('sello')}>
-                +1 sello
-              </button>
-              <div className="row">
-                {[2, 3].map((n) => (
-                  <button key={n} className="btn btn-ghost" style={{ flex: 1 }} disabled={busy} onClick={() => run('sello', { count: n })}>
-                    +{n} sellos
-                  </button>
-                ))}
-              </div>
-              {card.rewards > 0 && (
-                <button className="btn btn-big btn-block" style={{ background: p.color, color: '#fff' }} disabled={busy} onClick={() => run('canje')}>
-                  Canjear premio: {p.reward}
-                </button>
-              )}
-            </>
-          )}
-
-          {p.type === 'puntos' && (
-            <>
-              <AmountForm
-                label="Monto de la compra"
-                button="Sumar puntos"
-                busy={busy}
-                preview={(cents) => `= ${Math.floor((cents * (p.points_per_100 ?? 0)) / 10000).toLocaleString('en-US')} puntos`}
-                onSubmit={(cents) => run('compra', { amount_cents: cents })}
-              />
-              <button className="btn btn-ghost btn-block" disabled={busy || card.points < (p.reward_points ?? 0)} onClick={() => run('canje')}>
-                Canjear {p.reward} ({p.reward_points?.toLocaleString('en-US')} puntos)
-              </button>
-            </>
-          )}
-
-          {p.type === 'cashback' && (
-            <>
-              <AmountForm
-                label="Monto de la compra"
-                button="Registrar compra"
-                busy={busy}
-                preview={(cents) => `Gana ${lempiras(Math.floor((cents * (p.cashback_bp ?? 0)) / 10000))} de cashback`}
-                onSubmit={(cents) => run('compra', { amount_cents: cents })}
-              />
-              {card.balance_cents > 0 && (
-                <AmountForm label={`Pagar con su saldo (tiene ${lempiras(card.balance_cents)})`} button="Usar saldo" busy={busy} onSubmit={(cents) => run('uso', { amount_cents: cents })} />
-              )}
-            </>
-          )}
-
-          {p.type === 'giftcard' && (
-            <>
-              <AmountForm label={`Cobrar con la gift card (tiene ${lempiras(card.balance_cents)})`} button="Cobrar" busy={busy} onSubmit={(cents) => run('uso', { amount_cents: cents })} />
-              <AmountForm label="Recargar saldo" button="Recargar" busy={busy} onSubmit={(cents) => run('recarga', { amount_cents: cents })} />
-            </>
-          )}
-
-          {actionError && <p className="notice notice-error">{actionError}</p>}
-        </div>
-
-        <CardPrizes cardId={card.id} onRedeemed={setToast} />
-
-        <div className="panel stack">
-          <h2>Cliente</h2>
-          <p style={{ margin: 0 }}>
-            {card.customer_name} · {formatPhone(card.phone)}
-            <br />
-            <span className="small muted">Código {card.code}</span>
+      {/* En computadora y tablet: la tarjeta y la caja a la izquierda; el cliente y sus movimientos a la derecha */}
+      <div className="split-cols">
+        <div className="stack split-main">
+          {params.get('nueva') && <p className="notice notice-success">Tarjeta creada. Mándasela por WhatsApp para que la guarde en su Wallet.</p>}
+          <WalletCard
+            type={p.type}
+            color={p.color}
+            businessName={card.business.name}
+            headline={card.headline}
+            stamps={card.stamps}
+            stampsGoal={p.stamps_goal}
+            customerName={card.customer_name}
+            reward={p.reward}
+            rewards={card.rewards}
+            points={card.points}
+            rewardPoints={p.reward_points}
+            logoUrl={card.business.logo_url}
+            wordmarkUrl={card.business.wordmark_url}
+            design={p.design}
+          />
+          <p className="center" style={{ margin: 0, fontWeight: 600 }}>
+            {card.status}
           </p>
-          <div className="row">
-            <a className="btn btn-primary" href={whatsappUrl(card.phone, message)} target="_blank" rel="noreferrer">
-              Mandar tarjeta por WhatsApp
-            </a>
-            <a className="btn btn-ghost" href={link} target="_blank" rel="noreferrer">
-              Ver como cliente
-            </a>
+
+          <div className="panel stack" data-tour="caja">
+            {p.type === 'sellos' && (
+              <>
+                <button className="btn btn-primary btn-big btn-block" disabled={busy} onClick={() => run('sello')}>
+                  +1 sello
+                </button>
+                <div className="row">
+                  {[2, 3].map((n) => (
+                    <button key={n} className="btn btn-ghost" style={{ flex: 1 }} disabled={busy} onClick={() => run('sello', { count: n })}>
+                      +{n} sellos
+                    </button>
+                  ))}
+                </div>
+                {card.rewards > 0 && (
+                  <button className="btn btn-big btn-block" style={{ background: p.color, color: '#fff' }} disabled={busy} onClick={() => run('canje')}>
+                    Canjear premio: {p.reward}
+                  </button>
+                )}
+              </>
+            )}
+
+            {p.type === 'puntos' && (
+              <>
+                <AmountForm
+                  label="Monto de la compra"
+                  button="Sumar puntos"
+                  busy={busy}
+                  preview={(cents) => `= ${Math.floor((cents * (p.points_per_100 ?? 0)) / 10000).toLocaleString('en-US')} puntos`}
+                  onSubmit={(cents) => run('compra', { amount_cents: cents })}
+                />
+                <button className="btn btn-ghost btn-block" disabled={busy || card.points < (p.reward_points ?? 0)} onClick={() => run('canje')}>
+                  Canjear {p.reward} ({p.reward_points?.toLocaleString('en-US')} puntos)
+                </button>
+              </>
+            )}
+
+            {p.type === 'cashback' && (
+              <>
+                <AmountForm
+                  label="Monto de la compra"
+                  button="Registrar compra"
+                  busy={busy}
+                  preview={(cents) => `Gana ${lempiras(Math.floor((cents * (p.cashback_bp ?? 0)) / 10000))} de cashback`}
+                  onSubmit={(cents) => run('compra', { amount_cents: cents })}
+                />
+                {card.balance_cents > 0 && (
+                  <AmountForm label={`Pagar con su saldo (tiene ${lempiras(card.balance_cents)})`} button="Usar saldo" busy={busy} onSubmit={(cents) => run('uso', { amount_cents: cents })} />
+                )}
+              </>
+            )}
+
+            {p.type === 'giftcard' && (
+              <>
+                <AmountForm label={`Cobrar con la gift card (tiene ${lempiras(card.balance_cents)})`} button="Cobrar" busy={busy} onSubmit={(cents) => run('uso', { amount_cents: cents })} />
+                <AmountForm label="Recargar saldo" button="Recargar" busy={busy} onSubmit={(cents) => run('recarga', { amount_cents: cents })} />
+              </>
+            )}
+
+            {actionError && <p className="notice notice-error">{actionError}</p>}
           </div>
+
+          <CardPrizes cardId={card.id} onRedeemed={setToast} />
         </div>
 
-        {card.movements && card.movements.length > 0 && (
+        <div className="stack split-side">
           <div className="panel stack">
-            <h2>Movimientos</h2>
-            <ul className="list">
-              {card.movements.map((m) => (
-                <li key={m.id} className="list-item">
-                  <span>{describe(m)}</span>
-                  <span className="small muted" style={{ whiteSpace: 'nowrap' }}>
-                    {formatDateTime(m.created_at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <h2>Cliente</h2>
+            <p style={{ margin: 0 }}>
+              {card.customer_name} · {formatPhone(card.phone)}
+              <br />
+              <span className="small muted">Código {card.code}</span>
+            </p>
+            <div className="row">
+              <a className="btn btn-primary" href={whatsappUrl(card.phone, message)} target="_blank" rel="noreferrer">
+                Mandar tarjeta por WhatsApp
+              </a>
+              <a className="btn btn-ghost" href={link} target="_blank" rel="noreferrer">
+                Ver como cliente
+              </a>
+            </div>
           </div>
-        )}
+
+          {card.movements && card.movements.length > 0 && (
+            <div className="panel stack">
+              <h2>Movimientos</h2>
+              <ul className="list">
+                {card.movements.map((m) => (
+                  <li key={m.id} className="list-item">
+                    <span>{describe(m)}</span>
+                    <span className="small muted" style={{ whiteSpace: 'nowrap' }}>
+                      {formatDateTime(m.created_at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
       {toast && (
         <div className="toast" role="status">

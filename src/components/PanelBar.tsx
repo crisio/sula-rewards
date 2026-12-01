@@ -6,7 +6,8 @@ import Logo from './Logo'
 export default function PanelBar({ back, title }: { back?: string; title?: string }) {
   const { signOut } = useAuth()
   return (
-    <header className="topbar no-print">
+    // En computadora y tablet el logo y «Salir» están en el menú de la izquierda (AppShell): aquí solo queda el regreso.
+    <header className={`topbar panelbar no-print${back ? '' : ' panelbar-home'}`}>
       {back ? (
         <Link to={back} className="btn btn-ghost" aria-label="Regresar">
           ‹ {title ?? 'Regresar'}
@@ -14,7 +15,7 @@ export default function PanelBar({ back, title }: { back?: string; title?: strin
       ) : (
         <Logo to="/panel" />
       )}
-      <button className="btn btn-ghost" onClick={() => void signOut()}>
+      <button className="btn btn-ghost panelbar-exit" onClick={() => void signOut()}>
         Salir
       </button>
     </header>

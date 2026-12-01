@@ -38,8 +38,10 @@ programRoutes.patch('/:id', async (c) => {
   await c.env.DB.prepare(`UPDATE programs SET ${columns.map((col) => `${col} = ?`).join(', ')} WHERE id = ?`)
     .bind(...columns.map((col) => next[col] ?? null), program.id)
     .run()
-  // El color o el diseño cambian el pase: el iPhone lo vuelve a bajar y Google Wallet se actualiza.
-  if (columns.length > 4 || next.color !== program.color || next.name !== program.name) {
+  // Si cambió lo que se ve en el pase (nombre, color, premio o diseño), el iPhone lo vuelve a bajar y Google Wallet se
+  // actualiza. Guardar lo mismo no avisa (Wallet se queja si le llega un pase igual).
+  const visible = ['name', 'color', 'reward', ...DESIGN_COLUMNS] as (keyof typeof next)[]
+  if (visible.some((col) => col in next && (next[col] ?? null) !== ((program as unknown as Record<string, unknown>)[col] ?? null))) {
     const business = await c.env.DB.prepare('SELECT * FROM businesses WHERE id = ?').bind(program.business_id).first<Business>()
     if (business) await refreshPasses(c, business, program.id)
   }

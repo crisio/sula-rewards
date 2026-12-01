@@ -107,6 +107,9 @@ describe('avisos push de Apple Wallet', () => {
 
     await call(`/programs/${program.id}`, { method: 'PATCH', token, json: { stamp_icon: 'cafe' }, env: vars })
     expect(certFetch).toHaveBeenCalledTimes(1)
+    // Guardar lo mismo no avisa
+    await call(`/programs/${program.id}`, { method: 'PATCH', token, json: { stamp_icon: 'cafe' }, env: vars })
+    expect(certFetch).toHaveBeenCalledTimes(1)
     expect(String((certFetch.mock.calls[0] as unknown[])[0])).toBe('https://api.push.apple.com/3/device/tok-diseno')
   })
 })

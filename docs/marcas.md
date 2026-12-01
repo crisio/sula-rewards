@@ -15,7 +15,11 @@ API de ClinPays Rewards: https://clinpays-rewards-api.cristopheropineda.workers.
 - `brands/<id>/brand.json`: nombre, logo (`mark` = los cuatro puntos de Sula; `image` = `logo.svg`), si es demo, los
   textos de la página de inicio, los metadatos del HTML y `deploy` (cómo se publica).
 - `brands/<id>/logo.svg` (logo completo), `mark.svg` (símbolo y favicon) y `theme.css` (colores: reemplaza las variables
-  de `src/styles.css`; `--brand`/`--brand-ink` pintan el botón principal).
+  de `src/styles.css`; `--brand`/`--brand-ink` pintan el botón principal). Cada color va en día y en noche: el bloque
+  de noche usa `:root:not([data-theme='light'])` y `:root[data-theme='dark']` (la persona elige Auto, Día o Noche).
+- `brands/<id>/icons/`: los íconos de la app instalable (PWA): `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`
+  (con margen, para Android) y `apple-touch-icon.png` (180). El manifest lo arma `vite.config.ts` con el nombre y los
+  colores de la marca; el service worker es `public/sw.js`.
 - `api/wrangler.jsonc` → `env.<id>`: el Worker de la API, sus vars (`APP_NAME`, `APP_URL`, `ALLOWED_ORIGINS`,
   `EMAIL_FROM`, `DEMO_SEED`…) y su base D1. Las vars no se heredan: van completas.
 - `android/app/build.gradle.kts` → `productFlavors`: paquete, nombre, API y web de la marca;

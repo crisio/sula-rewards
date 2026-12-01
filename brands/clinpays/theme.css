@@ -14,8 +14,9 @@
   --giftcard: #262626;
 }
 
+/* Modo noche: según el sistema, salvo que la persona elija «Día»; o siempre, si elige «Noche» (src/lib/theme.ts). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #15110e;
     --surface: #211b16;
     --surface-2: #2a231d;
@@ -27,6 +28,19 @@
     --brand-ink: #ffffff;
   }
 }
+
+:root[data-theme='dark'] {
+  --bg: #15110e;
+  --surface: #211b16;
+  --surface-2: #2a231d;
+  --ink: #f7f1ea;
+  --muted: #b3aaa1;
+  --line: #3a3029;
+  --focus: #ffa152;
+  --brand: #f48020;
+  --brand-ink: #ffffff;
+}
+
 
 .logo img {
   display: block;

@@ -23,13 +23,76 @@ function brandHtml(id: string): Plugin {
   }
 }
 
+/**
+ * La web como app instalable (PWA): el manifest con el nombre, los colores y los íconos de la marca
+ * (brands/<id>/icons/), y las etiquetas de index.html. El service worker es public/sw.js.
+ */
+function brandPwa(id: string, base: string): Plugin {
+  const dir = brandDir(id)
+  const brand = JSON.parse(readFileSync(resolve(dir, 'brand.json'), 'utf8'))
+  const icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
+  const manifest = {
+    id: `${base}panel`,
+    name: brand.name,
+    short_name: brand.name.length <= 12 ? brand.name : brand.name.replace(/\s*Rewards$/i, ''),
+    description: brand.html.DESCRIPTION,
+    lang: 'es-HN',
+    start_url: `${base}panel`,
+    scope: base,
+    display: 'standalone',
+    orientation: 'any',
+    background_color: brand.html.THEME_LIGHT,
+    theme_color: brand.html.THEME_LIGHT,
+    icons: [
+      { src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: `${base}icons/icon-maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    shortcuts: [
+      { name: 'Escanear tarjeta', url: `${base}panel/escanear` },
+      { name: 'Tablero', url: `${base}panel/tablero` },
+    ],
+  }
+  return {
+    name: 'brand-pwa',
+    transformIndexHtml: () => [
+      { tag: 'link', attrs: { rel: 'manifest', href: `${base}manifest.webmanifest` }, injectTo: 'head' },
+      { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${base}icons/apple-touch-icon.png` }, injectTo: 'head' },
+      { tag: 'meta', attrs: { name: 'apple-mobile-web-app-capable', content: 'yes' }, injectTo: 'head' },
+      { tag: 'meta', attrs: { name: 'mobile-web-app-capable', content: 'yes' }, injectTo: 'head' },
+      { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: manifest.short_name }, injectTo: 'head' },
+    ],
+    // En desarrollo se sirven desde aquí; al compilar, se escriben junto a index.html.
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '').split('?')[0].replace(base, '/')
+        if (path === '/manifest.webmanifest') {
+          res.setHeader('Content-Type', 'application/manifest+json')
+          return res.end(JSON.stringify(manifest))
+        }
+        const icon = path.match(/^\/icons\/([\w.-]+\.png)$/)?.[1]
+        if (icon && icons.includes(icon)) {
+          res.setHeader('Content-Type', 'image/png')
+          return res.end(readFileSync(resolve(dir, 'icons', icon)))
+        }
+        next()
+      })
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(manifest, null, 2) })
+      for (const icon of icons) this.emitFile({ type: 'asset', fileName: `icons/${icon}`, source: readFileSync(resolve(dir, 'icons', icon)) })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const brand = env.VITE_BRAND || 'sula'
+  // GitHub Pages publica el repo en https://crisio.github.io/sula-rewards/. En local o con dominio propio: VITE_BASE=/
+  const base = env.VITE_BASE || '/sula-rewards/'
   return {
-    // GitHub Pages publica el repo en https://crisio.github.io/sula-rewards/. En local o con dominio propio: VITE_BASE=/
-    base: env.VITE_BASE || '/sula-rewards/',
-    plugins: [react(), brandHtml(brand)],
+    base,
+    plugins: [react(), brandHtml(brand), brandPwa(brand, base)],
     resolve: { alias: { '@brand': brandDir(brand) } },
   }
 })

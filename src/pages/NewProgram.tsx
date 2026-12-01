@@ -78,9 +78,10 @@ export default function NewProgram() {
   }
 
   return (
-    <main className="page narrow">
+    <main className="page narrow wide">
       <PanelBar back="/panel" title="Panel" />
-      <form className="stack" onSubmit={submit}>
+      {/* En computadora y tablet la vista previa de la tarjeta se queda fija a la derecha */}
+      <form className="stack new-program" onSubmit={submit}>
         <h1 style={{ fontSize: 28 }}>Nuevo programa</h1>
 
         <div className="type-picker" role="group" aria-label="Tipo de programa">

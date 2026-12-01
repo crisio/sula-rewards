@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import PanelBar from '../components/PanelBar'
 import ClaudeConnect from '../components/ClaudeConnect'
 import { DemoStrip } from '../components/DemoAccess'
+import { InstallApp, ThemeSwitch } from '../components/AppShell'
 import Games from '../components/Games'
 import Qr from '../components/Qr'
 import { TypeIcon } from '../components/Icons'
@@ -426,7 +427,7 @@ export default function PanelHome() {
   const { user } = useAuth()
 
   return (
-    <main className="page narrow">
+    <main className="page narrow wide">
       <PanelBar />
       {isDemoUser(user) && (
         <div style={{ marginBottom: 16 }}>
@@ -483,28 +484,41 @@ export default function PanelHome() {
             </div>
             <LogoEditor key={current.id} business={current} onChanged={reload} />
           </div>
-          <div className="panel stack no-print">
-            <Link className="btn btn-primary btn-big btn-block" to="/panel/escanear">
-              Escanear tarjeta
-            </Link>
-            <FindCard />
-            <Link className="btn btn-ghost btn-block" to="/panel/tablero">
-              Ver tablero
-            </Link>
+          {/* En computadora y tablet: programas, promociones y juegos a la izquierda; caja, Claude y el cartel a la
+              derecha. En el teléfono, una sola columna con la caja primero. */}
+          <div className="home-cols">
+            <div className="home-col home-main">
+              <div className="no-print home-programs">
+                <Programs business={current} />
+              </div>
+              <div className="no-print home-promos">
+                <Promotions key={current.id} business={current} />
+              </div>
+              <div className="no-print home-games" data-tour="juegos">
+                <Games key={current.id} business={current} />
+              </div>
+            </div>
+            <div className="home-col home-side">
+              <div className="panel stack no-print home-actions">
+                <Link className="btn btn-primary btn-big btn-block" to="/panel/escanear">
+                  Escanear tarjeta
+                </Link>
+                <FindCard />
+                <Link className="btn btn-ghost btn-block" to="/panel/tablero">
+                  Ver tablero
+                </Link>
+              </div>
+              <div className="no-print home-claude">
+                <ClaudeConnect />
+              </div>
+              <JoinPoster business={current} />
+              <div className="panel stack no-print home-app">
+                <h2>La app</h2>
+                <ThemeSwitch />
+                <InstallApp />
+              </div>
+            </div>
           </div>
-          <div className="no-print">
-            <Programs business={current} />
-          </div>
-          <div className="no-print">
-            <Promotions key={current.id} business={current} />
-          </div>
-          <div className="no-print" data-tour="juegos">
-            <Games key={current.id} business={current} />
-          </div>
-          <div className="no-print">
-            <ClaudeConnect />
-          </div>
-          <JoinPoster business={current} />
         </div>
       )}
     </main>

@@ -4,6 +4,7 @@ import { useAuth } from './auth'
 import { isConfigured } from './lib/api'
 import Landing from './pages/Landing'
 import { TourPanel } from './components/Tour'
+import AppShell from './components/AppShell'
 
 // La página de inicio va en el bundle inicial; lo demás se carga al entrar.
 const Login = lazy(() => import('./pages/Login'))
@@ -50,16 +51,19 @@ export default function App() {
         <Route path="guia" element={<Guide />} />
         <Route path="unete/:slug" element={<NeedsApi><Join /></NeedsApi>} />
         <Route path="tarjeta/:id" element={<NeedsApi><PublicCard /></NeedsApi>} />
-        <Route path="panel" element={<NeedsApi><Private><PanelHome /></Private></NeedsApi>} />
-        <Route path="panel/programas/nuevo" element={<NeedsApi><Private><NewProgram /></Private></NeedsApi>} />
-        <Route path="panel/programas/:id" element={<NeedsApi><Private><ProgramPage /></Private></NeedsApi>} />
-        <Route path="panel/tarjetas/:id" element={<NeedsApi><Private><StaffCardPage /></Private></NeedsApi>} />
-        <Route path="panel/escanear" element={<NeedsApi><Private><Scan /></Private></NeedsApi>} />
-        <Route path="panel/asistente" element={<NeedsApi><Private><Assistant /></Private></NeedsApi>} />
-        <Route path="panel/tablero" element={<NeedsApi><Private><Dashboard /></Private></NeedsApi>} />
-        <Route path="bo" element={<NeedsApi><Private><BackOffice /></Private></NeedsApi>} />
-        <Route path="bo/comercios" element={<NeedsApi><Private><BoBusinesses /></Private></NeedsApi>} />
-        <Route path="bo/comercios/:id" element={<NeedsApi><Private><BoBusiness /></Private></NeedsApi>} />
+        {/* El panel: con sesión y dentro del marco (menú a la izquierda en computadora y tablet) */}
+        <Route element={<NeedsApi><Private><AppShell /></Private></NeedsApi>}>
+          <Route path="panel" element={<PanelHome />} />
+          <Route path="panel/programas/nuevo" element={<NewProgram />} />
+          <Route path="panel/programas/:id" element={<ProgramPage />} />
+          <Route path="panel/tarjetas/:id" element={<StaffCardPage />} />
+          <Route path="panel/escanear" element={<Scan />} />
+          <Route path="panel/asistente" element={<Assistant />} />
+          <Route path="panel/tablero" element={<Dashboard />} />
+          <Route path="bo" element={<BackOffice />} />
+          <Route path="bo/comercios" element={<BoBusinesses />} />
+          <Route path="bo/comercios/:id" element={<BoBusiness />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <TourPanel />
