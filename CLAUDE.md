@@ -47,6 +47,14 @@ Secretos que usan: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AUTH_SECRET
 `docs/wallet.md`) y, para firmar Android, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
 `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. La variable `VITE_API_URL` es la API de Sula Rewards.
 
+## Estilo de la web
+
+El panel sigue las reglas de Hallmark (github.com/Nutlope/hallmark) para pantallas de trabajo: colores y fuente solo por
+tokens (`:root` de `src/styles.css` y `brands/<id>/theme.css`, en día y en noche), una familia (IBM Plex Sans),
+superficies planas con línea fina, controles de 40 px, filas en lugar de tarjetas dentro de tarjetas, etiquetas en
+minúscula sin espaciado, nada de datos unidos con «·», cifras tabulares, un solo botón lleno por pantalla y el color
+de la marca solo para la acción principal, lo elegido y el estado.
+
 ## Diseño de la tarjeta
 
 Cada programa tiene su diseño (color del texto, íconos de los sellos y del premio, fondo, texto junto al logo y cómo se

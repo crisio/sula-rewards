@@ -270,7 +270,7 @@ export interface BarItem {
   value: number
   /** Punto de color de la entidad (el color del programa), junto al nombre. */
   dot?: string
-  /** Texto chico debajo del nombre («12 clientes · L 3,200.00»). */
+  /** Texto chico debajo del nombre («12 clientes, L 3,200.00»). */
   detail?: string
 }
 

@@ -14,9 +14,9 @@ function describe(m: Movement) {
     case 'alta':
       return m.cents ? `Tarjeta creada con ${lempiras(m.cents)}` : 'Tarjeta creada'
     case 'sello':
-      return `+${m.stamps} ${m.stamps === 1 ? 'sello' : 'sellos'}${m.rewards ? ` · ¡${m.rewards === 1 ? 'premio' : `${m.rewards} premios`}!` : ''}`
+      return `+${m.stamps} ${m.stamps === 1 ? 'sello' : 'sellos'}${m.rewards ? ` y ganó ${m.rewards === 1 ? 'un premio' : `${m.rewards} premios`}` : ''}`
     case 'compra':
-      return `Compra de ${lempiras(m.purchase_cents ?? 0)} · ${m.points ? `+${m.points.toLocaleString('en-US')} puntos` : `+${lempiras(m.cents)}`}`
+      return `Compra de ${lempiras(m.purchase_cents ?? 0)}: ${m.points ? `+${m.points.toLocaleString('en-US')} puntos` : `+${lempiras(m.cents)}`}`
     case 'canje':
       return m.points ? `Canjeó premio (−${(-m.points).toLocaleString('en-US')} puntos)` : 'Canjeó premio'
     case 'uso':
@@ -104,7 +104,13 @@ function CardPrizes({ cardId, onRedeemed }: { cardId: string; onRedeemed: (messa
             <span style={{ minWidth: 0, flex: '1 1 200px' }}>
               <strong>{p.label}</strong>
               <span className="small muted">
-                {p.game_name} · código <strong style={{ display: 'inline', letterSpacing: '0.08em' }}>{p.code}</strong> · {formatDateTime(p.created_at)}
+                <span className="meta">
+                  <span>{p.game_name}</span>
+                  <span>
+                    Código <strong style={{ display: 'inline', letterSpacing: '0.08em' }}>{p.code}</strong>
+                  </span>
+                  <span>{formatDateTime(p.created_at)}</span>
+                </span>
               </span>
             </span>
             <button className="btn btn-primary" disabled={working === p.id} onClick={() => redeem(p)}>
@@ -265,7 +271,10 @@ export default function StaffCardPage() {
           <div className="panel stack">
             <h2>Cliente</h2>
             <p style={{ margin: 0 }}>
-              {card.customer_name} · {formatPhone(card.phone)}
+              <span className="meta">
+                <strong>{card.customer_name}</strong>
+                <span>{formatPhone(card.phone)}</span>
+              </span>
               <br />
               <span className="small muted">Código {card.code}</span>
             </p>

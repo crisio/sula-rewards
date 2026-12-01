@@ -197,7 +197,7 @@ export function TourPanel() {
         </button>
       </div>
       <div className="tour-progress" aria-hidden="true">
-        <span style={{ width: `${((tour.step + 1) / TOUR_STEPS.length) * 100}%` }} />
+        <span style={{ transform: `scaleX(${(tour.step + 1) / TOUR_STEPS.length})` }} />
       </div>
       <h2 ref={titleRef} tabIndex={-1} aria-live="polite">
         {step.title}

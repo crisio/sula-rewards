@@ -15,7 +15,7 @@ function rules(p: ProgramDetail) {
     case 'sellos':
       return `${p.stamps_goal} sellos = ${p.reward}`
     case 'puntos':
-      return `${p.points_per_100} puntos por cada L 100 · ${p.reward_points?.toLocaleString('en-US')} puntos = ${p.reward}`
+      return `${p.points_per_100} puntos por cada L 100; ${p.reward_points?.toLocaleString('en-US')} puntos = ${p.reward}`
     case 'cashback':
       return `${(p.cashback_bp ?? 0) / 100}% de cada compra regresa como saldo`
     case 'giftcard':
@@ -239,7 +239,10 @@ function Customers({ programId }: { programId: string }) {
                 <span>
                   <strong>{card.customer_name}</strong>
                   <span className="small muted">
-                    {formatPhone(card.phone)} · {card.code}
+                    <span className="meta">
+                      <span>{formatPhone(card.phone)}</span>
+                      <span>{card.code}</span>
+                    </span>
                   </span>
                 </span>
                 <span style={{ textAlign: 'right' }}>
@@ -288,7 +291,7 @@ export default function ProgramPage() {
                 <div>
                   <h1 style={{ fontSize: 24 }}>{program.name}</h1>
                   <span className="small muted">
-                    {TYPE_LABEL[program.type]} · {program.business.name}
+                    {TYPE_LABEL[program.type]} en {program.business.name}
                   </span>
                 </div>
               </div>

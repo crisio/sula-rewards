@@ -28,7 +28,7 @@ const point = (deg: number, r = R) => {
 
 // Largo útil del texto: del borde (menos 9) hasta el centro (más el botón de en medio).
 const TEXT_SPACE = R - 9 - 22
-// Ancho promedio de una letra de Poppins en negrita, en «em».
+// Ancho promedio de una letra en negrita (IBM Plex Sans), en «em».
 const CHAR_EM = 0.62
 
 /** Parte el nombre en 1 o 2 renglones y elige el tamaño de letra para que quepa en la rebanada. */

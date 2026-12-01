@@ -65,3 +65,14 @@
 :root {
   --viz: #e8720f;
 }
+
+/* En la noche, el mismo naranja un poco más claro (no el violeta de Sula Rewards). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --viz: #f28c3a;
+  }
+}
+
+:root[data-theme='dark'] {
+  --viz: #f28c3a;
+}

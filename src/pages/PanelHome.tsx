@@ -216,7 +216,7 @@ function Programs({ business }: { business: Business }) {
     <div className="panel stack" data-tour="programas">
       <div className="row spread">
         <h2>Tus programas</h2>
-        <Link className="btn btn-primary" to={`/panel/programas/nuevo?negocio=${business.id}`}>
+        <Link className="btn btn-ghost" to={`/panel/programas/nuevo?negocio=${business.id}`}>
           + Nuevo programa
         </Link>
       </div>
@@ -236,8 +236,13 @@ function Programs({ business }: { business: Business }) {
                   <span>
                     <strong>{p.name}</strong>
                     <span className="small muted">
-                      {TYPE_LABEL[p.type]} · {p.cards ?? 0} {p.cards === 1 ? 'cliente' : 'clientes'}
-                      {!p.active && ' · pausado'}
+                      <span className="meta">
+                        <span>{TYPE_LABEL[p.type]}</span>
+                        <span>
+                          {p.cards ?? 0} {p.cards === 1 ? 'cliente' : 'clientes'}
+                        </span>
+                        {!p.active && <span>Pausado</span>}
+                      </span>
                     </span>
                   </span>
                 </span>
@@ -478,7 +483,7 @@ export default function PanelHome() {
                   <h1 style={{ fontSize: 28 }}>{current.name}</h1>
                 )}
                 <p className="muted" style={{ margin: 0 }}>
-                  {[current.category, current.city].filter(Boolean).join(' · ')}
+                  {[current.category, current.city].filter(Boolean).join(' en ')}
                 </p>
               </div>
             </div>

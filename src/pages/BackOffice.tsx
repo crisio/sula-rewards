@@ -19,7 +19,7 @@ function BoBar() {
   return (
     <header className="stack no-print" style={{ gap: 4, padding: '16px 0 8px' }}>
       <div className="row spread">
-        <Link to="/bo" className="logo bo-logo" aria-label={`${OPERATOR} · Back office, inicio`}>
+        <Link to="/bo" className="logo bo-logo" aria-label={`Back office de ${OPERATOR}, inicio`}>
           {BRAND.logo === 'image' ? (
             <img src={BRAND_LOGO} alt="" />
           ) : (
@@ -28,7 +28,7 @@ function BoBar() {
               {OPERATOR}
             </>
           )}
-          <span className="bo-sep">· Back office</span>
+          <span className="bo-sep">Back office</span>
         </Link>
         <nav className="bo-nav" aria-label="Back office">
           <Link className="btn btn-ghost" to="/panel">
@@ -178,7 +178,7 @@ export default function BackOffice() {
                     key: c.category ?? '—',
                     label: c.category ?? 'Sin giro',
                     value: c.visits,
-                    detail: `${num(c.businesses)} ${c.businesses === 1 ? 'comercio' : 'comercios'} · ${num(c.customers)} clientes · ${lempiras(c.purchases_cents)}`,
+                    detail: `${num(c.businesses)} ${c.businesses === 1 ? 'comercio' : 'comercios'}, ${num(c.customers)} clientes, ${lempiras(c.purchases_cents)}`,
                   }))}
               />
             </ChartCard>
@@ -216,7 +216,7 @@ export default function BackOffice() {
                     label: TYPE_LABEL[t.type],
                     dot: TYPE_COLOR[t.type],
                     value: t.customers,
-                    detail: `${num(t.programs)} ${t.programs === 1 ? 'programa' : 'programas'} · ${num(t.visits)} visitas`,
+                    detail: `${num(t.programs)} ${t.programs === 1 ? 'programa' : 'programas'}, ${num(t.visits)} visitas`,
                   }))}
               />
             </ChartCard>
@@ -240,7 +240,7 @@ export default function BackOffice() {
                   <span key={b.id}>
                     <Link to={`/bo/comercios/${b.id}`}>{b.name}</Link>
                     <span className="small muted" style={{ display: 'block' }}>
-                      {[b.category, b.city].filter(Boolean).join(' · ')} · {timeAgo(b.last_activity)}
+                      {[b.category, b.city].filter(Boolean).join(', ')}, {timeAgo(b.last_activity)}
                     </span>
                   </span>,
                   num(b.customers),
@@ -301,7 +301,7 @@ export function BoBusinesses() {
       {data && (
         <div className="stack" style={{ gap: 8, opacity: loading ? 0.55 : 1 }} aria-busy={loading}>
           <p className="small muted" style={{ margin: 0 }}>
-            {data.length === 0 ? (query ? `Ningún comercio coincide con «${query}».` : 'Todavía no hay comercios.') : `${num(data.length)} ${data.length === 1 ? 'comercio' : 'comercios'} · visitas y ventas de los últimos 30 días`}
+            {data.length === 0 ? (query ? `Ningún comercio coincide con «${query}».` : 'Todavía no hay comercios.') : `${num(data.length)} ${data.length === 1 ? 'comercio' : 'comercios'}, visitas y ventas de los últimos 30 días`}
           </p>
           <ul className="list">
             {data.map((b) => (
@@ -310,10 +310,10 @@ export function BoBusinesses() {
                   <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                     <strong>{b.name}</strong>
                     <span className="small muted" style={{ display: 'block' }}>
-                      {[b.category, b.city].filter(Boolean).join(' · ')} · {b.owner_email}
+                      {[b.category, b.city].filter(Boolean).join(', ')}, {b.owner_email}
                     </span>
                     <span className="small" style={{ display: 'block' }}>
-                      {num(b.customers)} clientes · {num(b.visits)} visitas · {lempiras(b.purchases_cents)} · {num(b.programs)} {b.programs === 1 ? 'programa' : 'programas'}
+                      {num(b.customers)} clientes, {num(b.visits)} visitas, {lempiras(b.purchases_cents)}, {num(b.programs)} {b.programs === 1 ? 'programa' : 'programas'}
                     </span>
                   </span>
                   <span className="small muted" style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
@@ -336,7 +336,7 @@ function describe(m: AdminBusinessDetail['movements'][number]) {
   const labels: Record<MovementKind, string> = {
     alta: 'Se unió',
     sello: `+${m.stamps} ${m.stamps === 1 ? 'sello' : 'sellos'}`,
-    compra: `Compra de ${lempiras(m.purchase_cents ?? 0)}${m.points ? ` · +${num(m.points)} puntos` : m.cents ? ` · +${lempiras(m.cents)}` : ''}`,
+    compra: `Compra de ${lempiras(m.purchase_cents ?? 0)}${m.points ? `, +${num(m.points)} puntos` : m.cents ? `, +${lempiras(m.cents)}` : ''}`,
     canje: 'Canjeó premio',
     uso: `Usó ${lempiras(Math.abs(m.cents))}`,
     recarga: `Recarga de ${lempiras(m.cents)}`,
@@ -378,9 +378,9 @@ function BusinessDetail({ data }: { data: AdminBusinessDetail }) {
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: 28, overflowWrap: 'anywhere' }}>{b.name}</h1>
           <p className="muted" style={{ margin: 0, overflowWrap: 'anywhere' }}>
-            {[b.category, b.city].filter(Boolean).join(' · ')}
+            {[b.category, b.city].filter(Boolean).join(', ')}
             <br />
-            {b.owner_email} · desde el {formatDay(b.created_at.slice(0, 10))}
+            {b.owner_email}, desde el {formatDay(b.created_at.slice(0, 10))}
           </p>
           <a className="small" href={`${import.meta.env.BASE_URL}unete/${b.slug}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
             Ver su página para unirse ›
@@ -429,7 +429,7 @@ function BusinessDetail({ data }: { data: AdminBusinessDetail }) {
                       {p.name} {!p.active && <span className="badge badge-off">Pausado</span>}
                     </strong>
                     <span className="small muted">
-                      {TYPE_LABEL[p.type]} · {num(p.customers)} clientes · {num(p.visits)} visitas{p.purchases_cents ? ` · ${lempiras(p.purchases_cents)}` : ''}
+                      {TYPE_LABEL[p.type]}, {num(p.customers)} clientes, {num(p.visits)} visitas{p.purchases_cents ? `, ${lempiras(p.purchases_cents)}` : ''}
                     </span>
                   </span>
                 </li>
@@ -474,7 +474,7 @@ function BusinessDetail({ data }: { data: AdminBusinessDetail }) {
                 <span style={{ minWidth: 0 }}>
                   <strong>{m.customer_name}</strong>
                   <span className="small">
-                    {describe(m)} · <span className="muted">{m.program}</span>
+                    {describe(m)}, <span className="muted">{m.program}</span>
                   </span>
                 </span>
                 <span className="small muted" style={{ whiteSpace: 'nowrap' }}>

@@ -133,7 +133,7 @@ function NewGame({ business, onCreated }: { business: Business; onCreated: (g: G
               </button>
             )}
             <span className="small muted">
-              {total > 0 && prizes.map((p, i) => `${p.label.trim() || `Premio ${i + 1}`} ${Math.round((weights[i] / total) * 100)} %`).join(' · ')}
+              {total > 0 && prizes.map((p, i) => `${p.label.trim() || `Premio ${i + 1}`} ${Math.round((weights[i] / total) * 100)} %`).join(', ')}
               {!prizes.some((p) => !p.losing) && ' Al menos un premio tiene que ganar.'}
             </span>
           </fieldset>
@@ -170,7 +170,7 @@ function WinnerCard({ game, business, winner, tickets, showName = true }: { game
         {showName && <strong>Ganó {winner.customer_name}</strong>}
         <span className="small muted" style={{ display: 'block' }}>
           {formatPhone(winner.phone)}
-          {tickets ? ` · ${num(tickets)} ${tickets === 1 ? 'boleto' : 'boletos'}` : ''}
+          {tickets ? `, ${num(tickets)} ${tickets === 1 ? 'boleto' : 'boletos'}` : ''}
         </span>
       </span>
       <a className="btn btn-primary" href={whatsappUrl(winner.phone, message)} target="_blank" rel="noreferrer">
@@ -236,7 +236,7 @@ function RaffleDraw({ game, business, onDrawn }: { game: Game; business: Busines
     <div className="draw-box" aria-live="polite">
       <span className="small muted">{phase === 'rolling' ? 'Sorteando…' : `¡Tenemos ganador! Entre ${num(result!.total_tickets)} boletos de ${num(result!.participants)} clientes:`}</span>
       <span className="draw-name" aria-hidden={phase === 'rolling'}>
-        {shown || '· · ·'}
+        {shown || '…'}
       </span>
       {phase === 'done' && result && <WinnerCard game={game} business={business} winner={result.winner} tickets={result.winner.tickets} showName={false} />}
     </div>
@@ -283,7 +283,7 @@ function GameItem({ game, business, working, onToggle, onRemove, onDrawn }: { ga
               ))}
           </span>
           <span className="small">
-            <b>{num(game.stats.plays)}</b> {game.stats.plays === 1 ? 'vuelta jugada' : 'vueltas jugadas'} · <b>{num(game.stats.prizes_given)}</b> premios dados ·{' '}
+            <b>{num(game.stats.plays)}</b> {game.stats.plays === 1 ? 'vuelta jugada' : 'vueltas jugadas'}, <b>{num(game.stats.prizes_given)}</b> premios dados,{' '}
             <b>{num(game.stats.redeemed)}</b> canjeados
           </span>
         </>
@@ -291,10 +291,10 @@ function GameItem({ game, business, working, onToggle, onRemove, onDrawn }: { ga
         <>
           <span className="small">
             Premio: <b>{game.prize}</b>
-            {game.draw_on && ` · sorteo el ${formatDay(game.draw_on)}`}
+            {game.draw_on && `, sorteo el ${formatDay(game.draw_on)}`}
           </span>
           <span className="small">
-            <b>{num(game.stats.tickets)}</b> {game.stats.tickets === 1 ? 'boleto' : 'boletos'} · <b>{num(game.stats.participants)}</b>{' '}
+            <b>{num(game.stats.tickets)}</b> {game.stats.tickets === 1 ? 'boleto' : 'boletos'}, <b>{num(game.stats.participants)}</b>{' '}
             {game.stats.participants === 1 ? 'participante' : 'participantes'}
           </span>
           {game.winner && !justDrawn ? (

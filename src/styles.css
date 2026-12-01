@@ -15,7 +15,10 @@
   --puntos: #f2820f;
   --cashback: #16a34a;
   --giftcard: #2e2b38;
-  --radius: 18px;
+  --radius: 14px;
+  /* Rediseño con Hallmark (app screens): una familia, radios por nivel y controles de 40 px */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius-control: 10px;
   --shadow: 0 1px 2px rgb(29 27 38 / 6%), 0 8px 24px rgb(29 27 38 / 8%);
   color-scheme: light;
 }
@@ -72,7 +75,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'Poppins', system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -1614,9 +1617,11 @@ h3 {
 
 .tour-progress span {
   display: block;
+  width: 100%;
   height: 100%;
   background: var(--brand, var(--ink));
-  transition: width 0.3s ease;
+  transform-origin: left;
+  transition: transform 0.3s ease;
 }
 
 /* Lo que el paso marca en la pantalla */
@@ -2083,4 +2088,212 @@ body.tour-on {
 /* El botón tocado mientras carga la página nueva */
 .side-link.pending {
   opacity: 0.75;
+}
+
+/* ——— Rediseño con Hallmark (github.com/Nutlope/hallmark) · restyle · app screens ———
+   Lo de siempre se queda (la marca, las pantallas y lo que hacen); cambia el sistema: una familia (IBM Plex Sans),
+   superficies planas con línea fina en vez de sombras, controles de 40 px, filas en vez de tarjetas dentro de
+   tarjetas, etiquetas en minúscula sin espaciado, cifras tabulares y el color de la marca solo para la acción
+   principal, lo elegido y el estado. */
+
+html,
+body {
+  overflow-x: clip;
+}
+
+h1 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+h2,
+h3 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Superficies: planas, con una línea fina; un radio por nivel */
+.panel {
+  box-shadow: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.panel h2 {
+  font-size: 18px;
+}
+
+.kpi {
+  box-shadow: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.kpi-label {
+  font-weight: 500;
+}
+
+.kpi-value,
+.stat b,
+.side-link .count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Controles: 40 px en el panel (44 de alto en el teléfono), radio de control, sin píldoras */
+.btn {
+  border-radius: var(--radius-control);
+  padding: 9px 16px;
+  min-height: 40px;
+  font-weight: 600;
+  transition:
+    transform 80ms ease,
+    background-color 150ms ease,
+    filter 150ms ease;
+}
+
+.btn-big {
+  font-size: 17px;
+  padding: 12px 22px;
+  min-height: 52px;
+}
+
+.btn-ghost {
+  border-width: 1px;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+}
+
+.input {
+  border-width: 1px;
+  border-radius: var(--radius-control);
+  padding: 9px 12px;
+  min-height: 40px;
+}
+
+.input:focus {
+  border-color: var(--line);
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.input-prefix > span {
+  border-width: 1px;
+}
+
+.segmented button {
+  border-width: 1px;
+  border-radius: var(--radius-control);
+}
+
+.field > span {
+  font-weight: 500;
+}
+
+@media (max-width: 959px) {
+  .btn {
+    min-height: 44px;
+  }
+
+  .input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+/* Listas: filas con una línea entre ellas, nunca una tarjeta dentro de otra */
+.list {
+  gap: 0;
+}
+
+.list-item {
+  background: transparent;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px 6px;
+}
+
+.list > li:first-child > .list-item,
+.list > .list-item:first-child {
+  border-top: 0;
+}
+
+a.list-item {
+  transition: background-color 150ms ease;
+}
+
+a.list-item:hover {
+  background: var(--surface-2);
+}
+
+.badge-off {
+  background: transparent;
+}
+
+/* Datos que van juntos, separados por espacio (sin puntos entre ellos) */
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  row-gap: 2px;
+}
+
+/* La franja de la demo: neutra, sin color de marca */
+.demo-strip {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* El menú: un segundo neutro, la sección actual con fondo suave y el ícono en el color de la marca */
+.sidebar {
+  background: var(--surface-2);
+}
+
+.side-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.side-link {
+  font-weight: 500;
+  min-height: 40px;
+  border-radius: var(--radius-control);
+}
+
+.side-link.active {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.side-link.active .side-icon {
+  color: var(--brand, var(--focus));
+}
+
+/* En la noche no hay sombras: la altura es la superficie más clara */
+:root[data-theme='dark'] .wcard,
+:root[data-theme='dark'] .tour {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tour {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  a.list-item {
+    transition: none;
+  }
+}
+
+/* «Back office» junto al logo, separado por una línea (no por un punto) */
+.bo-sep {
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
 }

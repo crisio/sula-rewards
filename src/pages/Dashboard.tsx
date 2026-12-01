@@ -37,7 +37,7 @@ export default function Dashboard() {
           </div>
           <div className="stack" style={{ gap: 4, justifyItems: 'start' }}>
             <PeriodPicker value={days} onChange={(d) => setParams({ dias: String(d) }, { replace: true })} />
-            {data && <span className="small muted">Desde el {formatDay(data.since)} · cambio contra {period}</span>}
+            {data && <span className="small muted">Desde el {formatDay(data.since)}, cambio contra {period}</span>}
           </div>
         </div>
 
@@ -114,7 +114,7 @@ export default function Dashboard() {
                       label: p.name,
                       dot: p.color,
                       value: p.visits,
-                      detail: `${TYPE_LABEL[p.type]} · ${num(p.customers)} ${p.customers === 1 ? 'cliente' : 'clientes'}${p.purchases_cents ? ` · ${lempiras(p.purchases_cents)}` : ''}`,
+                      detail: `${TYPE_LABEL[p.type]}, ${num(p.customers)} ${p.customers === 1 ? 'cliente' : 'clientes'}${p.purchases_cents ? `, ${lempiras(p.purchases_cents)}` : ''}`,
                     }))}
                 />
               </ChartCard>
