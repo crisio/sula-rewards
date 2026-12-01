@@ -41,12 +41,7 @@
         "color": "#0177ba"
       }
     ],
-    "frontCard": {
-      "businessName": "Café La Ceiba",
-      "customerName": "Andrea Paz",
-      "reward": "Café gratis",
-      "color": "#f48020"
-    },
+    "frontCard": { "businessName": "Café La Ceiba", "customerName": "Andrea Paz", "reward": "Café gratis", "color": "#f48020", "design": {"stamp_icon": "cafe", "pattern": "puntos", "member_label": "Miembro"} },
     "steps": [
       {
         "title": "Cobras con ClinPays",

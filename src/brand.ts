@@ -1,3 +1,4 @@
+import type { DesignColumns } from './lib/cardDesign'
 // La marca con la que se armó la web (brands/<id>/, elegida con VITE_BRAND al compilar; ver docs/marcas.md).
 import data from '@brand/brand.json'
 import logoUrl from '@brand/logo.svg'
@@ -22,7 +23,7 @@ export interface Brand {
     lead: string
     cta: string
     demoCards: { type: ProgramType; businessName: string; label: string; value: string; color?: string }[]
-    frontCard: { businessName: string; customerName: string; reward: string; color?: string }
+    frontCard: { businessName: string; customerName: string; reward: string; color?: string; design?: DesignColumns }
     steps: { title: string; text: string }[]
     industries: { name: string; text: string }[]
     localTitle: string

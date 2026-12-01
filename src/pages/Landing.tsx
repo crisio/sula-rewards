@@ -6,6 +6,7 @@ import { DemoAccess } from '../components/DemoAccess'
 import { isConfigured } from '../lib/api'
 import Logo from '../components/Logo'
 import WalletCard from '../components/WalletCard'
+import { cardDesign } from '../lib/cardDesign'
 import { AppleIcon, GoogleWalletIcon, TypeIcon } from '../components/Icons'
 import { savedCards } from '../lib/myCards'
 import { DEFAULT_COLOR } from '../lib/format'
@@ -103,6 +104,7 @@ export default function Landing() {
                   stampsGoal={8}
                   customerName={L.frontCard.customerName}
                   reward={L.frontCard.reward}
+                  design={cardDesign({ color: L.frontCard.color ?? DEFAULT_COLOR.sellos, ...L.frontCard.design })}
                 />
               </div>
             </div>

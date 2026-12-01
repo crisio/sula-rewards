@@ -23,7 +23,7 @@
       { "type": "cashback", "businessName": "Súper Río Blanco", "label": "Cashback 5%", "value": "L 124.00" },
       { "type": "puntos", "businessName": "Baleadas El Merendón", "label": "Puntos", "value": "1,250" }
     ],
-    "frontCard": { "businessName": "Café Guamilito", "customerName": "Gabriela Mejía", "reward": "Café gratis" },
+    "frontCard": { "businessName": "Café Guamilito", "customerName": "Gabriela Mejía", "reward": "Café gratis", "design": {"stamp_icon": "cafe", "pattern": "circulos", "member_label": "Miembro"} },
     "steps": [
       { "title": "Crea tu programa", "text": "En dos minutos: eliges sellos, puntos, cashback o gift card, el premio y el color de tu marca." },
       { "title": "Tu cliente se une con un QR", "text": "Imprimes el cartel para el mostrador. Lo escanea, pone su nombre y celular, y guarda la tarjeta en Apple o Google Wallet." },
