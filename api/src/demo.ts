@@ -32,6 +32,8 @@ type ProgramSeed = {
   points_per_100?: number
   reward_points?: number
   cashback_bp?: number
+  /** El diseño de la tarjeta (src/cardDesign.ts): lo que falte queda por defecto. */
+  design?: { stamp_icon?: string; reward_icon?: string; pattern?: string; logo_text?: string; member_label?: string; text_color?: string }
 }
 
 export type BusinessSeed = {
@@ -59,7 +61,7 @@ export const DEMO_BUSINESSES: BusinessSeed[] = [
     name: 'Café La Ceiba',
     category: 'Cafetería',
     city: 'San Pedro Sula',
-    programs: [{ type: 'sellos', name: 'Tarjeta de café', color: '#f48020', reward: 'Café gratis', stamps_goal: 8 }],
+    programs: [{ type: 'sellos', name: 'Tarjeta de café', color: '#f48020', reward: 'Café gratis', stamps_goal: 8, design: { stamp_icon: 'cafe', pattern: 'circulos', member_label: 'Miembro' } }],
     promotions: [{ title: '2×1 en lattes los martes', body: 'De 2 a 5 pm, pagando con tu link de ClinPays o en caja.', days: 21 }],
     rate: 1.1,
     ticket: [45, 180],
@@ -73,8 +75,8 @@ export const DEMO_BUSINESSES: BusinessSeed[] = [
     category: 'Restaurante',
     city: 'San Pedro Sula',
     programs: [
-      { type: 'puntos', name: 'Puntos El Fogón', color: '#0177ba', reward: 'Almuerzo ejecutivo gratis', points_per_100: 10, reward_points: 500 },
-      { type: 'giftcard', name: 'Tarjeta de regalo', color: '#262626' },
+      { type: 'puntos', name: 'Puntos El Fogón', color: '#0177ba', reward: 'Almuerzo ejecutivo gratis', points_per_100: 10, reward_points: 500, design: { pattern: 'rayas' } },
+      { type: 'giftcard', name: 'Tarjeta de regalo', color: '#262626', design: { pattern: 'circulos' } },
     ],
     promotions: [{ title: 'Almuerzo ejecutivo + refresco a L 149', body: 'De lunes a viernes, de 11 am a 3 pm.' }],
     rate: 0.7,
@@ -86,7 +88,7 @@ export const DEMO_BUSINESSES: BusinessSeed[] = [
     name: 'Farmacia La Esperanza',
     category: 'Farmacia',
     city: 'San Pedro Sula',
-    programs: [{ type: 'cashback', name: 'Cashback Esperanza', color: '#16a34a', cashback_bp: 300 }],
+    programs: [{ type: 'cashback', name: 'Cashback Esperanza', color: '#16a34a', cashback_bp: 300, design: { pattern: 'puntos' } }],
     promotions: [{ title: '5 % de vuelta en vitaminas', body: 'Todo el mes en vitaminas y suplementos.', days: 30 }],
     rate: 0.5,
     ticket: [80, 1200],
@@ -102,7 +104,7 @@ export const NETWORK_BUSINESSES: BusinessSeed[] = [
     category: 'Restaurante',
     city: 'San Pedro Sula',
     owner: 'Marco Bonilla',
-    programs: [{ type: 'sellos', name: 'Club Napoli', color: '#b91c1c', reward: 'Pizza mediana gratis', stamps_goal: 10 }],
+    programs: [{ type: 'sellos', name: 'Club Napoli', color: '#fde2d4', reward: 'Pizza mediana gratis', stamps_goal: 10, design: { stamp_icon: 'pizza', reward_icon: 'corona', pattern: 'rayas', logo_text: 'CLUB', member_label: 'Socio' } }],
     promotions: [{ title: 'Martes de pizza mediana a L 199', body: 'Todos los martes, en mesa o para llevar.', days: 30 }],
     rate: 0.6,
     ticket: [180, 650],
@@ -114,7 +116,7 @@ export const NETWORK_BUSINESSES: BusinessSeed[] = [
     city: 'Tegucigalpa',
     owner: 'Ana Lucía Amaya',
     programs: [
-      { type: 'cashback', name: 'Amaranto Cashback', color: '#9d174d', cashback_bp: 500 },
+      { type: 'cashback', name: 'Amaranto Cashback', color: '#9d174d', cashback_bp: 500, design: { pattern: 'circulos', member_label: 'Clienta VIP' } },
       { type: 'giftcard', name: 'Tarjeta de regalo Amaranto', color: '#3f3f46' },
     ],
     promotions: [{ title: '20 % en la nueva colección', body: 'Vestidos y blusas de temporada.', days: 14 }],
@@ -203,7 +205,7 @@ const iso = (ms: number) => new Date(ms).toISOString()
 // En este orden, para que cada fila encuentre a la que apunta (las llaves foráneas se revisan en cada INSERT).
 const COLUMNS = {
   businesses: 'id, owner_id, name, slug, category, city, created_at',
-  programs: 'id, business_id, type, name, color, reward, stamps_goal, points_per_100, reward_points, cashback_bp, created_at',
+  programs: 'id, business_id, type, name, color, reward, stamps_goal, points_per_100, reward_points, cashback_bp, created_at, text_color, stamp_icon, reward_icon, pattern, logo_text, member_label',
   cards: 'id, program_id, customer_name, phone, stamps, rewards, points, balance_cents, apple_token, created_at, updated_at, user_id',
   movements: 'id, card_id, kind, stamps, rewards, points, cents, purchase_cents, by_user, created_at',
   promotions: 'id, business_id, title, body, ends_on, created_at',
@@ -279,7 +281,25 @@ export function seedStatements(plans: SeedPlan[], now: number, seed: number) {
         const programId = crypto.randomUUID()
         const pIndex = programIndex++ % 90
         rows.programs.push(
-          tuple(programId, businessId, p.type, p.name, p.color, p.reward, p.stamps_goal, p.points_per_100, p.reward_points, p.cashback_bp, iso(createdAt)),
+          tuple(
+            programId,
+            businessId,
+            p.type,
+            p.name,
+            p.color,
+            p.reward,
+            p.stamps_goal,
+            p.points_per_100,
+            p.reward_points,
+            p.cashback_bp,
+            iso(createdAt),
+            p.design?.text_color,
+            p.design?.stamp_icon,
+            p.design?.reward_icon,
+            p.design?.pattern,
+            p.design?.logo_text,
+            p.design?.member_label,
+          ),
         )
 
         /** Una tarjeta con su alta y sus movimientos; el saldo final es la suma de los movimientos. */

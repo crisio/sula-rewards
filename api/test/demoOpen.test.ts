@@ -133,6 +133,8 @@ describe('demo abierta', () => {
 
     const card = await call(`/public/cards/${info.data.card_id}`)
     expect(card.data.business.name).toBe('Café La Ceiba')
+    // La tarjeta de la demo lleva su diseño (íconos de café, fondo con círculos, «Miembro»)
+    expect(card.data.program.design).toMatchObject({ stampIcon: 'cafe', pattern: 'circulos', memberLabel: 'Miembro' })
     const games = (await call(`/public/cards/${info.data.card_id}/games`)).data
     const ruleta = games.find((g: { type: string }) => g.type === 'ruleta')
     const rifa = games.find((g: { type: string }) => g.type === 'rifa')
