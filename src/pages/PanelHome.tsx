@@ -2,10 +2,14 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import PanelBar from '../components/PanelBar'
 import ClaudeConnect from '../components/ClaudeConnect'
+import { DemoStrip } from '../components/DemoAccess'
+import Games from '../components/Games'
 import Qr from '../components/Qr'
 import { TypeIcon } from '../components/Icons'
 import { BrandMark } from '../components/Logo'
 import { BRAND } from '../brand'
+import { useAuth } from '../auth'
+import { isDemoUser } from '../lib/demo'
 import { api } from '../lib/api'
 import { useBusinesses } from '../lib/business'
 import { appUrl, formatDay, todayInHonduras, TYPE_LABEL } from '../lib/format'
@@ -419,10 +423,16 @@ function JoinPoster({ business }: { business: Business }) {
 
 export default function PanelHome() {
   const { businesses, current, choose, error, reload } = useBusinesses()
+  const { user } = useAuth()
 
   return (
     <main className="page narrow">
       <PanelBar />
+      {isDemoUser(user) && (
+        <div style={{ marginBottom: 16 }}>
+          <DemoStrip onReset={reload} />
+        </div>
+      )}
       {error && <p className="notice notice-error">{error}</p>}
       {!businesses && !error && <p className="muted">Cargando…</p>}
       {businesses && !current && (
@@ -478,12 +488,18 @@ export default function PanelHome() {
               Escanear tarjeta
             </Link>
             <FindCard />
+            <Link className="btn btn-ghost btn-block" to="/panel/tablero">
+              Ver tablero
+            </Link>
           </div>
           <div className="no-print">
             <Programs business={current} />
           </div>
           <div className="no-print">
             <Promotions key={current.id} business={current} />
+          </div>
+          <div className="no-print">
+            <Games key={current.id} business={current} />
           </div>
           <div className="no-print">
             <ClaudeConnect />

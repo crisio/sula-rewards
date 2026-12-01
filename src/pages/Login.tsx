@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import Logo from '../components/Logo'
+import { DemoAccess } from '../components/DemoAccess'
+import { BRAND } from '../brand'
 import { api } from '../lib/api'
 import type { User } from '../lib/types'
 
@@ -17,6 +19,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [wait, setWait] = useState(0)
   const codeInput = useRef<HTMLInputElement>(null)
+  const [next, setNext] = useState<string | null>(null)
 
   useEffect(() => {
     if (wait <= 0) return
@@ -24,7 +27,7 @@ export default function Login() {
     return () => clearTimeout(t)
   }, [wait])
 
-  if (user) return <Navigate to={(location.state as { from?: string } | null)?.from ?? '/panel'} replace />
+  if (user) return <Navigate to={next ?? (location.state as { from?: string } | null)?.from ?? '/panel'} replace />
 
   async function requestCode(e?: FormEvent) {
     e?.preventDefault()
@@ -121,6 +124,17 @@ export default function Login() {
           </form>
         )}
       </div>
+      {BRAND.demo && step === 'email' && (
+        <div className="panel" style={{ marginTop: 16 }}>
+          <DemoAccess
+            title="¿Solo quieres ver la demo? Entra sin correo"
+            onSession={(to, token, u) => {
+              setNext(to)
+              signIn(token, u)
+            }}
+          />
+        </div>
+      )}
     </main>
   )
 }

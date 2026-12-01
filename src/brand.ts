@@ -35,3 +35,6 @@ export interface Brand {
 export const BRAND = data as Brand
 export const BRAND_LOGO = logoUrl
 export const BRAND_MARK = markUrl
+
+/** Quien opera la red en el back office: «ClinPays», «Sula». */
+export const OPERATOR = BRAND.name.replace(/\s*Rewards$/i, '')

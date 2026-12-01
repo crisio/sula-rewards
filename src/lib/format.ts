@@ -55,3 +55,31 @@ export const formatDay = (date: string) =>
 
 /** URL absoluta de una ruta de la app (respeta /sula-rewards/ en GitHub Pages). */
 export const appUrl = (path: string) => new URL(import.meta.env.BASE_URL.replace(/\/?$/, '/') + path.replace(/^\//, ''), location.origin).toString()
+
+/** 1,234 */
+export const num = (n: number) => n.toLocaleString('en-US')
+
+/** Para los ejes: L 0, L 500, L 1.5K, L 12K, L 1.2M. */
+export function compactLempiras(cents: number) {
+  const l = cents / 100
+  if (l >= 1_000_000) return `L ${+(l / 1_000_000).toFixed(1)}M`
+  if (l >= 1_000) return `L ${+(l / 1_000).toFixed(1)}K`
+  return `L ${Math.round(l)}`
+}
+
+/** 0.4567 → «46 %». */
+export const percent = (fraction: number) => `${Math.round(fraction * 100)} %`
+
+/** Días de la semana (0 = domingo), cortos y completos. */
+export const WEEKDAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+export const WEEKDAY_LONG = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+
+const relative = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
+
+/** «Hace 3 días», «Hoy»… (null = «Sin actividad»). */
+export function timeAgo(iso: string | null) {
+  if (!iso) return 'Sin actividad'
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  if (days < 1) return 'Hoy'
+  return relative.format(-days, 'day').replace(/^./, (c) => c.toUpperCase())
+}

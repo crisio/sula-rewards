@@ -14,6 +14,10 @@ const Scan = lazy(() => import('./pages/Scan'))
 const Join = lazy(() => import('./pages/Join'))
 const PublicCard = lazy(() => import('./pages/PublicCard'))
 const Assistant = lazy(() => import('./pages/Assistant'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const BackOffice = lazy(() => import('./pages/BackOffice'))
+const BoBusinesses = lazy(() => import('./pages/BackOffice').then((m) => ({ default: m.BoBusinesses })))
+const BoBusiness = lazy(() => import('./pages/BackOffice').then((m) => ({ default: m.BoBusiness })))
 
 function NeedsApi({ children }: { children: ReactNode }) {
   if (isConfigured) return children
@@ -49,6 +53,10 @@ export default function App() {
         <Route path="panel/tarjetas/:id" element={<NeedsApi><Private><StaffCardPage /></Private></NeedsApi>} />
         <Route path="panel/escanear" element={<NeedsApi><Private><Scan /></Private></NeedsApi>} />
         <Route path="panel/asistente" element={<NeedsApi><Private><Assistant /></Private></NeedsApi>} />
+        <Route path="panel/tablero" element={<NeedsApi><Private><Dashboard /></Private></NeedsApi>} />
+        <Route path="bo" element={<NeedsApi><Private><BackOffice /></Private></NeedsApi>} />
+        <Route path="bo/comercios" element={<NeedsApi><Private><BoBusinesses /></Private></NeedsApi>} />
+        <Route path="bo/comercios/:id" element={<NeedsApi><Private><BoBusiness /></Private></NeedsApi>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

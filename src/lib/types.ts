@@ -127,3 +127,168 @@ export interface PublicBusiness {
   /** Solo las vigentes. */
   promotions?: Pick<Promotion, 'id' | 'title' | 'body' | 'ends_on' | 'created_at'>[]
 }
+
+// ——— Demo abierta (solo marcas con DEMO_OPEN) ———
+
+/** GET /demo/info: el negocio para unirse y una tarjeta de cliente de ejemplo. */
+export interface DemoInfo {
+  join_slug: string
+  card_id: string
+}
+
+// ——— Tablero del comercio (GET /businesses/:id/dashboard) ———
+
+export interface DashboardKpis {
+  customers: number
+  new_customers: number
+  active_customers: number
+  visits: number
+  purchases_cents: number
+  avg_ticket_cents: number
+  rewards_redeemed: number
+  balance_cents: number
+  /** Fracción de 0 a 1. */
+  repeat_rate: number
+}
+
+export interface Dashboard {
+  days: number
+  since: string
+  kpis: DashboardKpis
+  previous: DashboardKpis
+  daily: { day: string; visits: number; new_customers: number; purchases_cents: number }[]
+  by_program: { id: string; name: string; type: ProgramType; color: string; customers: number; visits: number; purchases_cents: number }[]
+  top_customers: { card_id: string; name: string; program: string; visits: number; purchases_cents: number }[]
+  /** 0 = domingo … 6 = sábado. */
+  weekday: { weekday: number; visits: number }[]
+}
+
+// ——— Back office de la red (rutas /admin) ———
+
+export interface AdminKpis {
+  businesses: number
+  active_businesses: number
+  new_businesses: number
+  customers: number
+  new_customers: number
+  visits: number
+  purchases_cents: number
+  rewards_redeemed: number
+  promotions_active: number
+  balance_cents: number
+}
+
+export interface AdminOverview {
+  days: number
+  kpis: AdminKpis
+  previous: AdminKpis
+  daily: { day: string; visits: number; new_customers: number; purchases_cents: number; active_businesses: number }[]
+  by_category: { category: string | null; businesses: number; customers: number; visits: number; purchases_cents: number }[]
+  by_city: { city: string | null; businesses: number; customers: number }[]
+  by_program_type: { type: ProgramType; programs: number; customers: number; visits: number }[]
+  top_businesses: { id: string; name: string; slug: string; category: string | null; city: string | null; customers: number; visits: number; purchases_cents: number; last_activity: string | null }[]
+}
+
+export interface AdminBusinessRow {
+  id: string
+  name: string
+  slug: string
+  category: string | null
+  city: string | null
+  owner_email: string
+  created_at: string
+  programs: number
+  customers: number
+  /** De los últimos 30 días. */
+  visits: number
+  purchases_cents: number
+  last_activity: string | null
+}
+
+export interface AdminBusinessDetail {
+  business: { id: string; name: string; slug: string; category: string | null; city: string | null; created_at: string; logo_url: string | null; owner_email: string }
+  programs: { id: string; name: string; type: ProgramType; color: string; active: number; customers: number; visits: number; purchases_cents: number }[]
+  promotions: { id: string; title: string; body: string | null; ends_on: string | null; active: number }[]
+  movements: { id: string; kind: MovementKind; customer_name: string; program: string; stamps: number; points: number; cents: number; purchase_cents: number | null; created_at: string }[]
+  daily: { day: string; visits: number; purchases_cents: number }[]
+}
+
+// ——— Ruleta y rifas ———
+
+export type GameType = 'ruleta' | 'rifa'
+
+export interface GamePrize {
+  id: string
+  label: string
+  weight: number
+  color: string
+  losing: number | boolean
+  position: number
+}
+
+export interface GameWinner {
+  card_id: string
+  customer_name: string
+  phone: string
+}
+
+/** Un juego como lo ve el dueño (GET /businesses/:id/games). */
+export interface Game {
+  id: string
+  type: GameType
+  name: string
+  prize: string | null
+  draw_on: string | null
+  active: number | boolean
+  created_at: string
+  drawn_at: string | null
+  winner: GameWinner | null
+  prizes: GamePrize[]
+  stats: { plays: number; prizes_given: number; redeemed: number; tickets: number; participants: number }
+}
+
+/** POST /games/:id/draw */
+export interface DrawResult {
+  winner: GameWinner & { tickets: number }
+  total_tickets: number
+  participants: number
+}
+
+/** Un premio de ruleta como lo ve el cliente. */
+export interface PublicPrize {
+  id: string
+  label: string
+  color: string
+  losing: number | boolean
+}
+
+/** GET /public/cards/:id/games */
+export interface PublicGame {
+  id: string
+  type: GameType
+  name: string
+  prize: string | null
+  draw_on: string | null
+  prizes: PublicPrize[]
+  spins?: number
+  tickets?: number
+  /** null = todavía no se sortea. */
+  winner: boolean | null
+}
+
+/** POST /public/cards/:id/games/:gameId/spin */
+export interface SpinResult {
+  prize: PublicPrize
+  index: number
+  code: string | null
+  spins: number
+}
+
+/** GET /cards/:id/prizes: premios de ruleta de la tarjeta sin canjear. */
+export interface CardPrize {
+  id: string
+  game_name: string
+  label: string
+  code: string
+  created_at: string
+}
