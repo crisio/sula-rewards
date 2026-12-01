@@ -176,6 +176,26 @@ describe('diseño de la tarjeta', () => {
     expect((await pkpass(cardId)).pass.logoText).toBe(business.name)
   })
 
+  it('sin espacio reservado (Google Wallet) los sellos quedan centrados con margen', () => {
+    const png = cardStrip({
+      background: '#f48020',
+      text: DARK_TEXT,
+      goal: 8,
+      stamps: 6,
+      rewardReady: false,
+      stampPaths: STAMP_ICONS.cafe.paths,
+      rewardPaths: STAMP_ICONS.regalo.paths,
+      iconKey: 'cafe:regalo',
+      pattern: 'liso',
+      scale: 1,
+      heightPt: 123,
+      reservePt: 0,
+    })
+    const { rgba, width, height } = decodePng(png)
+    const column = (x: number) => Array.from({ length: height }, (_, y) => rgba[(y * width + x) * 4])
+    for (const x of [0, 6, 12, width - 13, width - 7, width - 1]) expect(new Set(column(x))).toEqual(new Set([0xf4]))
+  })
+
   it('la tira deja libre la izquierda para el número y pinta los sellos llenos', () => {
     const png = cardStrip({
       background: '#cfe8c8',

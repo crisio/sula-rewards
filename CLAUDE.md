@@ -46,6 +46,14 @@ Secretos que usan: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AUTH_SECRET
 `ANTHROPIC_API_KEY` (asistente de Claude) y, para firmar Android, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
 `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. La variable `VITE_API_URL` es la API de Sula Rewards.
 
+## Diseño de la tarjeta
+
+Cada programa tiene su diseño (color del texto, íconos de los sellos y del premio, fondo, texto junto al logo y cómo se
+le dice al cliente) y cada negocio puede subir un logo horizontal. Todo sale de `api/src/cardDesign.ts`: lo usan el pase
+de Apple Wallet y la tira de Google Wallet (`api/src/images.ts`, `api/src/apple.ts`), la web (`src/lib/cardDesign.ts`,
+`src/components/WalletCard.tsx`) y Android (`ui/StampIcons.kt` se genera de ahí; `ui/WalletCard.kt` dibuja igual). Un
+ícono nuevo va en `STAMP_ICONS` y se regenera `StampIcons.kt`.
+
 ## Claude dentro del producto
 
 - `api/src/tools.ts`: las herramientas sobre los datos de una persona (las mismas rutas de la API, con sus permisos).

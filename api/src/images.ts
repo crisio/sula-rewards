@@ -406,7 +406,7 @@ function drawStamps(raw: Uint8Array, width: number, height: number, o: StripOpti
   const s = o.scale
   const margin = 14 * s
   const gap = 8 * s
-  const areaX = o.reservePt * s
+  const areaX = Math.max(o.reservePt, 14) * s // sin espacio reservado (Google), el mismo margen que a la derecha
   const areaW = width - areaX - margin
   const areaH = height - 2 * margin
   // Una sola fila (como las tarjetas de sellos de papel) si los círculos quedan de 34 puntos o más; si no, las filas
