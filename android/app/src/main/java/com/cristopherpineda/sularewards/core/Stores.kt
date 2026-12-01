@@ -70,6 +70,7 @@ object Session {
     private fun forgetLocal() {
         BusinessStore.clear()
         WalletStore.clear()
+        AssistantStore.clear()
         Nav.reset()
         TokenStore.delete()
         Api.token = null
@@ -186,6 +187,37 @@ object BusinessStore {
         businesses = list
         Storage.set(LIST_KEY, Api.json.encodeToString(list))
     }
+}
+
+/** El asistente de Claude: si la API lo tiene y la conversación de esta sesión de la app. */
+object AssistantStore {
+    data class Message(val fromUser: Boolean, val text: String)
+
+    var enabled by mutableStateOf(false)
+        private set
+    val messages = androidx.compose.runtime.mutableStateListOf<Message>()
+
+    suspend fun loadConfig() {
+        enabled = Auth.config()?.assistant == true
+    }
+
+    /** Manda la conversación completa y agrega la respuesta. */
+    suspend fun ask(question: String) {
+        messages.add(Message(fromUser = true, text = question))
+        val history = kotlinx.serialization.json.JsonArray(
+            messages.map { jsonOf("role" to if (it.fromUser) "user" else "assistant", "content" to it.text) },
+        )
+        try {
+            val reply = Api.request<AssistantReply>("POST", "/assistant", body = jsonOf("messages" to history), timeoutSeconds = 120)
+            messages.add(Message(fromUser = false, text = reply.reply))
+        } catch (e: Exception) {
+            // La pregunta se queda para que la puedan reenviar.
+            messages.removeAt(messages.lastIndex)
+            throw e
+        }
+    }
+
+    fun clear() = messages.clear()
 }
 
 /** Los negocios que la persona ocultó (sus promociones ya no le salen). Se guarda en el teléfono. */

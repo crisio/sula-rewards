@@ -46,7 +46,13 @@ export const oauthRoutes = new Hono<AppEnv>()
 
 /** Qué formas de entrar están listas (la app muestra los botones según esto). */
 oauthRoutes.get('/config', (c) =>
-  c.json({ apple: appleAudiences(c.env).length > 0, google_ios_client_id: c.env.GOOGLE_IOS_CLIENT_ID || null, google_web_client_id: c.env.GOOGLE_WEB_CLIENT_ID || null }),
+  c.json({
+    apple: appleAudiences(c.env).length > 0,
+    google_ios_client_id: c.env.GOOGLE_IOS_CLIENT_ID || null,
+    google_web_client_id: c.env.GOOGLE_WEB_CLIENT_ID || null,
+    // El asistente de Claude en la app (src/assistant.ts) y el MCP: solo si la API tiene ANTHROPIC_API_KEY.
+    assistant: Boolean(c.env.ANTHROPIC_API_KEY),
+  }),
 )
 
 // Sign in with Apple: el iPhone manda el identity token, el código de autorización (para revocar al borrar la cuenta)

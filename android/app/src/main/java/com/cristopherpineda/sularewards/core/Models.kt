@@ -286,7 +286,13 @@ data class AuthConfig(
     val apple: Boolean = false,
     val googleIosClientId: String? = null,
     val googleWebClientId: String? = null,
+    /** El asistente de Claude (POST /assistant): solo si la API tiene la llave de Anthropic. */
+    val assistant: Boolean = false,
 )
+
+/** POST /assistant */
+@Serializable
+data class AssistantReply(val reply: String)
 
 /** POST /auth/verify, /auth/google */
 @Serializable

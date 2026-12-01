@@ -36,6 +36,9 @@ Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
     también puede guardar su tarjeta en el Wallet desde la web.
 - **App de Android** (`android/`, Kotlin y Jetpack Compose), igual que la de iPhone: Tarjetas, Explorar, Mi negocio y
   Perfil. Se entra con Google o con código. Ver [android/README.md](android/README.md).
+- **Marcas para clientes** (white label, [docs/marcas.md](docs/marcas.md)): la misma plataforma con otro nombre, logo y
+  colores, con su propia API y base de datos. Demo: **ClinPays Rewards** en https://clinpays-rewards.pensolabs.com.
+- **Claude:** asistente en la app que contesta con los datos del negocio, y un MCP para usar el programa desde Claude.
 - **Logo del negocio:** sale en el pase de Apple Wallet y de Google Wallet, en la tarjeta web y en la app.
 - **Promociones:** cada negocio publica hasta 5; se ven en Explorar. Se pueden reportar (con 3 reportes se pausan).
 - **Privacidad, soporte y borrar la cuenta:** `/privacidad.html`, `/soporte.html` y `/borrar-cuenta.html` (las URL que

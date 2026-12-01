@@ -119,6 +119,13 @@ export async function createSession(env: Env, userId: string) {
 
 /** Exige `Authorization: Bearer <token>` válido y deja al usuario en c.var.user. */
 export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
+  // Llamada interna del asistente o del MCP (src/internal.ts): el usuario ya viene verificado.
+  const internal = c.env.INTERNAL_USER
+  if (internal && typeof internal === 'object' && typeof internal.id === 'string') {
+    c.set('user', internal)
+    c.set('sessionHash', '')
+    return next()
+  }
   const token = c.req.header('Authorization')?.match(/^Bearer (.+)$/)?.[1]
   if (!token) fail(401, 'Inicia sesión')
 

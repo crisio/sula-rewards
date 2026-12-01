@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.PrivacyTip
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cristopherpineda.sularewards.core.AssistantStore
 import com.cristopherpineda.sularewards.core.BusinessStore
 import com.cristopherpineda.sularewards.core.Config
 import com.cristopherpineda.sularewards.core.Fmt
@@ -142,6 +144,12 @@ fun ProfileScreen() {
                         TextButton(onClick = { HiddenBusinesses.show(slug) }) { Text("Mostrar", fontWeight = FontWeight.SemiBold) }
                     }
                 }
+            }
+        }
+
+        if (AssistantStore.enabled) {
+            Section("Asistente", footer = "Pregúntale por tus tarjetas, tus clientes, sus visitas y tus promociones. Contesta con tus datos, con Claude.") {
+                LinkRow("Pregúntale al asistente", Icons.Outlined.AutoAwesome) { Nav.push(Screen.Assistant) }
             }
         }
 

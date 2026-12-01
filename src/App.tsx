@@ -13,6 +13,7 @@ const StaffCardPage = lazy(() => import('./pages/StaffCardPage'))
 const Scan = lazy(() => import('./pages/Scan'))
 const Join = lazy(() => import('./pages/Join'))
 const PublicCard = lazy(() => import('./pages/PublicCard'))
+const Assistant = lazy(() => import('./pages/Assistant'))
 
 function NeedsApi({ children }: { children: ReactNode }) {
   if (isConfigured) return children
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="panel/programas/:id" element={<NeedsApi><Private><ProgramPage /></Private></NeedsApi>} />
         <Route path="panel/tarjetas/:id" element={<NeedsApi><Private><StaffCardPage /></Private></NeedsApi>} />
         <Route path="panel/escanear" element={<NeedsApi><Private><Scan /></Private></NeedsApi>} />
+        <Route path="panel/asistente" element={<NeedsApi><Private><Assistant /></Private></NeedsApi>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

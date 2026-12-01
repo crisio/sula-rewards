@@ -212,7 +212,7 @@ function mockFetch(handlers: Record<string, (init?: RequestInit) => Response | P
 describe('entrar con Apple y con Google', () => {
   it('dice qué formas de entrar están listas', async () => {
     // Como en wrangler.jsonc: Apple listo con el Bundle ID de la app; Google, hasta que haya client ID
-    expect((await call('/auth/config')).data).toEqual({ apple: true, google_ios_client_id: null, google_web_client_id: null })
+    expect((await call('/auth/config')).data).toEqual({ apple: true, google_ios_client_id: null, google_web_client_id: null, assistant: false })
     expect((await call('/auth/config', { env: GOOGLE })).data.google_ios_client_id).toBe(GOOGLE.GOOGLE_IOS_CLIENT_ID)
     expect((await call('/auth/apple', { method: 'POST', json: {}, env: { APPLE_SIGNIN_AUDIENCES: '' } })).status).toBe(501)
     expect((await call('/auth/google', { method: 'POST', json: {} })).status).toBe(501)

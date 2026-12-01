@@ -3,6 +3,12 @@ export interface Env {
   /** Nombre de la marca en los correos («Sula Rewards», «ClinPays Rewards»). Sin él, Sula Rewards. */
   APP_NAME?: string
   APP_URL: string
+  /** "true" en las marcas de demostración: POST /demo/seed carga comercios de ejemplo (src/demo.ts). */
+  DEMO_SEED?: string
+  /** Asistente de Claude en la app (src/assistant.ts) y MCP (src/mcp.ts). Sin la llave, el asistente no aparece. */
+  ANTHROPIC_API_KEY?: string
+  /** Solo en llamadas internas (src/internal.ts): el usuario «como» quien llama el asistente o el MCP. */
+  INTERNAL_USER?: User
   ALLOWED_ORIGINS: string
   EMAIL_MODE: 'resend' | 'smtp' | 'log'
   EMAIL_FROM: string

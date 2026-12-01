@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- **Marcas sobre el mismo código** (`brands/`, `docs/marcas.md`): nombre, logo, colores y textos por marca en la web
+  (`VITE_BRAND`), la API (`wrangler --env`, con su propia base D1) y Android (un sabor por marca).
+  **ClinPays Rewards** (demo) en https://clinpays-rewards.pensolabs.com con su API `clinpays-rewards-api`, y su APK.
+  `deploy-brands.yml` publica cada marca.
+- **Demo con datos**: en las marcas de demostración, «Cargar comercios de ejemplo» crea tres comercios ficticios con
+  clientes, historial y promociones (`POST /demo/seed`).
+- **Claude**: asistente en la app (web y Android) que contesta con los datos del negocio o del cliente
+  (`POST /assistant`, con `ANTHROPIC_API_KEY`), y un MCP por persona (`/mcp/<llave>`) para usar el programa desde
+  Claude. Migración 0005.
+- `CLAUDE.md`: cómo trabajar y publicar, para los agentes.
 - **App de Android** (`android/`, Kotlin y Jetpack Compose) para clientes y negocios, igual que la de iPhone: Tarjetas,
   Explorar, Mi negocio (la caja, con el lector de QR de Google Play services, sin permiso de cámara) y Perfil. Entrar con
   Google (Credential Manager, con `GOOGLE_WEB_CLIENT_ID`) o con código por correo. «Agregar a Google Wallet» cuando la API

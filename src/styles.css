@@ -871,3 +871,24 @@ h3 {
     font-size: 40px;
   }
 }
+
+/* Asistente: burbujas de la conversación */
+.bubble {
+  padding: 12px 16px;
+  border-radius: 18px;
+  max-width: 88%;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.bubble-user {
+  align-self: flex-end;
+  background: var(--brand, var(--ink));
+  color: var(--brand-ink, var(--bg));
+  border-bottom-right-radius: 6px;
+}
+.bubble-assistant {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 6px;
+}

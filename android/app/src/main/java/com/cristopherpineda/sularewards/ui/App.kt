@@ -31,12 +31,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.cristopherpineda.sularewards.core.AssistantStore
 import com.cristopherpineda.sularewards.core.BusinessStore
 import com.cristopherpineda.sularewards.core.Nav
 import com.cristopherpineda.sularewards.core.Screen
 import com.cristopherpineda.sularewards.core.Session
 import com.cristopherpineda.sularewards.core.Tab
 import com.cristopherpineda.sularewards.core.WalletStore
+import com.cristopherpineda.sularewards.ui.assistant.AssistantScreen
 import com.cristopherpineda.sularewards.ui.business.BusinessTab
 import com.cristopherpineda.sularewards.ui.business.CreateBusinessScreen
 import com.cristopherpineda.sularewards.ui.business.EditBusinessScreen
@@ -67,6 +69,7 @@ fun App() {
         if (user == null) return@LaunchedEffect
         launch { BusinessStore.refresh() }
         launch { WalletStore.refresh() }
+        launch { AssistantStore.loadConfig() }
         Session.refresh()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -163,6 +166,7 @@ private fun Destination(screen: Screen) {
         is Screen.Program -> ProgramScreen(screen.id)
         is Screen.StaffCard -> StaffCardScreen(screen.id, screen.isNew)
         Screen.NewProgram -> NewProgramScreen()
+        Screen.Assistant -> AssistantScreen()
         is Screen.NewCustomer -> NewCustomerScreen(screen.program)
         Screen.CreateBusiness -> CreateBusinessScreen()
         is Screen.EditBusiness -> EditBusinessScreen(screen.business)

@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import PanelBar from '../components/PanelBar'
+import ClaudeConnect from '../components/ClaudeConnect'
 import Qr from '../components/Qr'
 import { TypeIcon } from '../components/Icons'
 import { BrandMark } from '../components/Logo'
@@ -12,6 +13,40 @@ import { useApi } from '../lib/useApi'
 import type { Business, Program, Promotion } from '../lib/types'
 
 const CATEGORIES = ['Cafetería', 'Restaurante', 'Baleadas', 'Panadería', 'Salón de belleza', 'Barbería', 'Farmacia', 'Boutique', 'Supermercado', 'Gimnasio', 'Otro']
+
+/** Solo en las marcas de demostración (ClinPays Rewards): tres comercios con clientes, historial y promociones. */
+function DemoSeed({ onSeeded }: { onSeeded: (firstId: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <div className="panel stack" style={{ gap: 10 }}>
+      <h2>¿Quieres ver la demo con datos?</h2>
+      <p className="muted" style={{ margin: 0 }}>
+        Cargamos tres comercios de ejemplo (una cafetería, un restaurante y una farmacia) con sus programas, clientes con historial y
+        promociones. Todo es ficticio y lo puedes borrar cuando quieras.
+      </p>
+      {error && <p className="notice notice-error">{error}</p>}
+      <button
+        className="btn btn-primary"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true)
+          setError(null)
+          try {
+            const res = await api<{ businesses: { id: string }[] }>('/demo/seed', { method: 'POST' })
+            onSeeded(res.businesses[0].id)
+          } catch (err) {
+            setError((err as Error).message)
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        {busy ? 'Cargando…' : 'Cargar comercios de ejemplo'}
+      </button>
+    </div>
+  )
+}
 
 function CreateBusiness({ onCreated }: { onCreated: (b: Business) => void }) {
   const [name, setName] = useState('')
@@ -391,12 +426,22 @@ export default function PanelHome() {
       {error && <p className="notice notice-error">{error}</p>}
       {!businesses && !error && <p className="muted">Cargando…</p>}
       {businesses && !current && (
-        <CreateBusiness
-          onCreated={(b) => {
-            choose(b.id)
-            void reload()
-          }}
-        />
+        <div className="stack">
+          {BRAND.demo && (
+            <DemoSeed
+              onSeeded={(id) => {
+                choose(id)
+                void reload()
+              }}
+            />
+          )}
+          <CreateBusiness
+            onCreated={(b) => {
+              choose(b.id)
+              void reload()
+            }}
+          />
+        </div>
       )}
       {current && (
         <div className="stack">
@@ -439,6 +484,9 @@ export default function PanelHome() {
           </div>
           <div className="no-print">
             <Promotions key={current.id} business={current} />
+          </div>
+          <div className="no-print">
+            <ClaudeConnect />
           </div>
           <JoinPoster business={current} />
         </div>

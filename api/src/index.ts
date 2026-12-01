@@ -11,6 +11,10 @@ import { appleRoutes } from './apple'
 import { oauthRoutes } from './oauth'
 import { walletRoutes } from './wallet'
 import { promotionRoutes } from './promotions'
+import { demoRoutes } from './demo'
+import { assistantRoutes } from './assistant'
+import { mcpKeyRoutes, mcpRoutes } from './mcp'
+import { registerApp } from './internal'
 
 const app = new Hono<AppEnv>()
 
@@ -39,9 +43,13 @@ app.route('/auth', authRoutes)
 app.route('/auth', oauthRoutes)
 app.route('/public', publicRoutes)
 app.route('/apple', appleRoutes)
+// MCP para Claude: la llave va en la URL (src/mcp.ts).
+app.route('/mcp', mcpRoutes)
 
 // El panel del comercio y la cartera del cliente: todo con sesión.
 app.use('/me', requireUser)
+app.use('/me/*', requireUser)
+app.use('/assistant', requireUser)
 app.use('/businesses', requireUser)
 app.use('/businesses/*', requireUser)
 app.use('/programs/*', requireUser)
@@ -49,12 +57,16 @@ app.use('/cards/*', requireUser)
 app.use('/wallet', requireUser)
 app.use('/wallet/*', requireUser)
 app.use('/promotions/*', requireUser)
+app.use('/demo/*', requireUser)
+app.route('/me/mcp', mcpKeyRoutes)
 app.route('/me', meRoutes)
+app.route('/assistant', assistantRoutes)
 app.route('/businesses', businessRoutes)
 app.route('/programs', programRoutes)
 app.route('/cards', cardRoutes)
 app.route('/wallet', walletRoutes)
 app.route('/promotions', promotionRoutes)
+app.route('/demo', demoRoutes)
 
 app.notFound((c) => c.json({ error: 'No encontrado' }, 404))
 
@@ -63,5 +75,7 @@ app.onError((err, c) => {
   console.error(err)
   return c.json({ error: 'Algo salió mal. Intenta de nuevo.' }, 500)
 })
+
+registerApp(app)
 
 export default app

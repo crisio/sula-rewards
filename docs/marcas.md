@@ -1,0 +1,90 @@
+# Marcas: el mismo código con otro nombre, logo y colores
+
+Sula Rewards puede salir con la marca de un cliente (white label). Cada marca tiene su web, su API con su propia base de
+datos y su app de Android; el código es el mismo. Hoy hay dos:
+
+| Marca | Web | API | Android |
+|---|---|---|---|
+| **Sula Rewards** (`sula`) | https://crisio.github.io/sula-rewards/ (GitHub Pages) | `sula-rewards-api` · base `sula-rewards` | `com.cristopherpineda.sularewards` |
+| **ClinPays Rewards** (`clinpays`, demo) | https://clinpays-rewards.pensolabs.com | `clinpays-rewards-api` · base `clinpays-rewards` | `com.pensolabs.clinpaysrewards` |
+
+API de ClinPays Rewards: https://clinpays-rewards-api.cristopheropineda.workers.dev
+
+## Dónde vive cada marca
+
+- `brands/<id>/brand.json`: nombre, logo (`mark` = los cuatro puntos de Sula; `image` = `logo.svg`), si es demo, los
+  textos de la página de inicio, los metadatos del HTML y `deploy` (cómo se publica).
+- `brands/<id>/logo.svg` (logo completo), `mark.svg` (símbolo y favicon) y `theme.css` (colores: reemplaza las variables
+  de `src/styles.css`; `--brand`/`--brand-ink` pintan el botón principal).
+- `api/wrangler.jsonc` → `env.<id>`: el Worker de la API, sus vars (`APP_NAME`, `APP_URL`, `ALLOWED_ORIGINS`,
+  `EMAIL_FROM`, `DEMO_SEED`…) y su base D1. Las vars no se heredan: van completas.
+- `android/app/build.gradle.kts` → `productFlavors`: paquete, nombre, API y web de la marca;
+  `android/app/src/<id>/res/` con su nombre, colores, ícono y `drawable/brand_mark.xml`.
+
+La web elige la marca al compilar con `VITE_BRAND` (alias `@brand` en `vite.config.ts`, módulo `src/brand.ts`). Sin
+`VITE_BRAND` sale Sula Rewards.
+
+## Probar una marca en local
+
+```bash
+VITE_BRAND=clinpays VITE_BASE=/ VITE_API_URL=http://localhost:8787 npm run dev
+```
+
+```bash
+cd api && npx wrangler dev --env clinpays
+```
+
+## Publicar
+
+Al empujar a `main`, `.github/workflows/deploy-brands.yml` publica cada marca que tenga `deploy` en su `brand.json`:
+
+1. La API: `wrangler deploy --env <deploy.apiEnv>` con sus migraciones. La primera vez Cloudflare crea la base D1.
+   `AUTH_SECRET` de la marca se deriva del secreto `AUTH_SECRET` (no hace falta otro).
+2. La web: `node scripts/deploy-brand.mjs <id> --domain` la compila y la publica como Worker con archivos estáticos
+   (`deploy.webWorker`) en su dominio (`deploy.webDomain`). Si el dominio no se puede conectar (la zona no está en esta
+   cuenta de Cloudflare o el token no tiene permiso), queda en `https://<webWorker>.cristopheropineda.workers.dev` y el
+   job avisa.
+
+A mano: **Actions → Deploy marcas (Cloudflare) → Run workflow** (con el campo «brand» vacío publica todas), o:
+
+```bash
+gh api repos/crisio/sula-rewards/actions/workflows/deploy-brands.yml/dispatches -f ref=main -f inputs[brand]=clinpays
+```
+
+Las demos llevan `X-Robots-Tag: noindex` (no salen en buscadores) y la etiqueta «Demo» en la página de inicio.
+
+La app de Android de cada marca sale en cada corrida de **Actions → Android** (artefacto `sula-rewards-android-N`,
+archivo `app-clinpays-debug.apk`): se instala directo en el teléfono para la demo.
+
+## Agregar una marca nueva
+
+1. Copia `brands/clinpays/` a `brands/<id>/` y cambia `brand.json` (nombre, textos, `demo`, `deploy` con un
+   `webWorker`, `webDomain` y `apiUrl` = `https://<id>-rewards-api.cristopheropineda.workers.dev`), el logo y `theme.css`.
+2. En `api/wrangler.jsonc`, copia `env.clinpays` como `env.<id>` con su `name` (`<id>-rewards-api`), sus vars
+   (`APP_URL` y `ALLOWED_ORIGINS` con el dominio de la web) y su `database_name`.
+3. En Android, copia el sabor `clinpays` en `productFlavors` y la carpeta `android/app/src/clinpays/` (el ícono y
+   `brand_mark.xml` se arman del logo; ver el historial de git de `brands/clinpays` para el script).
+4. Revisa: `npx tsc`, `node scripts/deploy-brand.mjs <id> --build` y `cd api && npm test`.
+5. Empuja a `main`. El dominio de la web tiene que estar en la cuenta de Cloudflare (como `pensolabs.com`).
+
+## Demo con datos
+
+Con `DEMO_SEED = "true"` en las vars de la marca, el panel (web y Android) de una cuenta sin negocios ofrece **Cargar
+comercios de ejemplo** (`POST /demo/seed`, `api/src/demo.ts`): Café La Ceiba (sellos), Restaurante El Fogón (puntos y
+gift card) y Farmacia La Esperanza (cashback), con clientes, historial de las últimas semanas, promociones y una tarjeta
+del propio usuario. Todo es ficticio; se borra borrando los negocios o la cuenta. En Sula Rewards esa ruta no existe.
+
+## Claude: asistente en la app y MCP
+
+- **Asistente** (`api/src/assistant.ts`): el dueño o el cliente le pregunta en la app (web: **Panel → Claude →
+  Pregúntale al asistente**; Android: el botón ✦ en Mi negocio y **Perfil → Asistente**). Claude contesta con las
+  herramientas de `api/src/tools.ts`, que llaman a las mismas rutas de la API con los permisos de la persona: solo lee
+  sus datos y, si la persona lo confirma, publica promociones. No suma sellos ni cobra. Usa `claude-opus-5-5` con
+  esfuerzo bajo (respuestas rápidas) y respaldo automático si el modelo declina.
+  Se activa con el secreto de GitHub **`ANTHROPIC_API_KEY`** (una llave de https://console.anthropic.com): los
+  workflows de despliegue la pasan a la API de Sula y a la de cada marca. Sin la llave, el asistente no aparece.
+- **MCP** (`api/src/mcp.ts`): en **Panel → Claude → Generar mi enlace para Claude** cada dueño obtiene una URL secreta
+  (`https://<api>/mcp/<llave>`). En claude.ai: **Configuración → Conectores → Agregar conector personalizado** y pegar
+  la URL; en Claude Code: `claude mcp add --transport http clinpays-rewards <URL>`. Son las mismas herramientas del
+  asistente. Generar otra URL o **Desconectar** invalida la anterior. No necesita `ANTHROPIC_API_KEY` (el modelo lo
+  pone Claude).

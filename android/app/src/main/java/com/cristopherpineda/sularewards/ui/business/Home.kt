@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cristopherpineda.sularewards.core.Api
+import com.cristopherpineda.sularewards.core.AssistantStore
 import com.cristopherpineda.sularewards.core.Business
 import com.cristopherpineda.sularewards.core.BusinessStore
 import com.cristopherpineda.sularewards.core.CardCode
@@ -63,6 +65,7 @@ import com.cristopherpineda.sularewards.core.Config
 import com.cristopherpineda.sularewards.core.Nav
 import com.cristopherpineda.sularewards.core.Program
 import com.cristopherpineda.sularewards.core.Screen
+import com.cristopherpineda.sularewards.core.WalletStore
 import com.cristopherpineda.sularewards.core.subtitle
 import com.cristopherpineda.sularewards.core.userMessage
 import com.cristopherpineda.sularewards.ui.EmptyState
@@ -113,6 +116,9 @@ fun BusinessTab() {
 /** Para quien todavía no tiene negocio: qué es y el botón para registrarlo. */
 @Composable
 private fun BusinessIntro() {
+    val scope = rememberCoroutineScope()
+    var seeding by remember { mutableStateOf(false) }
+    var seedError by remember { mutableStateOf<String?>(null) }
     Page(title = "Mi negocio") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             LogoMark(56.dp)
@@ -132,6 +138,30 @@ private fun BusinessIntro() {
         }
         PrimaryButton("Registrar mi negocio", onClick = { Nav.push(Screen.CreateBusiness) }, big = true)
         FinePrint("Es gratis. Puedes tener hasta 5 negocios con la misma cuenta.")
+        // Solo en las marcas de demostración (la API responde 404 en Sula Rewards).
+        if (Config.BRAND_ID != "sula") {
+            Panel(spacing = 10.dp) {
+                Text("¿Quieres ver la demo con datos?", color = Sula.colors.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                FinePrint("Cargamos tres comercios de ejemplo con sus programas, clientes con historial y promociones. Todo es ficticio.")
+                seedError?.let { Notice(it) }
+                SecondaryButton("Cargar comercios de ejemplo", enabled = !seeding, onClick = {
+                    scope.launch {
+                        seeding = true
+                        seedError = null
+                        try {
+                            Api.send("POST", "/demo/seed", timeoutSeconds = 60)
+                            BusinessStore.refresh()
+                            WalletStore.refresh()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            seedError = e.userMessage
+                        }
+                        seeding = false
+                    }
+                })
+            }
+        }
     }
 }
 
@@ -210,6 +240,9 @@ private fun HomeScreen() {
     Page(
         title = business.name,
         actions = {
+            if (AssistantStore.enabled) {
+                IconButton(onClick = { Nav.push(Screen.Assistant) }) { Icon(Icons.Outlined.AutoAwesome, contentDescription = "Asistente") }
+            }
             if (businesses.size > 1) {
                 Box {
                     IconButton(onClick = { switcher = true }) { Icon(Icons.Outlined.SwapHoriz, contentDescription = "Cambiar de negocio") }

@@ -23,6 +23,7 @@ sealed interface Screen {
     data class Program(val id: String) : Screen
     data class StaffCard(val id: String, val isNew: Boolean = false) : Screen
     data object NewProgram : Screen
+    data object Assistant : Screen
     data class NewCustomer(val program: com.cristopherpineda.sularewards.core.Program) : Screen
     data object CreateBusiness : Screen
     data class EditBusiness(val business: Business) : Screen
