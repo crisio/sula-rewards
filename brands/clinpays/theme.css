@@ -1,0 +1,47 @@
+/* ClinPays Rewards: el naranja y el gris de ClinPays (clinpays.com) sobre los mismos componentes. */
+:root {
+  --bg: #fff8f1;
+  --surface: #ffffff;
+  --surface-2: #fdf1e6;
+  --ink: #262626;
+  --muted: #6b6662;
+  --line: #f0dfcf;
+  --focus: #e8720f;
+  --brand: #f48020;
+  --brand-ink: #ffffff;
+  --sellos: #f48020;
+  --puntos: #0177ba;
+  --giftcard: #262626;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15110e;
+    --surface: #211b16;
+    --surface-2: #2a231d;
+    --ink: #f7f1ea;
+    --muted: #b3aaa1;
+    --line: #3a3029;
+    --focus: #ffa152;
+    --brand: #f48020;
+    --brand-ink: #ffffff;
+  }
+}
+
+.logo img {
+  display: block;
+  height: 34px;
+  width: auto;
+}
+
+.logo .logo-rewards {
+  color: var(--brand);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 480px) {
+  .logo small {
+    display: none;
+  }
+}

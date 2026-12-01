@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PanelBar from '../components/PanelBar'
+import { BRAND } from '../brand'
 
 /** Del QR sale el id de la tarjeta; si alguien imprimió el enlace (/tarjeta/<id>), se toma el final. */
 function cardIdFrom(text: string) {
@@ -75,7 +76,7 @@ export default function Scan() {
           Pídele que abra su tarjeta en el Wallet y apunta la cámara al QR.
         </p>
         {error ? <p className="notice notice-error">{error}</p> : <video ref={video} playsInline muted />}
-        {notCard && <p className="notice">Ese QR no es de una tarjeta de Sula Rewards.</p>}
+        {notCard && <p className="notice">Ese QR no es de una tarjeta de {BRAND.name}.</p>}
       </div>
     </main>
   )

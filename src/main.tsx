@@ -8,6 +8,8 @@ import '@fontsource/poppins/latin-800.css'
 import { AuthProvider } from './auth'
 import App from './App'
 import './styles.css'
+// El tema de la marca va después: sus colores reemplazan los de styles.css.
+import '@brand/theme.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

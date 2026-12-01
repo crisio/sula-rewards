@@ -46,17 +46,17 @@ async function sendWithGmail(env: Env, mail: Mail) {
       credentials: { username: env.GMAIL_USER, password: env.GMAIL_APP_PASSWORD },
       authType: 'plain',
     },
-    { from: { name: 'Sula Rewards', email: env.GMAIL_USER }, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html },
+    { from: { name: env.APP_NAME || 'Sula Rewards', email: env.GMAIL_USER }, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html },
   )
 }
 
-export function loginCodeMail(to: string, code: string, appUrl: string): Mail {
+export function loginCodeMail(to: string, code: string, appUrl: string, appName = 'Sula Rewards'): Mail {
   return {
     to,
-    subject: `${code} es tu código de Sula Rewards`,
-    text: `Tu código para entrar a Sula Rewards es: ${code}\n\nVence en 10 minutos. Si no lo pediste, ignora este correo.\n\n${appUrl}`,
+    subject: `${code} es tu código de ${appName}`,
+    text: `Tu código para entrar a ${appName} es: ${code}\n\nVence en 10 minutos. Si no lo pediste, ignora este correo.\n\n${appUrl}`,
     html: `<div style="font-family:system-ui,sans-serif;max-width:420px;margin:auto;padding:24px;color:#1d1b26">
-  <h2 style="margin:0 0 8px">Sula Rewards</h2>
+  <h2 style="margin:0 0 8px">${appName}</h2>
   <p>Tu código para entrar es:</p>
   <p style="font-size:32px;font-weight:700;letter-spacing:6px;margin:16px 0">${code}</p>
   <p style="color:#6b6880">Vence en 10 minutos. Si no lo pediste, ignora este correo.</p>

@@ -28,7 +28,30 @@
     "REPORTS_EMAIL": "hola@cristopherpineda.com"
   },
   // Al publicar por primera vez, Cloudflare crea la base de datos automáticamente.
-  "d1_databases": [{ "binding": "DB", "database_name": "sula-rewards", "migrations_dir": "migrations" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "sula-rewards", "migrations_dir": "migrations" }],
+  // Otras marcas sobre el mismo código (ver docs/marcas.md): cada una con su Worker y su base de datos.
+  // wrangler deploy --env clinpays. Las vars no se heredan: van completas en cada marca.
+  "env": {
+    "clinpays": {
+      "name": "clinpays-rewards-api",
+      "vars": {
+        "APP_NAME": "ClinPays Rewards",
+        "APP_URL": "https://clinpays-rewards.pensolabs.com/",
+        "ALLOWED_ORIGINS": "https://clinpays-rewards.pensolabs.com,https://clinpays-rewards-web.cristopheropineda.workers.dev,http://localhost:5173",
+        "EMAIL_MODE": "resend",
+        "EMAIL_FROM": "ClinPays Rewards <hola@cristopherpineda.com>",
+        "APPLE_PASS_TYPE_ID": "pass.com.cristopherpineda.sularewards",
+        "APPLE_TEAM_ID": "3BZ685RYJ3",
+        "GOOGLE_WALLET_ISSUER_ID": "",
+        "APPLE_SIGNIN_AUDIENCES": "",
+        "APPLE_SIGNIN_KEY_ID": "",
+        "GOOGLE_IOS_CLIENT_ID": "",
+        "GOOGLE_WEB_CLIENT_ID": "",
+        "REPORTS_EMAIL": "hola@cristopherpineda.com"
+      },
+      "d1_databases": [{ "binding": "DB", "database_name": "clinpays-rewards", "migrations_dir": "migrations" }]
+    }
+  }
   // Secretos (no van aquí): AUTH_SECRET, RESEND_API_KEY (o GMAIL_USER y GMAIL_APP_PASSWORD si usas EMAIL_MODE "smtp")
   // Apple Wallet: APPLE_PASS_CERT, APPLE_PASS_KEY y APPLE_WWDR_CERT (PEM)
   // Google Wallet: GOOGLE_SA_EMAIL y GOOGLE_SA_KEY (la llave privada PEM de la cuenta de servicio)

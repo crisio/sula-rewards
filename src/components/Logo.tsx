@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BRAND, BRAND_LOGO, BRAND_MARK } from '../brand'
 
 /** Cuatro puntos, uno por tipo de programa: sellos, puntos, cashback y gift cards. */
 export function LogoMark({ size = 32 }: { size?: number }) {
@@ -13,13 +14,30 @@ export function LogoMark({ size = 32 }: { size?: number }) {
   )
 }
 
+/** El símbolo de la marca: los cuatro puntos de Sula o el isotipo de la marca (brands/<id>/mark.svg). */
+export function BrandMark({ size = 32 }: { size?: number }) {
+  if (BRAND.logo === 'mark') return <LogoMark size={size} />
+  return <img src={BRAND_MARK} width={size} height={size} alt="" aria-hidden="true" style={{ display: 'block' }} />
+}
+
 export default function Logo({ to = '/' }: { to?: string }) {
+  if (BRAND.logo === 'image') {
+    return (
+      <Link to={to} className="logo" aria-label={`${BRAND.name}, inicio`}>
+        <img src={BRAND_LOGO} alt="" />
+        <span>
+          <span className="logo-rewards">Rewards</span>
+          <small>{BRAND.logoSmall}</small>
+        </span>
+      </Link>
+    )
+  }
   return (
-    <Link to={to} className="logo" aria-label="Sula Rewards, inicio">
+    <Link to={to} className="logo" aria-label={`${BRAND.name}, inicio`}>
       <LogoMark />
       <span>
-        Sula Rewards
-        <small>Sellos · Puntos · Cashback</small>
+        {BRAND.name}
+        <small>{BRAND.logoSmall}</small>
       </span>
     </Link>
   )

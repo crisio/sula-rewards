@@ -1,0 +1,38 @@
+{
+  "id": "sula",
+  "name": "Sula Rewards",
+  "logo": "mark",
+  "logoSmall": "Sellos · Puntos · Cashback",
+  "demo": false,
+  "appStore": true,
+  "html": {
+    "TITLE": "Sula Rewards",
+    "DESCRIPTION": "Tarjetas de fidelidad en Apple Wallet y Google Wallet para comercios de San Pedro Sula: sellos, puntos, cashback y gift cards.",
+    "OG_DESCRIPTION": "Sellos, puntos, cashback y gift cards en el Wallet de tus clientes. Hecho en San Pedro Sula.",
+    "THEME_LIGHT": "#f1ecfb",
+    "THEME_DARK": "#14121b"
+  },
+  "landing": {
+    "heroBefore": "Que tus clientes ",
+    "heroEm": "vuelvan",
+    "heroAfter": ". Su tarjeta vive en su Wallet.",
+    "lead": "Sellos, puntos, cashback y gift cards para los negocios de San Pedro Sula. Sin apps que descargar y sin tarjetas de cartón que se pierden.",
+    "cta": "Crear mi programa gratis",
+    "demoCards": [
+      { "type": "giftcard", "businessName": "Boutique Los Álamos", "label": "Gift card", "value": "L 500.00" },
+      { "type": "cashback", "businessName": "Súper Río Blanco", "label": "Cashback 5%", "value": "L 124.00" },
+      { "type": "puntos", "businessName": "Baleadas El Merendón", "label": "Puntos", "value": "1,250" }
+    ],
+    "frontCard": { "businessName": "Café Guamilito", "customerName": "Gabriela Mejía", "reward": "Café gratis" },
+    "steps": [
+      { "title": "Crea tu programa", "text": "En dos minutos: eliges sellos, puntos, cashback o gift card, el premio y el color de tu marca." },
+      { "title": "Tu cliente se une con un QR", "text": "Imprimes el cartel para el mostrador. Lo escanea, pone su nombre y celular, y guarda la tarjeta en Apple o Google Wallet." },
+      { "title": "En caja le sumas", "text": "Escaneas su tarjeta con el teléfono de la caja y le das el sello, los puntos o el cashback. Su tarjeta se actualiza sola." }
+    ],
+    "industries": [],
+    "localTitle": "Hecho en San Pedro Sula",
+    "localText": "Montos en lempiras, celulares de Honduras (+504) y la tarjeta se manda por WhatsApp. Para cafeterías, baleadas, salones, farmacias, boutiques y súper del Valle de Sula.",
+    "footer": "Sula Rewards · San Pedro Sula, Honduras",
+    "footerNote": "Los negocios de las tarjetas de ejemplo son ficticios."
+  }
+}

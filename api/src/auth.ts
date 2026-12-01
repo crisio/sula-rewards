@@ -69,7 +69,7 @@ authRoutes.post('/code', async (c) => {
   if (fixed) return c.json({ ok: true })
 
   try {
-    await sendMail(c.env, loginCodeMail(email, code, c.env.APP_URL))
+    await sendMail(c.env, loginCodeMail(email, code, c.env.APP_URL, c.env.APP_NAME))
   } catch (err) {
     console.error('sendMail', err)
     fail(502, 'No pudimos enviar el correo. Intenta de nuevo en un momento.')

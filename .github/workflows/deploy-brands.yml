@@ -1,0 +1,132 @@
+name: Deploy marcas (Cloudflare)
+
+# Publica cada marca que tiene "deploy" en brands/<id>/brand.json (hoy: ClinPays Rewards): su API con su propia base de
+# datos (wrangler --env <deploy.apiEnv>) y su web como Worker con archivos estáticos. Ver docs/marcas.md.
+# Sula Rewards se publica con deploy.yml (GitHub Pages) y deploy-api.yml.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'src/**'
+      - 'brands/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/deploy-brand.mjs'
+      - '.github/workflows/deploy-brands.yml'
+  workflow_dispatch:
+    inputs:
+      brand:
+        description: 'Marca a publicar (carpeta de brands/). Vacío: todas las que tienen "deploy".'
+        required: false
+        default: ''
+
+concurrency:
+  group: brands-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  brands:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        env:
+          ONLY: ${{ inputs.brand }}
+        run: |
+          list=$(node -e '
+            const fs = require("fs")
+            const only = process.env.ONLY
+            const ids = fs.readdirSync("brands").filter((id) => {
+              const f = `brands/${id}/brand.json`
+              return fs.existsSync(f) && JSON.parse(fs.readFileSync(f, "utf8")).deploy && (!only || only === id)
+            })
+            console.log(JSON.stringify(ids))
+          ')
+          echo "Marcas: $list"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: brands
+    if: needs.brands.outputs.list != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        brand: ${{ fromJSON(needs.brands.outputs.list) }}
+    env:
+      BRAND: ${{ matrix.brand }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm ci
+        working-directory: api
+      - run: npm run typecheck
+        working-directory: api
+      - name: ¿Hay credenciales de Cloudflare?
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Faltan los secretos CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID."
+            exit 1
+          fi
+
+      - name: API de la marca (Worker y base de datos)
+        working-directory: api
+        env:
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          APPLE_PASS_CERT: ${{ secrets.APPLE_PASS_CERT }}
+          APPLE_PASS_KEY: ${{ secrets.APPLE_PASS_KEY }}
+          APPLE_WWDR_CERT: ${{ secrets.APPLE_WWDR_CERT }}
+          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+          REVIEW_CODE: ${{ secrets.REVIEW_CODE }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ ${#AUTH_SECRET} -lt 32 ]; then
+            echo "::error::Falta el secreto AUTH_SECRET (mínimo 32 caracteres)."
+            exit 1
+          fi
+          env_name=$(node -p "require('../brands/$BRAND/brand.json').deploy.apiEnv")
+          db_name=$(node -e "
+            const s = require('fs').readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')
+            console.log(JSON.parse(s).env['$env_name'].d1_databases[0].database_name)
+          ")
+          # Cada marca tiene su propia llave de sesiones, derivada de AUTH_SECRET (así no hace falta otro secreto).
+          export AUTH_SECRET=$(printf '%s' "$BRAND:$AUTH_SECRET" | sha256sum | cut -c1-64)
+          node -e '
+            const keys = ["AUTH_SECRET", "RESEND_API_KEY", "APPLE_PASS_CERT", "APPLE_PASS_KEY", "APPLE_WWDR_CERT", "REVIEW_EMAIL", "REVIEW_CODE", "ANTHROPIC_API_KEY"]
+            const out = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]))
+            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/secrets.json", JSON.stringify(out))
+          '
+          dbs=$(npx wrangler d1 list --json)
+          if echo "$dbs" | grep -Eq "\"name\": ?\"$db_name\""; then
+            npx wrangler d1 migrations apply DB --remote --env "$env_name"
+          else
+            echo "::notice::La base $db_name aún no existe; Cloudflare la crea al publicar y se migra después."
+          fi
+          npx wrangler deploy --env "$env_name" --secrets-file "$RUNNER_TEMP/secrets.json"
+          rm -f "$RUNNER_TEMP/secrets.json"
+          npx wrangler d1 migrations apply DB --remote --env "$env_name"
+
+      # El dominio propio necesita que la zona esté en esta cuenta de Cloudflare y que el token pueda editar sus
+      # dominios de Workers. Si no se puede, la web se publica igual en workers.dev (ver docs/marcas.md).
+      - name: Web de la marca con su dominio
+        id: web_domain
+        continue-on-error: true
+        run: node scripts/deploy-brand.mjs "$BRAND" --domain
+      - name: Web de la marca en workers.dev (si el dominio no se pudo conectar)
+        if: steps.web_domain.outcome == 'failure'
+        run: |
+          echo "::warning::No se pudo conectar el dominio propio de $BRAND: la web queda en workers.dev. Ver docs/marcas.md."
+          node scripts/deploy-brand.mjs "$BRAND"

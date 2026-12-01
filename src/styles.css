@@ -188,8 +188,8 @@ h3 {
 }
 
 .btn-primary {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--brand, var(--ink));
+  color: var(--brand-ink, var(--bg));
 }
 
 .btn-big {

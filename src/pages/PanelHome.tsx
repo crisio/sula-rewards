@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import PanelBar from '../components/PanelBar'
 import Qr from '../components/Qr'
 import { TypeIcon } from '../components/Icons'
-import { LogoMark } from '../components/Logo'
+import { BrandMark } from '../components/Logo'
+import { BRAND } from '../brand'
 import { api } from '../lib/api'
 import { useBusinesses } from '../lib/business'
 import { appUrl, formatDay, todayInHonduras, TYPE_LABEL } from '../lib/format'
@@ -271,7 +272,7 @@ function Promotions({ business }: { business: Business }) {
       <div>
         <h2>Promociones</h2>
         <p className="muted" style={{ margin: 0 }}>
-          Salen en «Explorar» de la app Sula Rewards para todos los clientes. Puedes tener hasta 5 activas.
+          Salen en «Explorar» de la app {BRAND.name} para todos los clientes. Puedes tener hasta 5 activas.
         </p>
       </div>
       <form className="stack" style={{ gap: 12 }} onSubmit={submit}>
@@ -371,7 +372,7 @@ function JoinPoster({ business }: { business: Business }) {
         </div>
       </div>
       <div className="print-only">
-        <LogoMark size={64} />
+        <BrandMark size={64} />
         <h1>{business.name}</h1>
         <p style={{ fontSize: 24, margin: 0 }}>Escanea, únete y gana premios en cada visita</p>
         <Qr value={url} alt="" size={800} />

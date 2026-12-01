@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database
+  /** Nombre de la marca en los correos («Sula Rewards», «ClinPays Rewards»). Sin él, Sula Rewards. */
+  APP_NAME?: string
   APP_URL: string
   ALLOWED_ORIGINS: string
   EMAIL_MODE: 'resend' | 'smtp' | 'log'

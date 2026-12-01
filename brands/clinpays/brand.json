@@ -1,0 +1,97 @@
+{
+  "id": "clinpays",
+  "name": "ClinPays Rewards",
+  "logo": "image",
+  "logoSmall": "Recompensas para todos",
+  "demo": true,
+  "appStore": false,
+  "html": {
+    "TITLE": "ClinPays Rewards",
+    "DESCRIPTION": "Recompensas para los comercios que cobran con ClinPays: sellos, puntos, cashback y gift cards en el Wallet de sus clientes.",
+    "OG_DESCRIPTION": "Cada pago con ClinPays ahora premia. Sellos, puntos y cashback en el Wallet de tus clientes.",
+    "THEME_LIGHT": "#fff8f1",
+    "THEME_DARK": "#15110e"
+  },
+  "landing": {
+    "heroBefore": "Cada pago con ClinPays ahora ",
+    "heroEm": "premia",
+    "heroAfter": ".",
+    "lead": "Sellos, puntos, cashback y gift cards para los comercios que cobran con ClinPays. Tus clientes juntan recompensas en el Wallet de su teléfono y vuelven a comprarte, sin descargar nada.",
+    "cta": "Crear el programa de mi comercio",
+    "demoCards": [
+      {
+        "type": "giftcard",
+        "businessName": "Boutique Amaranto",
+        "label": "Gift card",
+        "value": "L 500.00",
+        "color": "#262626"
+      },
+      {
+        "type": "cashback",
+        "businessName": "Farmacia La Esperanza",
+        "label": "Cashback 3%",
+        "value": "L 86.40",
+        "color": "#16a34a"
+      },
+      {
+        "type": "puntos",
+        "businessName": "Restaurante El Fogón",
+        "label": "Puntos",
+        "value": "1,250",
+        "color": "#0177ba"
+      }
+    ],
+    "frontCard": {
+      "businessName": "Café La Ceiba",
+      "customerName": "Andrea Paz",
+      "reward": "Café gratis",
+      "color": "#f48020"
+    },
+    "steps": [
+      {
+        "title": "Cobras con ClinPays",
+        "text": "Con tu link de pago, el botón de tu página, el QR o en caja, con el banco que ya usas. Al registrar la compra, el cliente suma; conectado a tus cobros de ClinPays, sumaría solo."
+      },
+      {
+        "title": "Tu cliente junta recompensas",
+        "text": "Escanea el QR del mostrador o recibe su tarjeta por WhatsApp. Cada compra le suma sellos, puntos o cashback en el Wallet de su teléfono."
+      },
+      {
+        "title": "Vuelve y canjea",
+        "text": "Su tarjeta le dice cuánto le falta para el premio. En tu panel ves a tus clientes, sus visitas y sus premios, y publicas promociones."
+      }
+    ],
+    "industries": [
+      {
+        "name": "Menupays",
+        "text": "Restaurantes: «8 almuerzos = 1 gratis» y cashback en cada pedido."
+      },
+      {
+        "name": "Pymepays",
+        "text": "PYMES y tiendas: puntos por cada L 100 y gift cards para regalar."
+      },
+      {
+        "name": "Edupays",
+        "text": "Colegios: premios por pagar la colegiatura a tiempo."
+      },
+      {
+        "name": "Rentapays",
+        "text": "Inmobiliarias: cashback por renta puntual."
+      },
+      {
+        "name": "Segupays",
+        "text": "Seguros: puntos por cada póliza renovada."
+      }
+    ],
+    "localTitle": "Para toda Centroamérica y el Caribe",
+    "localText": "Honduras, El Salvador, Nicaragua, Costa Rica, Panamá y República Dominicana. Funciona con las tarjetas, billeteras y bancos que tus clientes ya usan con ClinPays.",
+    "footer": "ClinPays Rewards · demo con la tecnología de Sula Rewards",
+    "footerNote": "Demo preparada para ClinPays. Los comercios y clientes de ejemplo son ficticios."
+  },
+  "deploy": {
+    "apiEnv": "clinpays",
+    "apiUrl": "https://clinpays-rewards-api.cristopheropineda.workers.dev",
+    "webWorker": "clinpays-rewards-web",
+    "webDomain": "clinpays-rewards.pensolabs.com"
+  }
+}

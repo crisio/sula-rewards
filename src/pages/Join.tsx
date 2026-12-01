@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { LogoMark } from '../components/Logo'
+import { BrandMark } from '../components/Logo'
 import WalletCard from '../components/WalletCard'
 import { api } from '../lib/api'
 import { formatDay, lempiras } from '../lib/format'
@@ -67,7 +67,7 @@ export default function Join() {
       {business && (
         <div className="stack">
           <div className="center stack" style={{ gap: 4, justifyItems: 'center' }}>
-            {business.logo_url ? <img className="biz-logo" src={business.logo_url} alt="" style={{ marginBottom: 4 }} /> : <LogoMark size={40} />}
+            {business.logo_url ? <img className="biz-logo" src={business.logo_url} alt="" style={{ marginBottom: 4 }} /> : <BrandMark size={40} />}
             <h1 style={{ fontSize: 30 }}>{business.name}</h1>
             <span className="muted">{[business.category, business.city].filter(Boolean).join(' · ')}</span>
           </div>

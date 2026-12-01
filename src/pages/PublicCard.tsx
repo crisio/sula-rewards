@@ -3,7 +3,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import Qr from '../components/Qr'
 import WalletCard from '../components/WalletCard'
 import { AppleIcon, GoogleWalletIcon } from '../components/Icons'
-import { LogoMark } from '../components/Logo'
+import { BrandMark } from '../components/Logo'
+import { BRAND } from '../brand'
 import { api, apiUrl } from '../lib/api'
 import { rememberCard } from '../lib/myCards'
 import { useApi } from '../lib/useApi'
@@ -96,7 +97,7 @@ export default function PublicCard() {
         )}
 
         <Link to="/" className="row small muted" style={{ justifyContent: 'center', textDecoration: 'none' }}>
-          <LogoMark size={20} /> Sula Rewards
+          <BrandMark size={20} /> {BRAND.name}
         </Link>
       </div>
     </main>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BRAND } from '../brand'
 import { useAuth } from '../auth'
 import AppStoreBadge from '../components/AppStoreBadge'
 import Logo from '../components/Logo'
@@ -8,12 +9,8 @@ import { savedCards } from '../lib/myCards'
 import { DEFAULT_COLOR } from '../lib/format'
 import type { ProgramType } from '../lib/types'
 
-// Negocios de ejemplo para la pila del Wallet.
-const DEMO = [
-  { type: 'giftcard', businessName: 'Boutique Los Álamos', headline: { label: 'Gift card', value: 'L 500.00' } },
-  { type: 'cashback', businessName: 'Súper Río Blanco', headline: { label: 'Cashback 5%', value: 'L 124.00' } },
-  { type: 'puntos', businessName: 'Baleadas El Merendón', headline: { label: 'Puntos', value: '1,250' } },
-] as const
+// Textos de la página de cada marca (brands/<id>/brand.json).
+const L = BRAND.landing
 
 const TYPES: { type: ProgramType; title: string; text: string; example: string }[] = [
   { type: 'sellos', title: 'Sellos', text: 'La clásica tarjetita de cartón, pero en el teléfono. Cada visita es un sello.', example: '8 cafés = 1 gratis' },
@@ -45,10 +42,13 @@ export default function Landing() {
       <main className="page">
         <section className="hero">
           <div className="stack" style={{ gap: 24 }}>
+            {BRAND.demo && <span className="chip chip-light" style={{ justifySelf: 'start' }}>Demo</span>}
             <h1>
-              Que tus clientes <em>vuelvan</em>. Su tarjeta vive en su Wallet.
+              {L.heroBefore}
+              <em>{L.heroEm}</em>
+              {L.heroAfter}
             </h1>
-            <p>Sellos, puntos, cashback y gift cards para los negocios de San Pedro Sula. Sin apps que descargar y sin tarjetas de cartón que se pierden.</p>
+            <p>{L.lead}</p>
             <div className="chips" aria-label="Funciona con">
               <span className="chip chip-dark">
                 <AppleIcon /> Apple Wallet
@@ -63,9 +63,9 @@ export default function Landing() {
             </div>
             <div className="row">
               <Link className="btn btn-primary btn-big" to={user ? '/panel' : '/entrar'}>
-                Crear mi programa gratis
+                {L.cta}
               </Link>
-              <AppStoreBadge />
+              {BRAND.appStore && <AppStoreBadge />}
             </div>
           </div>
 
@@ -77,18 +77,25 @@ export default function Landing() {
               </div>
               <div className="phone-title">Wallet</div>
               <div className="wallet-stack">
-                {DEMO.map((card) => (
-                  <WalletCard key={card.businessName} {...card} color={DEFAULT_COLOR[card.type]} compact />
+                {L.demoCards.map((card) => (
+                  <WalletCard
+                    key={card.businessName}
+                    type={card.type}
+                    businessName={card.businessName}
+                    headline={{ label: card.label, value: card.value }}
+                    color={card.color ?? DEFAULT_COLOR[card.type]}
+                    compact
+                  />
                 ))}
                 <WalletCard
                   type="sellos"
-                  color={DEFAULT_COLOR.sellos}
-                  businessName="Café Guamilito"
+                  color={L.frontCard.color ?? DEFAULT_COLOR.sellos}
+                  businessName={L.frontCard.businessName}
                   headline={{ label: 'Sellos', value: '7/8' }}
                   stamps={7}
                   stampsGoal={8}
-                  customerName="Gabriela Mejía"
-                  reward="Café gratis"
+                  customerName={L.frontCard.customerName}
+                  reward={L.frontCard.reward}
                 />
               </div>
             </div>
@@ -117,21 +124,32 @@ export default function Landing() {
         <section className="section">
           <h2>Así funciona</h2>
           <div className="steps">
-            <div className="panel">
-              <h3>Crea tu programa</h3>
-              <p className="muted">En dos minutos: eliges sellos, puntos, cashback o gift card, el premio y el color de tu marca.</p>
-            </div>
-            <div className="panel">
-              <h3>Tu cliente se une con un QR</h3>
-              <p className="muted">Imprimes el cartel para el mostrador. Lo escanea, pone su nombre y celular, y guarda la tarjeta en Apple o Google Wallet.</p>
-            </div>
-            <div className="panel">
-              <h3>En caja le sumas</h3>
-              <p className="muted">Escaneas su tarjeta con el teléfono de la caja y le das el sello, los puntos o el cashback. Su tarjeta se actualiza sola.</p>
-            </div>
+            {L.steps.map((step) => (
+              <div key={step.title} className="panel">
+                <h3>{step.title}</h3>
+                <p className="muted">{step.text}</p>
+              </div>
+            ))}
           </div>
         </section>
 
+        {L.industries.length > 0 && (
+          <section className="section">
+            <h2>Una solución para cada industria</h2>
+            <div className="types">
+              {L.industries.map((item) => (
+                <div key={item.name} className="panel stack" style={{ gap: 8 }}>
+                  <strong>{item.name}</strong>
+                  <p className="muted" style={{ margin: 0 }}>
+                    {item.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {BRAND.appStore && (
         <section className="section">
           <div className="row spread app-head">
             <div className="stack" style={{ gap: 8 }}>
@@ -148,6 +166,7 @@ export default function Landing() {
             ))}
           </div>
         </section>
+        )}
 
         <section className="section">
           <h2>Cuatro formas de premiar</h2>
@@ -166,18 +185,19 @@ export default function Landing() {
 
         <section className="section">
           <div className="panel stack">
-            <h2>Hecho en San Pedro Sula</h2>
+            <h2>{L.localTitle}</h2>
             <p className="muted" style={{ margin: 0 }}>
-              Montos en lempiras, celulares de Honduras (+504) y la tarjeta se manda por WhatsApp. Para cafeterías, baleadas, salones, farmacias,
-              boutiques y súper del Valle de Sula.
+              {L.localText}
             </p>
           </div>
         </section>
       </main>
 
       <footer className="page footer row spread">
-        <span>© {new Date().getFullYear()} Sula Rewards · San Pedro Sula, Honduras</span>
-        <span>Los negocios de las tarjetas de ejemplo son ficticios.</span>
+        <span>
+          © {new Date().getFullYear()} {L.footer}
+        </span>
+        <span>{L.footerNote}</span>
       </footer>
     </>
   )
