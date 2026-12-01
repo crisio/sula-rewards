@@ -9,3 +9,5 @@ api/node_modules
 api/.wrangler
 api/.dev.vars
 dist-*
+# Lo genera el despliegue (api/scripts/wallet-push-config.mjs)
+api/wrangler.apns.json

@@ -150,8 +150,6 @@ Crea la cuenta de Google Play Console, la llave de subida (los secretos `ANDROID
 
 ## Pendiente
 
-- **Avisos push de Apple Wallet (APNs):** hoy el iPhone baja la versión nueva al actualizar el pase; con APNs se
-  actualizaría solo al momento, como Google.
 - **Cajeros con su propia cuenta** (hoy entra solo el dueño del negocio).
 - Anular un movimiento hecho por error, y reportes por día y por cajero.
 - Los botones oficiales «Add to Apple Wallet» y «Add to Google Wallet» (Apple y Google piden usar sus insignias).

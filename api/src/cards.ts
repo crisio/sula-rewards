@@ -6,6 +6,7 @@ import { normalizeEmail } from './auth'
 import { randomCardId, randomToken } from './crypto'
 import { fail } from './errors'
 import { appleConfigured } from './apple'
+import { notifyPasses } from './apns'
 import { googleConfigured, syncGoogle } from './google'
 import { logoUrl, wordmarkUrl } from './logo'
 import { cardDesign } from './cardDesign'
@@ -109,6 +110,8 @@ export async function loadProgramAndBusiness(env: Env, programId: string) {
 
 /** Después de cada cambio: la tarjeta guardada en Google Wallet se actualiza sola (Apple pregunta por su cuenta). */
 export function afterCardChange(c: Context<AppEnv>, card: Card, program: Program, business: Business) {
+  // Apple Wallet: aviso push a los iPhone que guardaron el pase, para que bajen la versión nueva al momento.
+  c.executionCtx.waitUntil(notifyPasses(c.env, [card.id]))
   if (card.google_saved && googleConfigured(c.env)) {
     c.executionCtx.waitUntil(syncGoogle(c.env, new URL(c.req.url).origin, card, program, business))
   }

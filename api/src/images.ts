@@ -534,7 +534,9 @@ export function programStrip(
     text: design.textColor,
     goal: sellos ? program.stamps_goal! : 0,
     stamps: card.stamps,
-    rewardReady: card.rewards > 0,
+    // El regalo (el último círculo) se llena solo con la tarjeta completa: el conteo se lee de izquierda a derecha y
+    // de arriba abajo. Un premio pendiente lo dice el pase con texto («¡Ya lo ganaste!»).
+    rewardReady: Boolean(program.stamps_goal) && card.stamps >= program.stamps_goal!,
     stampPaths: STAMP_ICONS[design.stampIcon].paths,
     rewardPaths: STAMP_ICONS[design.rewardIcon].paths,
     iconKey: `${design.stampIcon}:${design.rewardIcon}`,

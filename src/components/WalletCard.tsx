@@ -184,7 +184,8 @@ export default function WalletCard(props: WalletCardProps) {
               )}
               {stampLayout(goal).map((slot, i) => {
                 const last = i === goal - 1
-                const kind = last ? (rewards > 0 || stamps >= goal ? 'reward-full' : 'reward') : i < stamps ? 'full' : 'empty'
+                // El regalo se llena solo con la tarjeta completa (el premio pendiente lo dice el texto de abajo).
+                const kind = last ? (stamps >= goal ? 'reward-full' : 'reward') : i < stamps ? 'full' : 'empty'
                 return <Stamp key={i} {...slot} kind={kind} design={design} background={color} light={light} />
               })}
             </svg>

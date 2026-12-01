@@ -40,6 +40,13 @@ export interface Env {
   /** Apple Wallet (ver docs/wallet.md): el Pass Type ID y el Team ID van en vars; el certificado y su llave, como secretos (PEM). */
   APPLE_PASS_TYPE_ID?: string
   APPLE_TEAM_ID?: string
+  /**
+   * Avisos push de Apple Wallet (src/apns.ts): el certificado del pase subido a Cloudflare como certificado de cliente
+   * (lo pone el despliegue), o una llave de APNs (.p8) con su Key ID.
+   */
+  APNS_CERT?: Fetcher
+  APNS_KEY?: string
+  APNS_KEY_ID?: string
   APPLE_PASS_CERT?: string
   APPLE_PASS_KEY?: string
   /** Certificado intermedio de Apple (WWDR G4), PEM. */

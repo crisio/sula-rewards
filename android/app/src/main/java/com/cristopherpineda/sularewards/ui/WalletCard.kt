@@ -159,7 +159,8 @@ fun WalletCard(
                     Canvas(Modifier.fillMaxSize()) {
                         val s = size.width / STRIP_W
                         clipRect { drawPattern(d.pattern, ink, s) }
-                        if (goal > 0) drawStamps(goal, stamps, rewards > 0 || stamps >= goal, d, color, ink, s)
+                        // El regalo se llena solo con la tarjeta completa (el premio pendiente lo dice el texto de abajo).
+                        if (goal > 0) drawStamps(goal, stamps, stamps >= goal, d, color, ink, s)
                     }
                 }
                 // El número grande solo sin sellos (puntos, saldo): con sellos va arriba, como en el pase de Wallet.

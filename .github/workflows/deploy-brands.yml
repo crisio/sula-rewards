@@ -92,6 +92,8 @@ jobs:
           REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
           REVIEW_CODE: ${{ secrets.REVIEW_CODE }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          APNS_KEY: ${{ secrets.APNS_KEY }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
         run: |
           if [ ${#AUTH_SECRET} -lt 32 ]; then
             echo "::error::Falta el secreto AUTH_SECRET (mínimo 32 caracteres)."
@@ -105,7 +107,7 @@ jobs:
           # Cada marca tiene su propia llave de sesiones, derivada de AUTH_SECRET (así no hace falta otro secreto).
           export AUTH_SECRET=$(printf '%s' "$BRAND:$AUTH_SECRET" | sha256sum | cut -c1-64)
           node -e '
-            const keys = ["AUTH_SECRET", "RESEND_API_KEY", "APPLE_PASS_CERT", "APPLE_PASS_KEY", "APPLE_WWDR_CERT", "REVIEW_EMAIL", "REVIEW_CODE", "ANTHROPIC_API_KEY"]
+            const keys = ["AUTH_SECRET", "RESEND_API_KEY", "APPLE_PASS_CERT", "APPLE_PASS_KEY", "APPLE_WWDR_CERT", "REVIEW_EMAIL", "REVIEW_CODE", "ANTHROPIC_API_KEY", "APNS_KEY", "APNS_KEY_ID"]
             const out = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]))
             require("fs").writeFileSync(process.env.RUNNER_TEMP + "/secrets.json", JSON.stringify(out))
           '
@@ -115,7 +117,9 @@ jobs:
           else
             echo "::notice::La base $db_name aún no existe; Cloudflare la crea al publicar y se migra después."
           fi
-          npx wrangler deploy --env "$env_name" --secrets-file "$RUNNER_TEMP/secrets.json"
+          # Avisos push de Apple Wallet: el certificado del pase como certificado de cliente (si Cloudflare lo deja subir).
+          config=$(node scripts/wallet-push-config.mjs)
+          npx wrangler deploy ${config:+--config "$config"} --env "$env_name" --secrets-file "$RUNNER_TEMP/secrets.json"
           rm -f "$RUNNER_TEMP/secrets.json"
           npx wrangler d1 migrations apply DB --remote --env "$env_name"
 

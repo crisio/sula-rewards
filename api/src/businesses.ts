@@ -4,6 +4,7 @@ import { PROGRAM_COLUMNS, type AppEnv, type Business, type Card, type Program } 
 import { ownedBusiness } from './access'
 import { fail } from './errors'
 import { googleConfigured, syncGoogle } from './google'
+import { notifyPasses } from './apns'
 import { businessJson, processLogo, processWordmark, toBlob } from './logo'
 import { DESIGN_COLUMNS, parseDesign } from './design'
 import { createPromotion, listPromotions } from './promotions'
@@ -88,6 +89,18 @@ export async function refreshPasses(c: Context<AppEnv>, business: Business, prog
   await c.env.DB.prepare(`UPDATE cards SET updated_at = ? WHERE ${scope}`)
     .bind(Date.now(), programId ?? business.id)
     .run()
+  // Apple Wallet: aviso push a los iPhone que guardaron un pase de este negocio (o programa).
+  c.executionCtx.waitUntil(
+    (async () => {
+      const { results } = await c.env.DB.prepare(
+        `SELECT DISTINCT r.card_id FROM apple_registrations r JOIN cards k ON k.id = r.card_id JOIN programs p ON p.id = k.program_id
+         WHERE p.business_id = ? ${programId ? 'AND p.id = ?' : ''} LIMIT 1000`,
+      )
+        .bind(...(programId ? [business.id, programId] : [business.id]))
+        .all<{ card_id: string }>()
+      await notifyPasses(c.env, results.map((r) => r.card_id))
+    })(),
+  )
   if (!googleConfigured(c.env)) return
   const { results } = await c.env.DB.prepare(
     `SELECT k.* FROM cards k JOIN programs p ON p.id = k.program_id WHERE p.business_id = ? AND k.google_saved = 1 ${programId ? 'AND p.id = ?' : ''} LIMIT 200`,

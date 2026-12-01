@@ -43,7 +43,8 @@ Para lanzar uno a mano: `gh api repos/crisio/sula-rewards/actions/workflows/<arc
 
 Secretos que usan: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AUTH_SECRET`, `RESEND_API_KEY`,
 `APPLE_PASS_CERT`/`APPLE_PASS_KEY`/`APPLE_WWDR_CERT`, `REVIEW_EMAIL`/`REVIEW_CODE`, `APPLE_SIGNIN_KEY`,
-`ANTHROPIC_API_KEY` (asistente de Claude) y, para firmar Android, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANTHROPIC_API_KEY` (asistente de Claude), `APNS_KEY`/`APNS_KEY_ID` (avisos de Apple Wallet, opcional: ver
+`docs/wallet.md`) y, para firmar Android, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
 `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. La variable `VITE_API_URL` es la API de Sula Rewards.
 
 ## Diseño de la tarjeta

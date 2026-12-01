@@ -63,13 +63,15 @@ jobs:
           REVIEW_CODE: ${{ secrets.REVIEW_CODE }}
           APPLE_SIGNIN_KEY: ${{ secrets.APPLE_SIGNIN_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          APNS_KEY: ${{ secrets.APNS_KEY }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
         run: |
           if [ ${#AUTH_SECRET} -lt 32 ]; then
             echo "::error::Falta el secreto AUTH_SECRET (mínimo 32 caracteres). Revisa el README."
             exit 1
           fi
           node -e '
-            const keys = ["AUTH_SECRET", "RESEND_API_KEY", "GMAIL_USER", "GMAIL_APP_PASSWORD", "APPLE_PASS_CERT", "APPLE_PASS_KEY", "APPLE_WWDR_CERT", "GOOGLE_SA_EMAIL", "GOOGLE_SA_KEY", "REVIEW_EMAIL", "REVIEW_CODE", "APPLE_SIGNIN_KEY", "ANTHROPIC_API_KEY"]
+            const keys = ["AUTH_SECRET", "RESEND_API_KEY", "GMAIL_USER", "GMAIL_APP_PASSWORD", "APPLE_PASS_CERT", "APPLE_PASS_KEY", "APPLE_WWDR_CERT", "GOOGLE_SA_EMAIL", "GOOGLE_SA_KEY", "REVIEW_EMAIL", "REVIEW_CODE", "APPLE_SIGNIN_KEY", "ANTHROPIC_API_KEY", "APNS_KEY", "APNS_KEY_ID"]
             const out = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]))
             require("fs").writeFileSync(process.env.RUNNER_TEMP + "/secrets.json", JSON.stringify(out))
           '
@@ -81,6 +83,8 @@ jobs:
           else
             echo "::notice::La base aún no existe; se migra después de publicar."
           fi
-          npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
+          # Avisos push de Apple Wallet: el certificado del pase como certificado de cliente (si Cloudflare lo deja subir).
+          config=$(node scripts/wallet-push-config.mjs)
+          npx wrangler deploy ${config:+--config "$config"} --secrets-file "$RUNNER_TEMP/secrets.json"
           rm -f "$RUNNER_TEMP/secrets.json"
           npx wrangler d1 migrations apply DB --remote

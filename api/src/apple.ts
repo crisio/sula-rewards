@@ -119,7 +119,7 @@ const toHex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toStri
  * Cuándo cambió el diseño de todos los pases (ms). Un pase guardado antes se considera cambiado desde aquí, así el
  * iPhone baja la versión nueva aunque la tarjeta no haya tenido movimientos. Al cambiar el pase, sube esta fecha.
  */
-export const PASS_LAYOUT_AT = Date.UTC(2026, 11, 1, 21, 0)
+export const PASS_LAYOUT_AT = Date.UTC(2026, 11, 1, 22, 0)
 
 /** La última vez que cambió el pase de esta tarjeta (su último movimiento o el último cambio de diseño). */
 export const passUpdatedAt = (card: Pick<Card, 'updated_at'>) => Math.max(card.updated_at, PASS_LAYOUT_AT)
