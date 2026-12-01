@@ -4,6 +4,7 @@ import Qr from '../components/Qr'
 import WalletCard from '../components/WalletCard'
 import { AppleIcon, GoogleWalletIcon } from '../components/Icons'
 import { BrandMark } from '../components/Logo'
+import PlayGames from '../components/PlayGames'
 import { BRAND } from '../brand'
 import { api, apiUrl } from '../lib/api'
 import { rememberCard } from '../lib/myCards'
@@ -81,6 +82,8 @@ export default function PublicCard() {
 
         {(apple || google) && <div className="stack" style={{ gap: 10 }}>{isApple() ? [apple, google] : [google, apple]}</div>}
         {walletError && <p className="notice notice-error">{walletError}</p>}
+
+        <PlayGames cardId={card.id} />
 
         <div className="qr-box">
           <Qr value={card.id} alt={`QR de tu tarjeta ${card.code}`} />

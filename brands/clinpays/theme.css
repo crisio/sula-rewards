@@ -45,3 +45,9 @@
     display: none;
   }
 }
+
+/* Gráficas: el naranja de ClinPays un paso más oscuro, para que la línea y las barras contrasten 3:1 con el fondo
+   (claro y oscuro). */
+:root {
+  --viz: #e8720f;
+}

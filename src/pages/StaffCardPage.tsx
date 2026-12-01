@@ -5,7 +5,7 @@ import WalletCard from '../components/WalletCard'
 import { api } from '../lib/api'
 import { appUrl, formatDateTime, formatPhone, lempiras, parseLempiras, whatsappUrl } from '../lib/format'
 import { useApi } from '../lib/useApi'
-import type { Movement, StaffCard } from '../lib/types'
+import type { CardPrize, Movement, StaffCard } from '../lib/types'
 
 type Action = 'sello' | 'compra' | 'canje' | 'uso' | 'recarga'
 
@@ -60,6 +60,60 @@ function AmountForm({ label, button, onSubmit, busy, preview }: { label: string;
         {button}
       </button>
     </form>
+  )
+}
+
+/** Premios de ruleta que ganó el cliente y todavía no canjea: el cajero ve el código y lo marca como canjeado. */
+function CardPrizes({ cardId, onRedeemed }: { cardId: string; onRedeemed: (message: string) => void }) {
+  const { data: prizes, error, setData, reload } = useApi<CardPrize[]>(`/cards/${encodeURIComponent(cardId)}/prizes`)
+  const [working, setWorking] = useState<string | null>(null)
+  const [redeemError, setRedeemError] = useState<string | null>(null)
+
+  async function redeem(prize: CardPrize) {
+    setWorking(prize.id)
+    setRedeemError(null)
+    try {
+      await api(`/cards/${encodeURIComponent(cardId)}/prizes/${prize.id}/redeem`, { method: 'POST' })
+      onRedeemed(`Premio canjeado: ${prize.label}`)
+    } catch (err) {
+      setRedeemError((err as Error).message)
+    }
+    // Canjeado aquí o antes (409): ya no está pendiente.
+    setData((list) => list?.filter((p) => p.id !== prize.id) ?? null)
+    setWorking(null)
+  }
+
+  if (error) {
+    return (
+      <div className="notice notice-error row spread">
+        <span>No pudimos cargar sus premios: {error}</span>
+        <button className="btn btn-ghost" onClick={() => void reload()}>
+          Reintentar
+        </button>
+      </div>
+    )
+  }
+  if (!prizes || (prizes.length === 0 && !redeemError)) return null
+  return (
+    <div className="panel stack">
+      <h2>Premios por canjear</h2>
+      {redeemError && <p className="notice notice-error">{redeemError}</p>}
+      <ul className="list">
+        {prizes.map((p) => (
+          <li key={p.id} className="list-item" style={{ flexWrap: 'wrap' }}>
+            <span style={{ minWidth: 0, flex: '1 1 200px' }}>
+              <strong>{p.label}</strong>
+              <span className="small muted">
+                {p.game_name} · código <strong style={{ display: 'inline', letterSpacing: '0.08em' }}>{p.code}</strong> · {formatDateTime(p.created_at)}
+              </span>
+            </span>
+            <button className="btn btn-primary" disabled={working === p.id} onClick={() => redeem(p)}>
+              {working === p.id ? 'Canjeando…' : 'Canjear'}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -196,6 +250,8 @@ export default function StaffCardPage() {
 
           {actionError && <p className="notice notice-error">{actionError}</p>}
         </div>
+
+        <CardPrizes cardId={card.id} onRedeemed={setToast} />
 
         <div className="panel stack">
           <h2>Cliente</h2>

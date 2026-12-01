@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { BRAND } from '../brand'
 import { useAuth } from '../auth'
 import AppStoreBadge from '../components/AppStoreBadge'
+import { DemoAccess } from '../components/DemoAccess'
+import { isConfigured } from '../lib/api'
 import Logo from '../components/Logo'
 import WalletCard from '../components/WalletCard'
 import { AppleIcon, GoogleWalletIcon, TypeIcon } from '../components/Icons'
@@ -49,6 +51,11 @@ export default function Landing() {
               {L.heroAfter}
             </h1>
             <p>{L.lead}</p>
+            {BRAND.demo && isConfigured && (
+              <div className="panel">
+                <DemoAccess />
+              </div>
+            )}
             <div className="chips" aria-label="Funciona con">
               <span className="chip chip-dark">
                 <AppleIcon /> Apple Wallet
