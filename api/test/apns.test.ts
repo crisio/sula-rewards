@@ -81,6 +81,9 @@ describe('avisos push de Apple Wallet', () => {
     expect(headers.get('authorization')).toBeNull()
     expect(headers.get('apns-topic')).toBeNull()
     expect(apnsCalls(fetchMock as unknown as ReturnType<typeof vi.fn>)).toHaveLength(0)
+    // Lo que respondió Apple queda en apple_logs
+    const logged = await env.DB.prepare("SELECT message FROM apple_logs WHERE message LIKE 'APNs %' ORDER BY id DESC LIMIT 1").first<string>('message')
+    expect(logged).toBe(`APNs 200 enviado · ${cardId} · tok-cert`)
   })
 
   it('si el iPhone ya no tiene el pase (410), se borra su registro', async () => {

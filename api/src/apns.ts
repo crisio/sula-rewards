@@ -61,11 +61,18 @@ export async function notifyPasses(env: Env, cardIds: string[]) {
     for (const r of results) tokens.set(r.push_token, [...(tokens.get(r.push_token) ?? []), r])
     await Promise.all(
       [...tokens].map(async ([token, regs]) => {
+        // Lo que responde Apple queda en apple_logs (como los errores de Wallet) para revisarlo desde la base.
+        const log = (message: string) =>
+          env.DB.prepare('INSERT INTO apple_logs (message) VALUES (?)').bind(`APNs ${message} · ${regs.map((r) => r.card_id).join(',')} · ${token.slice(0, 8)}`).run()
         try {
           const res = await push(env, token)
-          if (res.ok) return
+          if (res.ok) {
+            await log(`${res.status} enviado`)
+            return
+          }
           const reason = ((await res.json().catch(() => ({}))) as { reason?: string }).reason ?? ''
           console.error('APNs', res.status, reason)
+          await log(`${res.status} ${reason}`)
           if (res.status === 410 || reason === 'BadDeviceToken' || reason === 'Unregistered') {
             await env.DB.batch(
               regs.map((r) => env.DB.prepare('DELETE FROM apple_registrations WHERE device_id = ? AND card_id = ?').bind(r.device_id, r.card_id)),
@@ -73,6 +80,7 @@ export async function notifyPasses(env: Env, cardIds: string[]) {
           }
         } catch (err) {
           console.error('APNs', String(err))
+          await log(`error ${String(err).slice(0, 300)}`).catch(() => {})
         }
       }),
     )
