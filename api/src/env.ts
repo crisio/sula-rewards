@@ -5,6 +5,13 @@ export interface Env {
   APP_URL: string
   /** "true" en las marcas de demostración: POST /demo/seed carga comercios de ejemplo (src/demo.ts). */
   DEMO_SEED?: string
+  /**
+   * "true" solo en ClinPays Rewards: demo abierta sin registrarse (POST /demo/session, GET /demo/info, POST /demo/reset
+   * en src/demoOpen.ts) con la cuenta compartida DEMO_EMAIL, que además entra al back office (src/admin.ts).
+   */
+  DEMO_OPEN?: string
+  /** Correos de los operadores del back office (src/admin.ts), separados por comas. */
+  ADMIN_EMAILS?: string
   /** Asistente de Claude en la app (src/assistant.ts) y MCP (src/mcp.ts). Sin la llave, el asistente no aparece. */
   ANTHROPIC_API_KEY?: string
   /** Solo en llamadas internas (src/internal.ts): el usuario «como» quien llama el asistente o el MCP. */
@@ -52,6 +59,9 @@ export interface User {
 }
 
 export const USER_COLUMNS = 'id, email, full_name, phone'
+
+/** La cuenta compartida de la demo abierta (DEMO_OPEN). «.invalid» no recibe correos: nadie entra con código. */
+export const DEMO_EMAIL = 'demo@demo.invalid'
 
 export type AppEnv = { Bindings: Env; Variables: { user: User; sessionHash: string } }
 

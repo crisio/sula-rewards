@@ -12,6 +12,10 @@ import { oauthRoutes } from './oauth'
 import { walletRoutes } from './wallet'
 import { promotionRoutes } from './promotions'
 import { demoRoutes } from './demo'
+import { demoOpenRoutes } from './demoOpen'
+import { dashboardRoutes } from './dashboard'
+import { adminRoutes } from './admin'
+import { businessGameRoutes, cardPrizeRoutes, gameRoutes, publicGameRoutes } from './games'
 import { assistantRoutes } from './assistant'
 import { mcpKeyRoutes, mcpRoutes } from './mcp'
 import { registerApp } from './internal'
@@ -42,6 +46,8 @@ app.use('*', async (c, next) => {
 app.route('/auth', authRoutes)
 app.route('/auth', oauthRoutes)
 app.route('/public', publicRoutes)
+// La ruleta y las rifas que ve el cliente en su tarjeta (src/games.ts).
+app.route('/public', publicGameRoutes)
 app.route('/apple', appleRoutes)
 // MCP para Claude: la llave va en la URL (src/mcp.ts).
 app.route('/mcp', mcpRoutes)
@@ -57,16 +63,28 @@ app.use('/cards/*', requireUser)
 app.use('/wallet', requireUser)
 app.use('/wallet/*', requireUser)
 app.use('/promotions/*', requireUser)
-app.use('/demo/*', requireUser)
+app.use('/games/*', requireUser)
+app.use('/admin', requireUser)
+app.use('/admin/*', requireUser)
+// La demo abierta (src/demoOpen.ts) entra sin sesión a /demo/session y /demo/info.
+app.use('/demo/seed', requireUser)
+app.use('/demo/reset', requireUser)
 app.route('/me/mcp', mcpKeyRoutes)
 app.route('/me', meRoutes)
 app.route('/assistant', assistantRoutes)
 app.route('/businesses', businessRoutes)
+app.route('/businesses', dashboardRoutes)
+app.route('/businesses', businessGameRoutes)
+app.route('/games', gameRoutes)
 app.route('/programs', programRoutes)
 app.route('/cards', cardRoutes)
+app.route('/cards', cardPrizeRoutes)
 app.route('/wallet', walletRoutes)
 app.route('/promotions', promotionRoutes)
 app.route('/demo', demoRoutes)
+app.route('/demo', demoOpenRoutes)
+// Back office de toda la red (src/admin.ts): solo operadores.
+app.route('/admin', adminRoutes)
 
 app.notFound((c) => c.json({ error: 'No encontrado' }, 404))
 
