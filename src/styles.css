@@ -994,26 +994,74 @@ h3 {
   }
 
   body.printing-poster .poster {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 7mm;
-    padding-top: 6mm;
+    justify-content: space-between;
+    height: 238mm;
+    padding: 14mm 12mm 10mm;
+    overflow: hidden;
+    border-radius: 8mm;
+    background: var(--card);
+    color: var(--card-ink);
     text-align: center;
-    color: #000;
     font-family: var(--font-sans);
     break-inside: avoid;
+    /* Que se impriman el color y el dibujo aunque «Imprimir fondos» esté apagado */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
-  .poster-brand img,
-  .poster-brand svg {
-    width: 20mm;
-    height: 20mm;
+  .poster * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .poster-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .poster > :not(.poster-bg) {
+    position: relative;
+  }
+
+  .poster-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4mm;
+  }
+
+  .poster-logo {
+    width: 18mm;
+    height: 18mm;
+    border-radius: 5mm;
+    background: #fff;
+    color: var(--card);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .poster-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .poster-wordmark {
+    height: 16mm;
+    max-width: 120mm;
+    object-fit: contain;
   }
 
   .poster-name {
     margin: 0;
-    font-size: 38pt;
+    font-size: 36pt;
     line-height: 1.1;
     font-weight: 600;
   }
@@ -1025,16 +1073,28 @@ h3 {
     line-height: 1.3;
   }
 
+  .poster-stamps {
+    width: auto;
+    max-width: 150mm;
+    height: 15mm;
+  }
+
   .poster-qr {
-    padding: 6mm;
-    border: 0.6mm solid #000;
+    display: grid;
+    justify-items: center;
+    gap: 2mm;
+    padding: 6mm 6mm 4mm;
     border-radius: 6mm;
+    background: #fff;
+    color: #000;
+    font-size: 12pt;
+    font-weight: 600;
   }
 
   .poster-qr img {
     display: block;
-    width: 120mm;
-    height: 120mm;
+    width: 92mm;
+    height: 92mm;
   }
 
   .poster-steps {
@@ -1057,10 +1117,20 @@ h3 {
     font-weight: 600;
   }
 
-  .poster-url {
-    margin: 0;
-    font-size: 11pt;
-    color: #333;
+  .poster-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2mm;
+    font-size: 10pt;
+    color: var(--label);
+  }
+
+  .poster-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 2mm;
+    font-weight: 600;
   }
 }
 

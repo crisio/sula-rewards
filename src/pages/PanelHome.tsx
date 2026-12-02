@@ -7,8 +7,8 @@ import { DemoStrip } from '../components/DemoAccess'
 import { InstallApp, ThemeSwitch } from '../components/AppShell'
 import Games from '../components/Games'
 import Qr from '../components/Qr'
+import Poster from '../components/Poster'
 import { TypeIcon } from '../components/Icons'
-import { BrandMark } from '../components/Logo'
 import { BRAND } from '../brand'
 import { useAuth } from '../auth'
 import { isDemoUser } from '../lib/demo'
@@ -381,22 +381,6 @@ function Promotions({ business }: { business: Business }) {
 }
 
 /** El QR para que los clientes se unan, y el cartel para imprimirlo. */
-/** La oferta del cartel, en una línea, del primer programa abierto (las gift cards se venden en caja). */
-function posterOffer(programs: Program[] | null) {
-  const p = programs?.find((x) => x.active && x.type !== 'giftcard')
-  if (!p) return null
-  switch (p.type) {
-    case 'sellos':
-      return `Junta ${p.stamps_goal} sellos y te llevas ${p.reward}`
-    case 'puntos':
-      return `Junta puntos en cada compra y canjéalos por ${p.reward}`
-    case 'cashback':
-      return `Te regresamos el ${(p.cashback_bp ?? 0) / 100} % de cada compra`
-    default:
-      return null
-  }
-}
-
 /** Imprime solo el cartel (una hoja): el resto de la página se esconde mientras se imprime. */
 function printPoster() {
   document.body.classList.add('printing-poster')
@@ -414,7 +398,6 @@ function JoinPoster({ business }: { business: Business }) {
   const url = appUrl(`unete/${business.slug}`)
   const [copied, setCopied] = useState(false)
   const { data: programs } = useApi<Program[]>(`/businesses/${business.id}/programs`)
-  const offer = posterOffer(programs)
   return (
     <>
       <div className="panel stack no-print" data-tour="cartel">
@@ -449,25 +432,7 @@ function JoinPoster({ business }: { business: Business }) {
         </div>
       </div>
       {/* El cartel impreso: fuera del panel (en <body>) para que ocupe la hoja completa, sin columnas ni menú */}
-      {createPortal(
-        <div className="poster" aria-hidden="true">
-          <div className="poster-brand">
-            <BrandMark size={64} />
-          </div>
-          <h1 className="poster-name">{business.name}</h1>
-          <p className="poster-lead">{offer ?? 'Únete y gana premios en cada visita'}</p>
-          <div className="poster-qr">
-            <Qr value={url} alt="" size={800} />
-          </div>
-          <ol className="poster-steps">
-            <li>Escanea el código con la cámara</li>
-            <li>Pon tu nombre y tu celular</li>
-            <li>Guarda tu tarjeta en el Wallet</li>
-          </ol>
-          <p className="poster-url">{url.replace(/^https?:\/\//, '')}</p>
-        </div>,
-        document.body,
-      )}
+      {createPortal(<Poster business={business} programs={programs} url={url} />, document.body)}
     </>
   )
 }

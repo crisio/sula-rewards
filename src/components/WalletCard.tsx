@@ -59,7 +59,7 @@ function StampIcon({ id, color, opacity = 1 }: { id: string; color: string; opac
 }
 
 /** Un sello: vacío (círculo claro con borde punteado), lleno (del color del texto) o el del premio (el último). */
-function Stamp({ x, y, d, kind, design, background, light }: { x: number; y: number; d: number; kind: 'empty' | 'full' | 'reward' | 'reward-full'; design: CardDesign; background: string; light: string }) {
+export function Stamp({ x, y, d, kind, design, background, light }: { x: number; y: number; d: number; kind: 'empty' | 'full' | 'reward' | 'reward-full'; design: CardDesign; background: string; light: string }) {
   const k = d / 24
   const ringR = 12 - 2 / k
   const dashes = Math.max(10, Math.round((2 * Math.PI * ringR * k) / 5))
@@ -95,7 +95,7 @@ function Stamp({ x, y, d, kind, design, background, light }: { x: number; y: num
 }
 
 /** El dibujo suave del fondo de la tira (del color del texto, poco visible). */
-function Pattern({ id, kind, ink }: { id: string; kind: string; ink: string }) {
+export function Pattern({ id, kind, ink }: { id: string; kind: string; ink: string }) {
   const centers = [
     [9, 9],
     [27, 9],
@@ -227,3 +227,6 @@ function luminanceOf(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
+
+/** El color de los círculos vacíos: casi blanco con texto oscuro, apenas más claro que el fondo con texto blanco. */
+export const lightStamp = (color: string, design: CardDesign) => mix(color, '#ffffff', luminanceOf(design.textColor) < luminanceOf(color) ? 0.82 : 0.14)
