@@ -24,6 +24,7 @@ const ICONS: Record<string, ReactNode> = {
   guia: <path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zm0 12a4 4 0 0 1 4-4h9" />,
   salir: <path d="M14 4h5v16h-5M10 8l-4 4 4 4m-4-4h11" />,
   instalar: <path d="M12 4v11m-4-4 4 4 4-4M5 20h14" />,
+  billetera: <path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm0 0L15 3.5V6m1 7.5h.01" />,
 }
 
 function Icon({ name }: { name: string }) {
@@ -149,6 +150,11 @@ function Sidebar() {
         <NavLink className={linkClass('/guia')} onClick={go('/guia')} to="/guia">
           <Icon name="guia" /> Cómo se usa
         </NavLink>
+        {BRAND.wallet && (
+          <NavLink className={linkClass('/cuenta')} onClick={go('/cuenta')} to="/cuenta">
+            <Icon name="billetera" /> Mi cuenta de cliente
+          </NavLink>
+        )}
       </nav>
 
       <div className="side-foot">

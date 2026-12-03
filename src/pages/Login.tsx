@@ -4,8 +4,8 @@ import { useAuth } from '../auth'
 import Logo from '../components/Logo'
 import { DemoAccess } from '../components/DemoAccess'
 import { BRAND } from '../brand'
-import { api } from '../lib/api'
-import type { User } from '../lib/types'
+import { api, setToken } from '../lib/api'
+import type { Business, User } from '../lib/types'
 
 const RESEND_SECONDS = 60
 
@@ -27,7 +27,8 @@ export default function Login() {
     return () => clearTimeout(t)
   }, [wait])
 
-  if (user) return <Navigate to={next ?? (location.state as { from?: string } | null)?.from ?? '/panel'} replace />
+  const from = (location.state as { from?: string } | null)?.from
+  if (user) return <Navigate to={next ?? from ?? '/panel'} replace />
 
   async function requestCode(e?: FormEvent) {
     e?.preventDefault()
@@ -50,6 +51,12 @@ export default function Login() {
     setError(null)
     try {
       const res = await api<{ token: string; user: User }>('/auth/verify', { method: 'POST', json: { email, code: value } })
+      // En las marcas con billetera, una cuenta sin negocios es de un cliente: va a su billetera, no al panel.
+      if (BRAND.wallet && !from) {
+        setToken(res.token)
+        const mine = await api<Business[]>('/businesses').catch(() => null)
+        if (mine?.length === 0) setNext('/cuenta')
+      }
       signIn(res.token, res.user)
     } catch (err) {
       setError((err as Error).message)
@@ -67,7 +74,7 @@ export default function Login() {
         {step === 'email' ? (
           <form className="stack" onSubmit={requestCode}>
             <div>
-              <h2>Entra a tu panel</h2>
+              <h2>{BRAND.wallet ? 'Entra a tu cuenta' : 'Entra a tu panel'}</h2>
               <p className="muted" style={{ margin: 0 }}>
                 Te mandamos un código de 6 dígitos a tu correo. Sin contraseñas.
               </p>

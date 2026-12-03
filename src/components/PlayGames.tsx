@@ -1,5 +1,5 @@
 // «Juega y gana» en la tarjeta del cliente: la ruleta (gira con sus vueltas) y las rifas (sus boletos y si ganó).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { formatDay, num } from '../lib/format'
 import { useApi } from '../lib/useApi'
@@ -96,9 +96,11 @@ function Raffle({ game }: { game: PublicGame }) {
         <span className="badge badge-off">Rifa</span>
       </span>
       {game.prize && <span>Premio: {game.prize}</span>}
-      <span className="small">
-        {game.draw_on && game.winner === null && `Sorteo el ${formatDay(game.draw_on)} · `}
-        Tienes <b>{num(tickets)}</b> {tickets === 1 ? 'boleto' : 'boletos'}
+      <span className="small meta">
+        {game.draw_on && game.winner === null && <span>Sorteo el {formatDay(game.draw_on)}</span>}
+        <span>
+          Tienes <b>{num(tickets)}</b> {tickets === 1 ? 'boleto' : 'boletos'}
+        </span>
       </span>
       {game.winner === true && <span className="notice notice-success">¡Ganaste! Pasa a caja con tu tarjeta para recibir tu premio.</span>}
       {game.winner === false && <span className="small muted">Ya se hizo el sorteo. Esta vez no ganaste.</span>}
@@ -107,17 +109,26 @@ function Raffle({ game }: { game: PublicGame }) {
   )
 }
 
-/** Solo aparece si el negocio tiene juegos activos. */
-export default function PlayGames({ cardId }: { cardId: string }) {
+/**
+ * Solo aparece si el negocio tiene juegos activos. `title` cambia el encabezado (en la billetera, el comercio); con
+ * `onLoad` no se dice «Cargando…» (lo dice quien la usa) y se avisa si se muestra algo.
+ */
+export default function PlayGames({ cardId, title = 'Juega y gana', onLoad }: { cardId: string; title?: string; onLoad?: (shown: boolean) => void }) {
   const { data: games, error, setData } = useApi<PublicGame[]>(`/public/cards/${encodeURIComponent(cardId)}/games`)
+  const headingId = useId()
+  const loaded = Boolean(error) || games !== null
+  const shown = Boolean(error) || (games?.length ?? 0) > 0
+  useEffect(() => {
+    if (loaded) onLoad?.(shown)
+  }, [loaded, shown, onLoad])
   if (error) return <p className="small muted center" style={{ margin: 0 }}>No pudimos cargar los juegos: {error}</p>
-  if (!games) return <p className="small muted center" style={{ margin: 0 }}>Cargando juegos…</p>
+  if (!games) return onLoad ? null : <p className="small muted center" style={{ margin: 0 }}>Cargando juegos…</p>
   if (games.length === 0) return null
   const setSpins = (id: string, spins: number) => setData((list) => list?.map((g) => (g.id === id ? { ...g, spins } : g)) ?? null)
   return (
-    <section className="panel stack" aria-labelledby="juega-y-gana">
+    <section className="panel stack" aria-labelledby={headingId}>
       <div>
-        <h2 id="juega-y-gana">Juega y gana</h2>
+        <h2 id={headingId}>{title}</h2>
         <p className="muted small" style={{ margin: 0 }}>
           Cada visita te da una vuelta de ruleta o un boleto de rifa.
         </p>

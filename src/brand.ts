@@ -16,6 +16,8 @@ export interface Brand {
   demo: boolean
   /** La sección de la app de iPhone en la página de inicio. */
   appStore: boolean
+  /** La billetera del cliente (/cuenta): saldo, puntos y niveles, QR para pagar en caja y estado de cuenta. */
+  wallet?: boolean
   landing: {
     heroBefore: string
     heroEm: string

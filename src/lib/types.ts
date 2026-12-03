@@ -6,6 +6,8 @@ export interface User {
   id: string
   email: string
   full_name: string | null
+  /** Su celular (+504…), si lo agregó en su perfil. */
+  phone?: string | null
 }
 
 export interface Business {
@@ -291,4 +293,101 @@ export interface CardPrize {
   label: string
   code: string
   created_at: string
+}
+
+// ——— Billetera del cliente (solo marcas con `wallet` en brand.json; rutas /me/wallet) ———
+
+export interface WalletLevel {
+  /** Bronce, Plata, Oro o Platino. */
+  name: string
+  /** Los puntos ganados en total desde los que empieza. */
+  min: number
+  /** El siguiente nivel, o null en el más alto. */
+  next: { name: string; min: number } | null
+  /** De 0 a 1 hacia el siguiente nivel (1 en el más alto). */
+  progress: number
+}
+
+/** GET /me/wallet */
+export interface WalletSummary {
+  balance_cents: number
+  /** Los disponibles. */
+  points: number
+  /** Los ganados en total: deciden el nivel. */
+  lifetime_points: number
+  level: WalletLevel
+  phone: string | null
+}
+
+export type WalletMovementKind = 'recarga' | 'pago' | 'envio' | 'recibido'
+
+/** GET /me/wallet/movements: `cents` y `points` llevan signo (+ entra, − sale). */
+export interface WalletMovement {
+  id: string
+  kind: WalletMovementKind
+  cents: number
+  points: number
+  business: { name: string; slug: string } | null
+  /** Quien envió o recibió (transferencias). */
+  counterpart: string | null
+  note: string | null
+  created_at: string
+}
+
+/** POST /me/wallet/topup */
+export interface TopUpResult {
+  balance_cents: number
+  points: number
+  points_earned: number
+  movement: WalletMovement
+}
+
+/** POST /me/wallet/pay-code: el código del QR para pagar en caja (vale 30 s). */
+export interface PayCode {
+  code: string
+  expires_at: string
+}
+
+/** POST /me/wallet/transfer */
+export interface TransferResult {
+  balance_cents: number
+  to: { name: string }
+}
+
+/** POST /businesses/:id/wallet/lookup: quién está pagando, desde caja. */
+export interface WalletLookup {
+  customer: { name: string }
+  balance_cents: number
+  level: { name: string }
+}
+
+/** POST /businesses/:id/wallet/charge */
+export interface WalletChargeResult {
+  charged_cents: number
+  balance_cents: number
+  points_earned: number
+  customer: { name: string }
+  card: StaffCard | null
+  /** «+1 sello (5 de 8)», «+40 puntos», «+L 15.00 de cashback», o null. */
+  loyalty: string | null
+}
+
+/** GET /public/promotions: las promociones vigentes de la red, con su negocio. */
+export interface NetworkPromotion {
+  id: string
+  title: string
+  body: string | null
+  ends_on: string | null
+  created_at: string
+  business: { name: string; slug: string; category: string | null; city: string | null; logo_url: string | null }
+}
+
+/** GET /public/businesses: los comercios de la red con programas abiertos. */
+export interface NetworkBusiness {
+  name: string
+  slug: string
+  category: string | null
+  city: string | null
+  programs: number
+  logo_url: string | null
 }

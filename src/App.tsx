@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth'
+import { BRAND } from './brand'
 import { isConfigured } from './lib/api'
 import Landing from './pages/Landing'
 import { TourPanel } from './components/Tour'
@@ -21,6 +22,15 @@ const BackOffice = lazy(() => import('./pages/BackOffice'))
 const BoBusinesses = lazy(() => import('./pages/BackOffice').then((m) => ({ default: m.BoBusinesses })))
 const Guide = lazy(() => import('./pages/Guide'))
 const BoBusiness = lazy(() => import('./pages/BackOffice').then((m) => ({ default: m.BoBusiness })))
+// La billetera del cliente (solo marcas con `wallet`)
+const AccountShell = lazy(() => import('./components/AccountShell'))
+const AccountHome = lazy(() => import('./pages/account/AccountHome'))
+const TopUp = lazy(() => import('./pages/account/TopUp'))
+const Statement = lazy(() => import('./pages/account/Statement'))
+const PayQr = lazy(() => import('./pages/account/PayQr'))
+const Transfer = lazy(() => import('./pages/account/Transfer'))
+const Prizes = lazy(() => import('./pages/account/Prizes'))
+const Merchants = lazy(() => import('./pages/account/Merchants'))
 
 function NeedsApi({ children }: { children: ReactNode }) {
   if (isConfigured) return children
@@ -34,7 +44,7 @@ function NeedsApi({ children }: { children: ReactNode }) {
   )
 }
 
-/** El panel del comercio pide sesión; al entrar regresa a donde iba. */
+/** El panel del comercio y la billetera piden sesión; al entrar regresa a donde iba. */
 function Private({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const location = useLocation()
@@ -64,6 +74,18 @@ export default function App() {
           <Route path="bo/comercios" element={<BoBusinesses />} />
           <Route path="bo/comercios/:id" element={<BoBusiness />} />
         </Route>
+        {/* La app del cliente: con sesión, fuera del menú del panel, con su barra de abajo */}
+        {BRAND.wallet && (
+          <Route path="cuenta" element={<NeedsApi><Private><AccountShell /></Private></NeedsApi>}>
+            <Route index element={<AccountHome />} />
+            <Route path="recargar" element={<TopUp />} />
+            <Route path="estado" element={<Statement />} />
+            <Route path="qr" element={<PayQr />} />
+            <Route path="transferir" element={<Transfer />} />
+            <Route path="premios" element={<Prizes />} />
+            <Route path="comercios" element={<Merchants />} />
+          </Route>
+        )}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <TourPanel />
