@@ -27,7 +27,8 @@ struct WalletLevel: Decodable {
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
         min = try c.decodeIfPresent(Int.self, forKey: .min) ?? 0
         next = try c.decodeIfPresent(Next.self, forKey: .next)
-        progress = Swift.min(1, Swift.max(0, try c.decodeIfPresent(Double.self, forKey: .progress) ?? 0))
+        let raw = try c.decodeIfPresent(Double.self, forKey: .progress) ?? 0
+        progress = Swift.min(1, Swift.max(0, raw))
     }
 }
 

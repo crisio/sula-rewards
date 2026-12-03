@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.aspectRatio
 import com.cristopherpineda.sularewards.core.Api
+import com.cristopherpineda.sularewards.core.BalanceStore
 import com.cristopherpineda.sularewards.core.CardCode
 import com.cristopherpineda.sularewards.core.Config
 import com.cristopherpineda.sularewards.core.CustomerCard
@@ -91,16 +92,25 @@ import kotlinx.coroutines.launch
 fun WalletScreen() {
     val cards = WalletStore.cards
     val error = WalletStore.error
-    LaunchedEffect(Unit) { WalletStore.refresh() }
+    val balance = BalanceStore.wallet
+    LaunchedEffect(Unit) {
+        // «Mi saldo» solo aparece si la marca tiene billetera (GET /me/wallet responde 200).
+        launch { BalanceStore.refresh() }
+        WalletStore.refresh()
+    }
 
     Page(
         title = "Mis tarjetas",
         actions = {
             IconButton(onClick = { Nav.push(Screen.AddCard) }) { Icon(Icons.Filled.Add, contentDescription = "Agregar tarjeta") }
         },
-        onRefresh = { WalletStore.refresh() },
+        onRefresh = {
+            BalanceStore.refresh()
+            WalletStore.refresh()
+        },
         spacing = 16.dp,
     ) {
+        if (balance != null) BalanceEntry(balance)
         when {
             cards != null && cards.isEmpty() -> Panel(spacing = 14.dp) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
