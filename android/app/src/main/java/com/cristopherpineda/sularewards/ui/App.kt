@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.cristopherpineda.sularewards.core.AssistantStore
+import com.cristopherpineda.sularewards.core.BalanceStore
 import com.cristopherpineda.sularewards.core.BusinessStore
 import com.cristopherpineda.sularewards.core.Nav
 import com.cristopherpineda.sularewards.core.Screen
@@ -48,12 +49,17 @@ import com.cristopherpineda.sularewards.ui.business.NewPromotionScreen
 import com.cristopherpineda.sularewards.ui.business.ProgramScreen
 import com.cristopherpineda.sularewards.ui.business.PromotionsScreen
 import com.cristopherpineda.sularewards.ui.business.StaffCardScreen
+import com.cristopherpineda.sularewards.ui.business.WalletRegisterScreen
 import com.cristopherpineda.sularewards.ui.customer.AddCardScreen
 import com.cristopherpineda.sularewards.ui.customer.BusinessPublicScreen
 import com.cristopherpineda.sularewards.ui.customer.CustomerCardScreen
 import com.cristopherpineda.sularewards.ui.customer.ExploreScreen
+import com.cristopherpineda.sularewards.ui.customer.MyBalanceScreen
+import com.cristopherpineda.sularewards.ui.customer.PayQrScreen
 import com.cristopherpineda.sularewards.ui.customer.ProfileDetailsScreen
 import com.cristopherpineda.sularewards.ui.customer.ReportPromotionScreen
+import com.cristopherpineda.sularewards.ui.customer.StatementScreen
+import com.cristopherpineda.sularewards.ui.customer.TopUpScreen
 import com.cristopherpineda.sularewards.ui.customer.WalletScreen
 import com.cristopherpineda.sularewards.ui.login.LoginScreen
 import com.cristopherpineda.sularewards.ui.profile.ProfileScreen
@@ -69,6 +75,7 @@ fun App() {
         if (user == null) return@LaunchedEffect
         launch { BusinessStore.refresh() }
         launch { WalletStore.refresh() }
+        launch { BalanceStore.refresh() }
         launch { AssistantStore.loadConfig() }
         Session.refresh()
     }
@@ -163,6 +170,10 @@ private fun Destination(screen: Screen) {
         is Screen.BusinessPage -> BusinessPublicScreen(screen.slug)
         is Screen.ReportPromotion -> ReportPromotionScreen(screen.promotion)
         is Screen.ProfileDetails -> ProfileDetailsScreen(screen.joinSlug, screen.joinProgramId)
+        Screen.MyBalance -> MyBalanceScreen()
+        Screen.PayQr -> PayQrScreen()
+        Screen.Statement -> StatementScreen()
+        Screen.TopUp -> TopUpScreen()
         is Screen.Program -> ProgramScreen(screen.id)
         is Screen.StaffCard -> StaffCardScreen(screen.id, screen.isNew)
         Screen.NewProgram -> NewProgramScreen()
@@ -172,5 +183,6 @@ private fun Destination(screen: Screen) {
         is Screen.EditBusiness -> EditBusinessScreen(screen.business)
         is Screen.Promotions -> PromotionsScreen(screen.business)
         is Screen.NewPromotion -> NewPromotionScreen(screen.business)
+        is Screen.WalletRegister -> WalletRegisterScreen(screen.code)
     }
 }

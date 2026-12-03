@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.AlertDialog
@@ -200,12 +201,7 @@ fun WalletRegisterScreen(code: String) {
                     )
                     actionError?.let { Notice(it) }
                     PrimaryButton(
-                        when {
-                            cents == null && mode == CHARGE -> "Cobrar con saldo"
-                            cents == null -> "Recargar efectivo"
-                            mode == CHARGE -> "Cobrar ${Fmt.lempiras(cents)} con saldo"
-                            else -> "Recargar ${Fmt.lempiras(cents)}"
-                        },
+                        buttonLabel(mode, cents),
                         onClick = { if (cents != null) confirm = true },
                         enabled = cents != null,
                         busy = busy,
@@ -247,6 +243,12 @@ fun WalletRegisterScreen(code: String) {
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } },
         )
     }
+}
+
+/** «Cobrar L 120.00 con saldo», «Recargar L 500.00» (sin monto, solo la acción). */
+private fun buttonLabel(mode: Int, cents: Int?): String {
+    if (cents == null) return if (mode == CHARGE) "Cobrar con saldo" else "Recargar efectivo"
+    return if (mode == CHARGE) "Cobrar ${Fmt.lempiras(cents)} con saldo" else "Recargar ${Fmt.lempiras(cents)}"
 }
 
 /** El cliente: su nombre, su saldo aquí y su nivel. */

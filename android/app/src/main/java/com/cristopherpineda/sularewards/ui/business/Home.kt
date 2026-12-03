@@ -202,6 +202,13 @@ private fun HomeScreen() {
     LaunchedEffect(business.id) { loadPrograms() }
 
     fun openCode() {
+        // «Mi QR» de la billetera pegado o escrito: abre la caja de billetera.
+        CardCode.walletPayCode(code)?.let { payCode ->
+            codeError = null
+            code = ""
+            Nav.push(Screen.WalletRegister(payCode))
+            return
+        }
         val id = CardCode.id(code)
         if (id == null) {
             codeError = "El código tiene 12 letras y números, como K7M2-Q9XD-3F8A."
@@ -222,6 +229,11 @@ private fun HomeScreen() {
                 codeError = e.message
                 null
             } ?: return@launch
+            // «Mi QR» de la billetera (CPW1.…): en vez de una tarjeta, la caja para cobrar o recargar saldo.
+            CardCode.walletPayCode(payload)?.let { payCode ->
+                Nav.push(Screen.WalletRegister(payCode))
+                return@launch
+            }
             when (val result = CardCode.read(payload)) {
                 is CardCode.Scan.Card -> Nav.push(Screen.StaffCard(result.id))
                 is CardCode.Scan.JoinPoster -> {
