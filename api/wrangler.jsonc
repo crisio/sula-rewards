@@ -43,6 +43,8 @@
         // Demo abierta sin registrarse (src/demoOpen.ts): la cuenta compartida demo@demo.invalid, que también ve el
         // back office de toda la red.
         "DEMO_OPEN": "true",
+        // Billetera del cliente (src/billetera.ts): saldo, puntos y niveles, el QR para pagar en caja y transferencias.
+        "WALLET_ENABLED": "true",
         "APP_URL": "https://clinpays-rewards.pensolabs.com/",
         "ALLOWED_ORIGINS": "https://clinpays-rewards.pensolabs.com,https://clinpays-rewards-web.cristopheropineda.workers.dev,http://localhost:5173",
         "EMAIL_MODE": "resend",

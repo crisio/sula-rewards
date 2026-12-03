@@ -19,6 +19,7 @@ import { businessGameRoutes, cardPrizeRoutes, gameRoutes, publicGameRoutes } fro
 import { assistantRoutes } from './assistant'
 import { mcpKeyRoutes, mcpRoutes } from './mcp'
 import { registerApp } from './internal'
+import { billeteraCajaRoutes, billeteraRoutes } from './billetera'
 
 const app = new Hono<AppEnv>()
 
@@ -70,11 +71,14 @@ app.use('/admin/*', requireUser)
 app.use('/demo/seed', requireUser)
 app.use('/demo/reset', requireUser)
 app.route('/me/mcp', mcpKeyRoutes)
+// La billetera del cliente y el cobro con ella en caja (src/billetera.ts): solo con WALLET_ENABLED.
+app.route('/me/wallet', billeteraRoutes)
 app.route('/me', meRoutes)
 app.route('/assistant', assistantRoutes)
 app.route('/businesses', businessRoutes)
 app.route('/businesses', dashboardRoutes)
 app.route('/businesses', businessGameRoutes)
+app.route('/businesses', billeteraCajaRoutes)
 app.route('/games', gameRoutes)
 app.route('/programs', programRoutes)
 app.route('/cards', cardRoutes)

@@ -117,7 +117,7 @@ export function afterCardChange(c: Context<AppEnv>, card: Card, program: Program
   }
 }
 
-type Action = 'sello' | 'compra' | 'canje' | 'uso' | 'recarga'
+export type Action = 'sello' | 'compra' | 'canje' | 'uso' | 'recarga'
 
 const ACTIONS: Record<ProgramType, Action[]> = {
   sellos: ['sello', 'canje'],
@@ -206,27 +206,23 @@ const usedParams = (sql: string, params: unknown[]) => params.slice(0, Math.max(
 /** D1 manda los números de JavaScript como REAL: sin esto, (stamps + 1) / 8 da 0.125 premios. */
 const asIntegers = (sql: string) => sql.replace(/\?([67])\b/g, 'CAST(?$1 AS INTEGER)')
 
-export const cardRoutes = new Hono<AppEnv>()
-
-// La tarjeta vista desde caja: con teléfono, correo y los últimos movimientos.
-cardRoutes.get('/:id', async (c) => {
-  const card = await ownedCard(c, c.req.param('id'))
-  const { program, business } = await loadProgramAndBusiness(c.env, card.program_id)
+/** La tarjeta vista desde caja: con teléfono, correo y los últimos movimientos (GET /cards/:id y el cobro con la billetera). */
+export async function cardDetail(c: Context<AppEnv>, card: Card, program: Program, business: Business) {
   const { results: movements } = await c.env.DB.prepare(
     `SELECT id, kind, stamps, rewards, points, cents, purchase_cents, created_at FROM movements
      WHERE card_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 30`,
   )
     .bind(card.id)
     .all()
-  return c.json({ ...cardView(c.env, new URL(c.req.url).origin, card, program, business), phone: card.phone, email: card.email, movements })
-})
+  return { ...cardView(c.env, new URL(c.req.url).origin, card, program, business), phone: card.phone, email: card.email, movements }
+}
 
-// Sumar un sello, registrar una compra, canjear, usar saldo o recargar. El movimiento y el cambio van juntos.
-cardRoutes.post('/:id/actions', async (c) => {
-  const card = await ownedCard(c, c.req.param('id'))
-  const { program, business } = await loadProgramAndBusiness(c.env, card.program_id)
-  const body = await c.req.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>)
-  const action = body.action as Action
+/**
+ * Sumar un sello, registrar una compra, canjear, usar saldo o recargar. El movimiento y el cambio van juntos, y se avisa
+ * a los pases. La usan POST /cards/:id/actions y el cobro con la billetera en caja (src/billetera.ts). El cajero es
+ * quien tiene la sesión. Regresa la tarjeta como quedó y lo que cambió.
+ */
+export async function applyCardAction(c: Context<AppEnv>, card: Card, program: Program, business: Business, action: Action, body: Record<string, unknown>) {
   if (!ACTIONS[program.type].includes(action)) fail(400, 'Esa acción no aplica a este programa')
   if (!program.active) fail(409, 'Este programa está pausado')
 
@@ -245,10 +241,8 @@ cardRoutes.post('/:id/actions', async (c) => {
   if (!next) fail(409, op.error)
 
   afterCardChange(c, next, program, business)
-  return c.json({
-    ...cardView(c.env, new URL(c.req.url).origin, next, program, business),
-    phone: next.phone,
-    email: next.email,
+  return {
+    card: next,
     result: {
       kind: action,
       stamps: action === 'sello' ? op.n : 0,
@@ -256,5 +250,28 @@ cardRoutes.post('/:id/actions', async (c) => {
       points: next.points - card.points,
       cents: next.balance_cents - card.balance_cents,
     },
+  }
+}
+
+export const cardRoutes = new Hono<AppEnv>()
+
+// La tarjeta vista desde caja: con teléfono, correo y los últimos movimientos.
+cardRoutes.get('/:id', async (c) => {
+  const card = await ownedCard(c, c.req.param('id'))
+  const { program, business } = await loadProgramAndBusiness(c.env, card.program_id)
+  return c.json(await cardDetail(c, card, program, business))
+})
+
+// Sumar un sello, registrar una compra, canjear, usar saldo o recargar.
+cardRoutes.post('/:id/actions', async (c) => {
+  const card = await ownedCard(c, c.req.param('id'))
+  const { program, business } = await loadProgramAndBusiness(c.env, card.program_id)
+  const body = await c.req.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>)
+  const { card: next, result } = await applyCardAction(c, card, program, business, body.action as Action, body)
+  return c.json({
+    ...cardView(c.env, new URL(c.req.url).origin, next, program, business),
+    phone: next.phone,
+    email: next.email,
+    result,
   })
 })

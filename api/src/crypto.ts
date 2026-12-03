@@ -6,9 +6,20 @@ export async function sha256(text: string) {
   return toHex(await crypto.subtle.digest('SHA-256', encoder.encode(text)))
 }
 
-export async function hmac(secret: string, text: string) {
+const hmacBytes = async (secret: string, text: string) => {
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  return toHex(await crypto.subtle.sign('HMAC', key, encoder.encode(text)))
+  return crypto.subtle.sign('HMAC', key, encoder.encode(text))
+}
+
+const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+export async function hmac(secret: string, text: string) {
+  return toHex(await hmacBytes(secret, text))
+}
+
+/** HMAC-SHA256 en base64url (43 caracteres, sin relleno). */
+export async function hmacBase64url(secret: string, text: string) {
+  return base64url(new Uint8Array(await hmacBytes(secret, text)))
 }
 
 /** Comparación en tiempo constante de dos strings hex del mismo largo. */
@@ -19,8 +30,7 @@ export function safeEqual(a: string, b: string) {
 
 /** Token aleatorio de 256 bits en base64url. */
 export function randomToken() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32))
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return base64url(crypto.getRandomValues(new Uint8Array(32)))
 }
 
 /** Código numérico de 6 dígitos sin sesgo de módulo. */

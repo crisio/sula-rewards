@@ -10,6 +10,11 @@ export interface Env {
    * en src/demoOpen.ts) con la cuenta compartida DEMO_EMAIL, que además entra al back office (src/admin.ts).
    */
   DEMO_OPEN?: string
+  /**
+   * "true" solo en ClinPays Rewards: la billetera del cliente (src/billetera.ts) con saldo, puntos, niveles, el QR para
+   * pagar en caja y transferencias. Sin ella esas rutas responden 404.
+   */
+  WALLET_ENABLED?: string
   /** Correos de los operadores del back office (src/admin.ts), separados por comas. */
   ADMIN_EMAILS?: string
   /** Asistente de Claude en la app (src/assistant.ts) y MCP (src/mcp.ts). Sin la llave, el asistente no aparece. */
@@ -69,6 +74,10 @@ export const USER_COLUMNS = 'id, email, full_name, phone'
 
 /** La cuenta compartida de la demo abierta (DEMO_OPEN). «.invalid» no recibe correos: nadie entra con código. */
 export const DEMO_EMAIL = 'demo@demo.invalid'
+
+/** Los clientes de prueba de la demo abierta con billetera (src/demoOpen.ts): Andrea Paz y Luis Mejía. */
+export const DEMO_CUSTOMER_EMAIL = 'cliente@demo.invalid'
+export const DEMO_CUSTOMER2_EMAIL = 'cliente2@demo.invalid'
 
 export type AppEnv = { Bindings: Env; Variables: { user: User; sessionHash: string } }
 
