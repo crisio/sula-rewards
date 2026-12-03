@@ -531,6 +531,12 @@ export default function PanelHome() {
                 <h2>La app</h2>
                 <ThemeSwitch />
                 <InstallApp />
+                {/* La billetera de esta misma cuenta, como cliente de la red */}
+                {BRAND.wallet && (
+                  <Link className="btn btn-ghost" to="/cuenta">
+                    Mi cuenta de cliente
+                  </Link>
+                )}
               </div>
             </div>
           </div>

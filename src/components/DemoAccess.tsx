@@ -2,21 +2,24 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { OPERATOR } from '../brand'
+import { BRAND, OPERATOR } from '../brand'
 import { api } from '../lib/api'
 import { appUrl } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import type { DemoInfo, User } from '../lib/types'
 import { TourButton } from './Tour'
 
-/** Los tres accesos de la demo (back office, panel y vista del cliente) y el enlace para unirse como cliente. */
+/**
+ * Los accesos de la demo (back office, panel, vista del cliente y, en las marcas con billetera, la app del cliente) y el
+ * enlace para unirse como cliente.
+ */
 export function DemoAccess({
   title = 'Prueba la demo sin registrarte',
   onSession,
 }: {
   title?: string
   /** Quien ya redirige al tener sesión (la página de entrar) decide a dónde ir; si no, se navega aquí. */
-  onSession?: (to: '/bo' | '/panel', token: string, user: User) => void
+  onSession?: (to: '/bo' | '/panel' | '/cuenta', token: string, user: User) => void
 }) {
   const { signIn } = useAuth()
   const navigate = useNavigate()
@@ -36,6 +39,23 @@ export function DemoAccess({
       else {
         signIn(res.token, res.user)
         navigate(to)
+      }
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(null)
+    }
+  }
+
+  // La app del cliente: entra con la cuenta de prueba (Andrea Paz) a su billetera.
+  async function customerApp() {
+    setBusy('/cuenta')
+    setError(null)
+    try {
+      const res = await api<{ token: string; user: User }>('/demo/customer-session', { method: 'POST' })
+      if (onSession) onSession('/cuenta', res.token, res.user)
+      else {
+        signIn(res.token, res.user)
+        navigate('/cuenta')
       }
     } catch (err) {
       setError((err as Error).message)
@@ -65,7 +85,7 @@ export function DemoAccess({
         </Link>
       </div>
       <span className="small muted">O entra directo a una vista:</span>
-      <div className="demo-options">
+      <div className={`demo-options${BRAND.wallet ? ' demo-options-4' : ''}`}>
         <button type="button" className="demo-option" disabled={busy !== null} onClick={() => enter('/bo')}>
           <strong>{busy === '/bo' ? 'Entrando…' : `Back office de ${OPERATOR}`}</strong>
           <span>Toda la red: comercios, clientes y ventas</span>
@@ -78,6 +98,12 @@ export function DemoAccess({
           <strong>{busy === 'card' ? 'Abriendo…' : 'Vista del cliente'}</strong>
           <span>Su tarjeta, su QR y la ruleta de premios</span>
         </button>
+        {BRAND.wallet && (
+          <button type="button" className="demo-option" disabled={busy !== null} onClick={customerApp}>
+            <strong>{busy === '/cuenta' ? 'Entrando…' : 'App del cliente'}</strong>
+            <span>Su saldo, sus puntos, el QR para pagar y su estado de cuenta</span>
+          </button>
+        )}
       </div>
       {error && <p className="notice notice-error" style={{ margin: 0 }}>{error}</p>}
       {info && (

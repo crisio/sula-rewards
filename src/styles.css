@@ -2431,3 +2431,502 @@ a.list-item:hover {
   padding-left: 10px;
   border-left: 1px solid var(--line);
 }
+
+/* ——— Billetera del cliente (/cuenta, solo marcas con `wallet`; src/components/AccountShell.tsx) ———
+   Una columna de 520 px pensada para el teléfono, con la barra de abajo (5 destinos de 44 px o más). Mismos tokens que
+   el panel: superficies planas con línea fina, cifras tabulares y el color de la marca solo para la acción principal,
+   lo elegido y el estado. */
+
+.acct {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 16px calc(104px + env(safe-area-inset-bottom));
+}
+
+.acct-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+}
+
+.acct-hello {
+  font-size: 26px;
+}
+
+.acct-title {
+  display: grid;
+  gap: 4px;
+}
+
+.acct-title h1 {
+  font-size: 26px;
+}
+
+.acct-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -8px 0 -6px;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.acct-back:hover {
+  color: var(--ink);
+}
+
+.acct-error {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.acct-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Las cifras grandes: la etiqueta arriba (en minúscula) y el número */
+.acct-figure {
+  display: grid;
+  gap: 2px;
+}
+
+.acct-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.acct-amount {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.acct-amount.acct-loading {
+  display: block;
+  width: 60%;
+  height: 44px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+
+.acct-points {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.acct-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.acct-actions > .btn {
+  flex: 1 1 140px;
+}
+
+/* Nivel: la etiqueta con el color de la marca (es un estado) y la barra de avance */
+.acct-points-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.acct-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.acct-level svg {
+  color: var(--brand, var(--focus));
+}
+
+.acct-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.acct-progress > span {
+  display: block;
+  height: 100%;
+  min-width: 8px;
+  border-radius: inherit;
+  background: var(--brand, var(--focus));
+  transition: width 400ms ease;
+}
+
+.acct-progress-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -4px;
+}
+
+/* Filas con logo (promociones, comercios) y movimientos */
+.acct-row {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+a.acct-row {
+  align-items: center;
+}
+
+.acct-row-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+
+.acct-row-body {
+  font-size: 15px;
+}
+
+.acct-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex: none;
+  object-fit: cover;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.acct-thumb-empty {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.acct-join {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.acct-mine {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.acct-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.acct-card-link {
+  display: block;
+  text-decoration: none;
+  border-radius: 20px;
+}
+
+.acct-card-link .wcard {
+  box-shadow: none;
+  transition: transform 150ms ease;
+}
+
+.acct-card-link:hover .wcard {
+  transform: translateY(-1px);
+}
+
+/* Datos de un resultado: etiqueta a la izquierda, cifra a la derecha, con una línea entre filas */
+.acct-facts {
+  margin: 0;
+  display: grid;
+}
+
+.acct-facts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.acct-facts > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.acct-facts dt {
+  color: var(--muted);
+}
+
+.acct-facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Recargar: montos rápidos y el método de pago */
+.acct-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.acct-fieldset legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.acct-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.acct-amounts button {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.acct-amounts button[aria-pressed='true'] {
+  border-color: var(--brand, var(--focus));
+  box-shadow: inset 0 0 0 1px var(--brand, var(--focus));
+  background: color-mix(in srgb, var(--brand, var(--focus)) 8%, var(--surface));
+}
+
+.acct-method {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.acct-method input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--brand, var(--focus));
+}
+
+.acct-method > span {
+  display: grid;
+  gap: 2px;
+}
+
+/* Estado de cuenta */
+.acct-seg {
+  justify-self: start;
+}
+
+.acct-move-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.acct-move-end {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  white-space: nowrap;
+}
+
+.acct-move-amount {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.acct-plus {
+  color: var(--success);
+}
+
+/* Mi QR: el código en blanco (para que lo lea cualquier cámara) y la barra que se vacía hasta el siguiente */
+.acct-pay {
+  justify-items: stretch;
+}
+
+.acct-qr {
+  justify-self: center;
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  align-content: center;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.acct-qr img {
+  width: 100%;
+  max-width: 272px;
+  height: auto;
+}
+
+.acct-qr-empty {
+  color: #6b6880;
+  font-size: 15px;
+  text-align: center;
+}
+
+.acct-timer {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.acct-timer > span {
+  display: block;
+  height: 100%;
+  background: var(--brand, var(--focus));
+  transition: width 1s linear;
+}
+
+/* La barra de abajo: Inicio, Estado de cuenta, Mi QR (al centro, resaltado), Premios y Comercios */
+.acct-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.acct-nav-in {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 8px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.acct-nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 60px;
+  padding: 6px 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  border-radius: var(--radius-control);
+}
+
+.acct-nav a:hover {
+  color: var(--ink);
+}
+
+.acct-nav a.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.acct-nav a.active svg {
+  color: var(--brand, var(--focus));
+}
+
+.acct-nav-bubble {
+  width: 52px;
+  height: 52px;
+  /* Sobresale de la barra; su etiqueta queda a la altura de las demás (52 − 30 = 22, como los íconos) */
+  margin-top: -30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--brand, var(--focus));
+}
+
+.acct-nav a.acct-nav-qr.active .acct-nav-bubble {
+  background: var(--brand, var(--ink));
+  border-color: transparent;
+}
+
+.acct-nav a.acct-nav-qr.active .acct-nav-bubble svg {
+  color: var(--brand-ink, var(--bg));
+}
+
+/* En el teléfono «Estado de cuenta» no cabe: se lee «Estado» */
+.acct-nav-more {
+  display: none;
+}
+
+@media (min-width: 440px) {
+  .acct-nav-more {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acct-progress > span,
+  .acct-timer > span,
+  .acct-card-link .wcard {
+    transition: none;
+  }
+}
+
+/* Caja: quien paga con su billetera (src/components/WalletCharge.tsx) */
+.charge-who {
+  display: grid;
+  gap: 2px;
+}
+
+.charge-who strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Con la app del cliente, la demo tiene cuatro accesos: dos por fila */
+@media (min-width: 561px) {
+  .demo-options-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
