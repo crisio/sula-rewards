@@ -22,6 +22,9 @@ extension View {
             switch route {
             case .card(let id): CustomerCardView(cardId: id)
             case .business(let slug): BusinessPublicView(slug: slug)
+            case .balance: SaldoView()
+            case .statement: StatementView()
+            case .topup: TopupView()
             }
         }
     }
@@ -32,12 +35,17 @@ struct WalletView: View {
     let explore: () -> Void
 
     @Environment(WalletStore.self) private var wallet
+    @Environment(BilleteraStore.self) private var billetera
     @State private var adding = false
     @State private var next: CustomerRoute?
+    @State private var showingQR = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
+                if let account = billetera.account {
+                    BalanceSummary(account: account) { showingQR = true }
+                }
                 if let cards = wallet.cards {
                     if cards.isEmpty {
                         empty
@@ -75,10 +83,21 @@ struct WalletView: View {
                 Button { adding = true } label: { Label("Agregar tarjeta", systemImage: "plus") }
             }
         }
-        .refreshable { await wallet.refresh() }
-        .task { await wallet.refresh() }
+        .refreshable {
+            async let cards: Void = wallet.refresh()
+            async let balance: Void = billetera.refresh()
+            _ = await (cards, balance)
+        }
+        .task {
+            async let cards: Void = wallet.refresh()
+            async let balance: Void = billetera.refresh()
+            _ = await (cards, balance)
+        }
         .sheet(isPresented: $adding, onDismiss: openNext) {
             AddCardView { next = $0 }
+        }
+        .fullScreenCover(isPresented: $showingQR) {
+            WalletQRView()
         }
     }
 
@@ -168,6 +187,8 @@ struct AddCardView: View {
         case .business:
             onDone(route)
             dismiss()
+        default:
+            break
         }
     }
 

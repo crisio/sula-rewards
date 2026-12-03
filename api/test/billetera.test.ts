@@ -3,9 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { levelFor, payCode, readPayCode, walletPoints } from '../src/billetera'
 import { act, call, login, newCard, nextPhone, setupProgram } from './helpers'
 
-// Billetera ClinPays (src/billetera.ts): solo con WALLET_ENABLED = "true".
-const ON = { WALLET_ENABLED: 'true' }
-const DEMO = { DEMO_OPEN: 'true', WALLET_ENABLED: 'true' }
+// Billetera de ClinPays (src/billetera.ts): un solo saldo para la red («red», sin WALLET_SCOPE) y recarga de prueba.
+// Las vars de arriba de wrangler.jsonc son las de Sula Rewards («negocio»; ver billetera-negocio.test.ts), así que
+// aquí van las de env.clinpays.
+const ON = { WALLET_ENABLED: 'true', WALLET_SCOPE: undefined, WALLET_DEMO_TOPUP: 'true' }
+const OFF = { WALLET_ENABLED: undefined }
+const DEMO = { DEMO_OPEN: 'true', ...ON }
 
 const SELLOS = { type: 'sellos', name: 'Tarjeta de café', stamps_goal: 8, reward: 'Café gratis' }
 const PUNTOS = { type: 'puntos', name: 'Puntos de la casa', points_per_100: 10, reward_points: 500, reward: 'Almuerzo gratis' }
@@ -51,15 +54,16 @@ afterEach(() => {
 describe('billetera: bandera', () => {
   it('sin WALLET_ENABLED las rutas nuevas responden 404', async () => {
     const { token, business } = await setupProgram('sin-billetera@test.hn', SELLOS)
-    expect((await call('/me/wallet', { token })).status).toBe(404)
-    expect((await call('/me/wallet/movements', { token })).status).toBe(404)
-    expect((await call('/me/wallet/topup', { method: 'POST', token, json: { amount_cents: 50_000, method: 'demo' } })).status).toBe(404)
-    expect((await call('/me/wallet/pay-code', { method: 'POST', token })).status).toBe(404)
-    expect((await call('/me/wallet/transfer', { method: 'POST', token, json: { phone: '99990001', amount_cents: 100 } })).status).toBe(404)
-    expect((await call(`/businesses/${business.id}/wallet/lookup`, { method: 'POST', token, json: { code: 'x' } })).status).toBe(404)
-    expect((await call(`/businesses/${business.id}/wallet/charge`, { method: 'POST', token, json: { code: 'x', amount_cents: 100 } })).status).toBe(404)
+    expect((await call('/me/wallet', { token, env: OFF })).status).toBe(404)
+    expect((await call('/me/wallet/movements', { token, env: OFF })).status).toBe(404)
+    expect((await call('/me/wallet/topup', { method: 'POST', token, env: OFF, json: { amount_cents: 50_000, method: 'demo' } })).status).toBe(404)
+    expect((await call('/me/wallet/pay-code', { method: 'POST', token, env: OFF })).status).toBe(404)
+    expect((await call('/me/wallet/transfer', { method: 'POST', token, env: OFF, json: { phone: '99990001', amount_cents: 100 } })).status).toBe(404)
+    expect((await call(`/businesses/${business.id}/wallet/lookup`, { method: 'POST', token, env: OFF, json: { code: 'x' } })).status).toBe(404)
+    expect((await call(`/businesses/${business.id}/wallet/charge`, { method: 'POST', token, env: OFF, json: { code: 'x', amount_cents: 100 } })).status).toBe(404)
+    expect((await call(`/businesses/${business.id}/wallet/topup`, { method: 'POST', token, env: OFF, json: { code: 'x', amount_cents: 10_000 } })).status).toBe(404)
     // La demo del cliente tampoco, aunque la demo esté abierta.
-    expect((await call('/demo/customer-session', { method: 'POST', env: { DEMO_OPEN: 'true' } })).status).toBe(404)
+    expect((await call('/demo/customer-session', { method: 'POST', env: { DEMO_OPEN: 'true', ...OFF } })).status).toBe(404)
     // Lo demás sigue igual.
     expect((await call('/me', { token })).status).toBe(200)
     expect((await call(`/businesses/${business.id}/programs`, { token })).status).toBe(200)
@@ -81,6 +85,10 @@ describe('billetera: saldo, puntos y niveles', () => {
       lifetime_points: 0,
       level: { name: 'Bronce', min: 0, next: { name: 'Plata', min: 2000 }, progress: 0 },
       phone,
+      scope: 'red',
+      topup: 'demo',
+      transfer: true,
+      balances: [],
     })
     // Pedirla otra vez no la duplica.
     expect((await wallet(token)).data.balance_cents).toBe(0)
@@ -231,7 +239,7 @@ describe('billetera: caja', () => {
 
     const ok = await lookup(owner.token, owner.business.id, code)
     expect(ok.status).toBe(200)
-    expect(ok.data).toEqual({ customer: { name: 'Carla Banegas' }, balance_cents: 120_000, level: { name: 'Bronce' } })
+    expect(ok.data).toEqual({ customer: { name: 'Carla Banegas' }, balance_cents: 120_000, level: { name: 'Bronce' }, scope: 'red' })
 
     // Vencido (firmado bien, pero hace 31 s)
     const old = await payCode(env.AUTH_SECRET, a.id, Date.now() - 31_000)
@@ -369,6 +377,48 @@ describe('billetera: caja', () => {
   })
 })
 
+describe('billetera: recarga en efectivo en caja (red)', () => {
+  const cashTopup = (token: string, businessId: string, code: unknown, amount_cents: unknown) =>
+    call(`/businesses/${businessId}/wallet/topup`, { method: 'POST', token, json: { code, amount_cents }, env: ON })
+
+  it('a la billetera de la red: se usa en cualquier negocio; máximo L 20,000', async () => {
+    const a = await setupProgram('red-caja-a@test.hn', SELLOS)
+    const b = await setupProgram('red-caja-b@test.hn', SELLOS)
+    const cliente = await customer('red-recarga@test.hn', 'Óscar Paz')
+    const res = await cashTopup(a.token, a.business.id, await codeOf(cliente.token), 50_000)
+    expect(res.status).toBe(200)
+    expect(res.data).toMatchObject({
+      loaded_cents: 50_000,
+      balance_cents: 50_000,
+      points_earned: 50,
+      customer: { name: 'Óscar Paz' },
+      movement: { kind: 'recarga', cents: 50_000, points: 50, business: { name: a.business.name }, note: 'Efectivo en caja' },
+    })
+    expect((await cashTopup(a.token, a.business.id, await codeOf(cliente.token), 999)).data.error).toBe('La recarga es de L 10.00 a L 5,000.00')
+    // Se cobra en otro negocio: el saldo es de toda la red.
+    const paid = await charge(b.token, b.business.id, await codeOf(cliente.token), 20_000)
+    expect(paid.data).toMatchObject({ balance_cents: 30_000 })
+    expect((await wallet(cliente.token)).data).toMatchObject({ balance_cents: 30_000, points: 70, balances: [] })
+
+    await topup(cliente.token, 200_000)
+    for (let i = 0; i < 3; i++) await cashTopup(a.token, a.business.id, await codeOf(cliente.token), 500_000)
+    const over = await cashTopup(a.token, a.business.id, await codeOf(cliente.token), 270_001)
+    expect(over.status).toBe(409)
+    expect(over.data.error).toBe('Su saldo no puede pasar de L 20,000.00')
+    const exact = await cashTopup(a.token, a.business.id, await codeOf(cliente.token), 270_000)
+    expect(exact.data.balance_cents).toBe(2_000_000)
+  })
+
+  it('sin WALLET_DEMO_TOPUP no hay recarga de prueba', async () => {
+    const { token } = await customer('red-sin-demo@test.hn')
+    const env = { ...ON, WALLET_DEMO_TOPUP: undefined }
+    const res = await call('/me/wallet/topup', { method: 'POST', token, json: { amount_cents: 50_000, method: 'demo' }, env })
+    expect(res.status).toBe(403)
+    expect(res.data.error).toBe('Aquí la recarga se hace en caja: paga en efectivo y muestra tu QR')
+    expect((await call('/me/wallet', { token, env })).data).toMatchObject({ scope: 'red', topup: 'caja', transfer: true })
+  })
+})
+
 describe('billetera: transferencias', () => {
   it('envía a otro celular con cuenta; 404 sin cuenta, 400 a uno mismo, 409 sin saldo', async () => {
     const a = await customer('envia@test.hn', 'Karla Mejía')
@@ -426,6 +476,10 @@ describe('billetera: demo del cliente', () => {
       lifetime_points: 1240,
       level: { name: 'Bronce', min: 0, next: { name: 'Plata', min: 2000 }, progress: 0.62 },
       phone: '+50499990000',
+      scope: 'red',
+      topup: 'demo',
+      transfer: true,
+      balances: [],
     })
     // 8 movimientos de las últimas semanas que cuadran con el saldo y los puntos, nunca en negativo ni en el futuro.
     const list = (await call('/me/wallet/movements', { token, env: DEMO })).data as { kind: string; cents: number; points: number; business: { name: string } | null; note: string; created_at: string }[]

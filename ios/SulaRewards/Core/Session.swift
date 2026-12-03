@@ -69,6 +69,7 @@ final class Session {
     private func forgetLocal() {
         BusinessStore.shared.clear()
         WalletStore.shared.clear()
+        BilleteraStore.shared.clear()
         URLCache.shared.removeAllCachedResponses()
         Keychain.delete()
         api.token = nil

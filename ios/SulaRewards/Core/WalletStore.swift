@@ -61,4 +61,8 @@ final class WalletStore {
 enum CustomerRoute: Hashable {
     case card(String)
     case business(String)
+    /// La billetera (solo en las marcas que la tienen): «Mi saldo», su estado de cuenta y cómo recargar.
+    case balance
+    case statement
+    case topup
 }
