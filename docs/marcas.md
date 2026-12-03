@@ -88,21 +88,34 @@ del propio usuario. Todo es ficticio; se borra borrando los negocios o la cuenta
   cliente y la caja, y marca lo que hay que ver. Se empieza en el inicio, en entrar, en la guía o en la franja de la demo.
   Cada paso marca un elemento con `data-tour="…"`: si cambias esa pantalla, deja el atributo.
 
-## Billetera del cliente (ClinPays)
+## Billetera del cliente
 
-Con `WALLET_ENABLED = "true"` en las vars de la API de la marca y `"wallet": true` en su `brand.json`
-(hoy solo ClinPays), el cliente tiene una cuenta en `/cuenta` (la web instalable como app):
+Con `WALLET_ENABLED = "true"` en las vars de la API de la marca y `"wallet": true` en su `brand.json` (Sula Rewards y
+ClinPays), el cliente tiene una cuenta en `/cuenta` (la web instalable como app) y en las apps (**Mi saldo**):
 
-- **Saldo en lempiras** que recarga de L 200 a L 2,000 (hoy con pago de prueba: no se piden datos de tarjeta; la
-  recarga real se conecta a la pasarela de ClinPays), **puntos** (1 por cada L 10) y **niveles** (Bronce, Plata 2,000,
-  Oro 6,000, Platino 15,000), **estado de cuenta** (lempiras y puntos), **transferencias** por celular, **premios**
-  (la ruleta y las rifas de sus tarjetas) y los **comercios** de la red.
-- **Mi QR**: un código que cambia cada 30 segundos. En caja (Escanear tarjeta) se cobra con su saldo y, en el mismo
-  paso, se le suma el sello o los puntos del programa del comercio (si no tiene tarjeta ahí, se le crea).
-- API: `api/src/billetera.ts` (`/me/wallet…` y `/businesses/:id/wallet/lookup|charge`), migración
-  `0008_billetera.sql`. Web: `src/pages/account/`, `src/components/AccountShell.tsx` y `WalletCharge.tsx`.
-- Demo: «App del cliente» entra como Andrea Paz (`POST /demo/customer-session`); para transferir está Luis Mejía
-  (9999-0001). «Reiniciar datos» regresa las dos cuentas a como empiezan.
+- **Saldo en lempiras**, **puntos** (1 por cada L 10 recargados o pagados) y **niveles** (Bronce, Plata 2,000, Oro 6,000,
+  Platino 15,000), **estado de cuenta** (lempiras y puntos), **premios** (la ruleta y las rifas de sus tarjetas) y los
+  **comercios** de la red.
+- **Mi QR**: un código que cambia cada 30 segundos. En caja (Escanear tarjeta, en la web y en las apps) se **cobra con
+  su saldo** y, en el mismo paso, se le suma el sello o los puntos del programa del comercio (si no tiene tarjeta ahí, se
+  le crea), o se le **recarga saldo en efectivo** (de L 10 a L 5,000 por vez).
+- Cada marca decide con sus vars de la API:
+
+  | Var | Sula Rewards | ClinPays |
+  |---|---|---|
+  | `WALLET_SCOPE` | `negocio`: el saldo es de cada negocio y solo se usa donde se cargó | (sin ella) `red`: un saldo para toda la red |
+  | `WALLET_DEMO_TOPUP` | (sin ella) solo se recarga en caja, en efectivo | `true`: también la recarga de prueba (L 200 a L 2,000, sin datos de tarjeta) |
+  | Transferir por celular | No (el saldo es de cada negocio) | Sí |
+
+  La recarga de prueba nunca va donde el dinero es real. La recarga en línea de ClinPays se conecta después a su pasarela.
+- Al entrar con correo, una cuenta sin negocios va a `/cuenta` con `"walletHome": true` (ClinPays); en Sula Rewards solo si
+  ya tiene tarjetas (si no, es un comercio nuevo y va al panel).
+- API: `api/src/billetera.ts` (`/me/wallet…` y `/businesses/:id/wallet/lookup|charge|topup`), migraciones
+  `0008_billetera.sql` y `0009_saldo_por_negocio.sql`. Web: `src/pages/account/`, `src/components/AccountShell.tsx` y
+  `WalletCharge.tsx`. Apps: la pantalla Mi saldo y la caja de billetera en el escáner (Android en `ui/`, iPhone en
+  `Features/`).
+- Demo (ClinPays): «App del cliente» entra como Andrea Paz (`POST /demo/customer-session`); para transferir está Luis
+  Mejía (9999-0001). «Reiniciar datos» regresa las dos cuentas a como empiezan.
 
 ## Claude: asistente en la app y MCP
 
