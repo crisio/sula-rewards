@@ -24,6 +24,11 @@ object CardCode {
     /** K7M2Q9XD3F8A → «K7M2-Q9XD-3F8A» */
     fun format(id: String): String = id.chunked(4).joinToString("-")
 
+    /** El QR de «Mi QR» de la billetera (CPW1.<usuario>.<vence>.<firma>, vale 30 s), o null si no es uno. */
+    fun walletPayCode(payload: String): String? = payload.trim().takeIf { it.startsWith(WALLET_PREFIX) && it.length > WALLET_PREFIX.length }
+
+    private const val WALLET_PREFIX = "CPW1."
+
     sealed interface Scan {
         data class Card(val id: String) : Scan
         /** El QR del cartel del mostrador (/unete/<negocio>): trae el enlace del negocio, no una tarjeta. */

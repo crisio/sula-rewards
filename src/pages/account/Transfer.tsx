@@ -1,7 +1,7 @@
 // Transferir saldo a otro celular con cuenta. Primero se revisa (a quién y cuánto) y luego se envía.
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { AccountTitle, useAccount } from '../../components/AccountShell'
+import { AccountTitle, LoadError, useAccount, walletRules } from '../../components/AccountShell'
 import { api } from '../../lib/api'
 import { formatPhone, lempiras, parseLempiras } from '../../lib/format'
 import type { TransferResult } from '../../lib/types'
@@ -13,7 +13,7 @@ export function hondurasPhone(value: string) {
   return /^[23789]\d{7}$/.test(digits) ? `+504${digits}` : null
 }
 
-export default function Transfer() {
+function TransferForm() {
   const { wallet, setWallet, reloadWallet } = useAccount()
   const [phone, setPhone] = useState('')
   const [amount, setAmount] = useState('')
@@ -168,4 +168,31 @@ export default function Transfer() {
       </form>
     </div>
   )
+}
+
+export default function Transfer() {
+  const { wallet, walletError, reloadWallet } = useAccount()
+  if (!wallet) {
+    return (
+      <div className="stack">
+        <AccountTitle title="Transferir saldo" back={{ to: '/cuenta', label: 'Inicio' }} />
+        {walletError ? <LoadError message={walletError} onRetry={() => void reloadWallet()} /> : <p className="muted">Cargando…</p>}
+      </div>
+    )
+  }
+  // Donde el saldo es de cada negocio no se puede enviar (la API también lo rechaza).
+  if (!walletRules(wallet).transfer) {
+    return (
+      <div className="stack">
+        <AccountTitle title="Transferir saldo" back={{ to: '/cuenta', label: 'Inicio' }} />
+        <section className="panel stack">
+          <p style={{ margin: 0 }}>Aquí no se puede enviar saldo: es de cada negocio y solo se usa donde lo cargaste.</p>
+          <Link className="btn btn-ghost" to="/cuenta">
+            Ir al inicio
+          </Link>
+        </section>
+      </div>
+    )
+  }
+  return <TransferForm />
 }

@@ -2,20 +2,22 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth'
-import { AccountIcon, BusinessThumb, LoadError, useAccount } from '../../components/AccountShell'
+import { AccountIcon, BusinessThumb, LoadError, useAccount, walletRules } from '../../components/AccountShell'
 import { InstallApp, ThemeSwitch } from '../../components/AppShell'
 import WalletCard from '../../components/WalletCard'
 import { formatDay, lempiras, num } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
-import type { Business, CardView, NetworkPromotion, WalletSummary } from '../../lib/types'
+import { BRAND } from '../../brand'
+import type { Business, CardView, NetworkPromotion, WalletBusinessBalance, WalletSummary } from '../../lib/types'
 
 function Balance() {
   const { wallet, walletError, reloadWallet } = useAccount()
+  const rules = walletRules(wallet)
   return (
     <section className="panel stack acct-balance" aria-labelledby="tu-saldo">
       <div className="acct-figure">
         <span id="tu-saldo" className="acct-label">
-          Tu saldo
+          {rules.scope === 'negocio' ? 'Tu saldo en total' : 'Tu saldo'}
         </span>
         {wallet ? (
           <strong className="acct-amount">{lempiras(wallet.balance_cents)}</strong>
@@ -26,15 +28,47 @@ function Balance() {
         )}
       </div>
       {walletError && !wallet && <LoadError message={walletError} onRetry={() => void reloadWallet()} />}
+      {/* En Sula el saldo es de cada negocio: se carga en su caja y solo se usa ahí */}
+      {wallet && rules.scope === 'negocio' && <BusinessBalances balances={rules.balances} />}
       <div className="acct-actions">
         <Link className="btn btn-primary" to="/cuenta/recargar">
           Recargar
         </Link>
-        <Link className="btn btn-ghost" to="/cuenta/transferir">
-          Transferir
-        </Link>
+        {rules.transfer && (
+          <Link className="btn btn-ghost" to="/cuenta/transferir">
+            Transferir
+          </Link>
+        )}
       </div>
     </section>
+  )
+}
+
+/** «Tu saldo en cada negocio»: logo, nombre y saldo, el de más saldo primero (así lo manda la API). */
+function BusinessBalances({ balances }: { balances: WalletBusinessBalance[] }) {
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <h2 id="saldo-por-negocio" className="acct-label">
+        Tu saldo en cada negocio
+      </h2>
+      {balances.length === 0 ? (
+        <p className="small muted" style={{ margin: 0 }}>
+          Paga en efectivo en caja y muestra tu QR: te cargan el saldo en ese negocio.
+        </p>
+      ) : (
+        <ul className="list" aria-labelledby="saldo-por-negocio">
+          {balances.map((b) => (
+            <li key={b.business.id} className="list-item acct-row acct-balance-row">
+              <BusinessThumb name={b.business.name} logoUrl={b.business.logo_url} />
+              <span className="acct-row-text">
+                <strong>{b.business.name}</strong>
+              </span>
+              <span className="acct-move-amount">{lempiras(b.balance_cents)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -178,6 +212,12 @@ function AppSettings() {
       {businesses && businesses.length > 0 && (
         <Link className="btn btn-ghost" to="/panel">
           Ir al panel de mi negocio
+        </Link>
+      )}
+      {/* En Sula también entran comercios: el camino para crear su programa, sin estorbar al cliente */}
+      {!BRAND.walletHome && businesses?.length === 0 && (
+        <Link className="small acct-merchant-link" to="/panel">
+          ¿Tienes un negocio? Crea tu programa
         </Link>
       )}
     </section>

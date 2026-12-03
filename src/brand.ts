@@ -18,6 +18,9 @@ export interface Brand {
   appStore: boolean
   /** La billetera del cliente (/cuenta): saldo, puntos y niveles, QR para pagar en caja y estado de cuenta. */
   wallet?: boolean
+  /** Al entrar, una cuenta sin negocios va directo a su billetera (/cuenta): la marca es sobre todo de clientes. Sin ella,
+   * solo va a /cuenta si ya tiene tarjetas (si no, es un comercio nuevo que viene a crear su programa). */
+  walletHome?: boolean
   landing: {
     heroBefore: string
     heroEm: string

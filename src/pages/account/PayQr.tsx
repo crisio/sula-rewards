@@ -2,7 +2,7 @@
 // se pide otro un poco antes de que venza, con la cuenta regresiva. Con la pestaña escondida no se piden códigos.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth'
-import { AccountTitle, LoadError, useAccount } from '../../components/AccountShell'
+import { AccountTitle, LoadError, useAccount, walletRules } from '../../components/AccountShell'
 import Qr from '../../components/Qr'
 import { api } from '../../lib/api'
 import { lempiras } from '../../lib/format'
@@ -89,7 +89,7 @@ export default function PayQr() {
 
   return (
     <div className="stack">
-      <AccountTitle title="Mi QR">Muéstralo en caja para pagar con tu saldo y sumar tus premios.</AccountTitle>
+      <AccountTitle title="Mi QR">Muéstralo en caja para pagar con tu saldo, recargar en efectivo y sumar tus premios.</AccountTitle>
       <section className="panel stack acct-pay" aria-label="Código para pagar">
         <div className={`qr-box acct-qr${fresh ? '' : ' acct-qr-wait'}`}>
           {fresh && code ? (
@@ -118,7 +118,7 @@ export default function PayQr() {
             </div>
           )}
           <div>
-            <dt>Saldo disponible</dt>
+            <dt>{walletRules(wallet).scope === 'negocio' ? 'Tu saldo en total' : 'Saldo disponible'}</dt>
             <dd>{wallet ? lempiras(wallet.balance_cents) : '…'}</dd>
           </div>
           {wallet && (

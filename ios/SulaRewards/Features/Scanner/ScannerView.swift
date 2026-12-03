@@ -10,6 +10,8 @@ struct ScannerView: View {
     let onFound: (String) -> Void
     /// Para el cliente: el QR del cartel del mostrador abre la página del negocio (en caja no aplica).
     var onBusiness: ((String) -> Void)?
+    /// Para la caja: el «Mi QR» de la billetera del cliente (CPW1.…) abre el cobro o la recarga con saldo.
+    var onWallet: ((String) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -137,6 +139,16 @@ struct ScannerView: View {
                 dismiss()
             } else {
                 message = "Ese QR es para que tus clientes se unan. Escanea el de su tarjeta."
+                Haptics.error()
+            }
+        case .walletPay(let code):
+            if let onWallet {
+                found = true
+                Haptics.success()
+                onWallet(code)
+                dismiss()
+            } else {
+                message = "Ese QR es para pagar en caja. Escanea el de una tarjeta o el cartel de un negocio."
                 Haptics.error()
             }
         case .unknown:

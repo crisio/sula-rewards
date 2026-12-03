@@ -1,7 +1,9 @@
-// Recargar saldo. En esta fase solo hay pago de prueba (método «demo»): no se piden ni se guardan datos de tarjeta.
+// Recargar saldo. Donde el dinero es real (Sula, `topup` = `caja`) se recarga en efectivo en la caja del negocio: aquí
+// solo se explica cómo, y nunca aparece el pago de prueba. En ClinPays (`topup` = `demo`) hay pago de prueba (método
+// «demo»). En ningún caso se piden ni se guardan datos de tarjeta.
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { AccountTitle, useAccount } from '../../components/AccountShell'
+import { AccountTitle, LoadError, useAccount, walletRules } from '../../components/AccountShell'
 import { OPERATOR } from '../../brand'
 import { api } from '../../lib/api'
 import { lempiras, num, parseLempiras } from '../../lib/format'
@@ -16,7 +18,7 @@ const PRESETS = [20_000, 50_000, 100_000, 200_000]
 /** 1 punto por cada L 10. */
 export const pointsFor = (cents: number) => Math.floor(cents / 1000)
 
-export default function TopUp() {
+function DemoTopUp() {
   const { wallet, setWallet, reloadWallet } = useAccount()
   const [preset, setPreset] = useState<number | null>(50_000)
   const [custom, setCustom] = useState('')
@@ -159,4 +161,61 @@ export default function TopUp() {
       </form>
     </div>
   )
+}
+
+/** Lo que se puede recargar en caja por vez (las reglas de la API). */
+const CASH_MIN_CENTS = 1_000
+const CASH_MAX_CENTS = 500_000
+
+/** Recargar en efectivo en caja: los tres pasos y el QR. */
+function CashTopUp({ perBusiness }: { perBusiness: boolean }) {
+  return (
+    <div className="stack">
+      <AccountTitle title="Recargar saldo" back={{ to: '/cuenta', label: 'Inicio' }}>
+        Se recarga en efectivo, en la caja del negocio.
+      </AccountTitle>
+      <section className="panel stack" aria-labelledby="como-recargar">
+        <h2 id="como-recargar">Cómo recargar en caja</h2>
+        <ol className="acct-steps">
+          <li>
+            <strong>Paga en efectivo</strong>
+            <span className="small muted">
+              Dile al cajero cuánto quieres recargar: de {lempiras(CASH_MIN_CENTS)} a {lempiras(CASH_MAX_CENTS)} por vez.
+            </span>
+          </li>
+          <li>
+            <strong>Muestra tu QR</strong>
+            <span className="small muted">El cajero lo escanea y te carga el saldo al momento.</span>
+          </li>
+          <li>
+            <strong>Listo</strong>
+            <span className="small muted">
+              {perBusiness
+                ? 'El saldo es de ese negocio: lo usas ahí mismo para pagar con tu QR.'
+                : 'Ya puedes pagar con tu saldo en los comercios de la red.'}{' '}
+              Ganas 1 punto por cada L 10 que recargas.
+            </span>
+          </li>
+        </ol>
+        <Link className="btn btn-primary btn-big btn-block" to="/cuenta/qr">
+          Mostrar mi QR
+        </Link>
+      </section>
+    </div>
+  )
+}
+
+export default function TopUp() {
+  const { wallet, walletError, reloadWallet } = useAccount()
+  // Hasta saber cómo se recarga en esta marca no se muestra nada: el pago de prueba no puede salir donde el dinero es real.
+  if (!wallet) {
+    return (
+      <div className="stack">
+        <AccountTitle title="Recargar saldo" back={{ to: '/cuenta', label: 'Inicio' }} />
+        {walletError ? <LoadError message={walletError} onRetry={() => void reloadWallet()} /> : <p className="muted">Cargando…</p>}
+      </div>
+    )
+  }
+  const rules = walletRules(wallet)
+  return rules.topup === 'caja' ? <CashTopUp perBusiness={rules.scope === 'negocio'} /> : <DemoTopUp />
 }

@@ -10,7 +10,8 @@ type View = 'lempiras' | 'puntos'
 function title(m: WalletMovement) {
   switch (m.kind) {
     case 'recarga':
-      return 'Recarga de saldo'
+      // La recarga en efectivo en caja trae su negocio.
+      return m.business ? `Recarga en ${m.business.name}` : 'Recarga de saldo'
     case 'pago':
       return m.business ? `Pago en ${m.business.name}` : 'Pago en caja'
     case 'envio':

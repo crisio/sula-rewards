@@ -6,6 +6,7 @@
   "demo": true,
   "appStore": false,
   "wallet": true,
+  "walletHome": true,
   "html": {
     "TITLE": "ClinPays Rewards",
     "DESCRIPTION": "Recompensas para los comercios que cobran con ClinPays: sellos, puntos, cashback y gift cards en el Wallet de sus clientes.",

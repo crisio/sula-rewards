@@ -9,6 +9,9 @@ struct HomeView: View {
     @State private var error: String?
     @State private var scanning = false
     @State private var scanned: String?
+    /// El «Mi QR» de una billetera que se acaba de escanear, y la hoja de cobro o recarga que abre.
+    @State private var scannedPay: String?
+    @State private var payCode: ScannedPayCode?
     @State private var code = ""
     @State private var codeError: String?
     @FocusState private var codeFocused: Bool
@@ -54,7 +57,12 @@ struct HomeView: View {
             if router.path.isEmpty { Task { await loadPrograms() } }
         }
         .fullScreenCover(isPresented: $scanning, onDismiss: openScanned) {
-            ScannerView { scanned = $0 }
+            ScannerView(onFound: { scanned = $0 }, onWallet: { scannedPay = $0 })
+        }
+        .sheet(item: $payCode) { scanned in
+            if let business = store.current {
+                WalletRegisterView(businessId: business.id, code: scanned.code)
+            }
         }
     }
 
@@ -170,6 +178,11 @@ struct HomeView: View {
     }
 
     private func openScanned() {
+        if let code = scannedPay {
+            scannedPay = nil
+            payCode = ScannedPayCode(code: code)
+            return
+        }
         guard let id = scanned else { return }
         scanned = nil
         router.path.append(.card(id, isNew: false))

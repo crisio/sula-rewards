@@ -390,3 +390,129 @@ data class PendingPrize(
     val code: String,
     val createdAt: String,
 )
+
+// --- Billetera (api/src/billetera.ts): saldo en lempiras, puntos y nivel. Solo existe si GET /me/wallet responde 200. ---
+// Los campos nuevos (scope, topup, transfer, balances) vienen con valores por defecto: así la app sirve con las dos marcas.
+
+/** El nivel siguiente (null en Platino). */
+@Serializable
+data class WalletNextLevel(val name: String, val min: Int = 0)
+
+/** El nivel por los puntos ganados en total; progress va de 0 a 1 hacia el siguiente. */
+@Serializable
+data class WalletLevel(
+    val name: String,
+    val min: Int = 0,
+    val next: WalletNextLevel? = null,
+    val progress: Double = 0.0,
+)
+
+/** El negocio de un saldo (en «negocio», cada negocio tiene el suyo). */
+@Serializable
+data class WalletBusiness(
+    val id: String = "",
+    val name: String,
+    val slug: String = "",
+    val logoUrl: String? = null,
+)
+
+@Serializable
+data class WalletBalance(val business: WalletBusiness, val balanceCents: Int = 0)
+
+/** GET /me/wallet */
+@Serializable
+data class MyWallet(
+    val balanceCents: Int = 0,
+    val points: Int = 0,
+    val lifetimePoints: Int = 0,
+    val level: WalletLevel = WalletLevel(name = "Bronce"),
+    val phone: String? = null,
+    /** «red»: un solo saldo para toda la red. «negocio»: el saldo es de cada negocio donde se cargó. */
+    val scope: String = "red",
+    /** «demo»: hay recarga de prueba. «caja»: solo se recarga en efectivo en caja. */
+    val topup: String = "demo",
+    val transfer: Boolean = true,
+    /** En «negocio», el saldo en cada negocio (el de más saldo primero). */
+    val balances: List<WalletBalance> = emptyList(),
+) {
+    val perBusiness: Boolean get() = scope == "negocio"
+    val demoTopup: Boolean get() = topup == "demo"
+
+    /** Los puntos que le faltan para el siguiente nivel (null si ya está en el último). */
+    val pointsToNext: Int? get() = level.next?.let { (it.min - lifetimePoints).coerceAtLeast(0) }
+}
+
+/** El negocio de un movimiento de la billetera. */
+@Serializable
+data class WalletMovementBusiness(val name: String, val slug: String = "")
+
+/** GET /me/wallet/movements: kind es recarga, pago, envio o recibido; cents y points llevan signo. */
+@Serializable
+data class WalletMovement(
+    val id: String,
+    val kind: String,
+    val cents: Int = 0,
+    val points: Int = 0,
+    val business: WalletMovementBusiness? = null,
+    val counterpart: String? = null,
+    val note: String? = null,
+    val createdAt: String,
+) {
+    /** «Recarga», «Pago», «Enviaste», «Recibiste». */
+    val title: String
+        get() = when (kind) {
+            "recarga" -> "Recarga"
+            "pago" -> "Pago"
+            "envio" -> "Enviaste"
+            "recibido" -> "Recibiste"
+            else -> kind.replaceFirstChar { it.uppercase() }
+        }
+
+    /** El negocio o la persona (o la nota, si no hay ninguno). */
+    val detail: String?
+        get() = business?.name ?: counterpart ?: note
+}
+
+/** POST /me/wallet/pay-code: el texto del QR (CPW1.…) y cuándo vence (ISO, a 30 s). */
+@Serializable
+data class WalletPayCode(val code: String, val expiresAt: String? = null)
+
+/** POST /me/wallet/topup (la recarga de prueba). */
+@Serializable
+data class WalletTopupResult(val balanceCents: Int = 0, val points: Int = 0, val pointsEarned: Int = 0)
+
+@Serializable
+data class WalletCustomer(val name: String)
+
+@Serializable
+data class WalletLevelName(val name: String)
+
+/** POST /businesses/:id/wallet/lookup: quién es y su saldo (en «negocio», el de ese negocio). */
+@Serializable
+data class WalletLookup(
+    val customer: WalletCustomer,
+    val balanceCents: Int = 0,
+    val level: WalletLevelName? = null,
+    val scope: String = "red",
+) {
+    val perBusiness: Boolean get() = scope == "negocio"
+}
+
+/** POST /businesses/:id/wallet/charge: lo cobrado, lo que le queda y la línea de lealtad («+1 sello (5 de 8)»). */
+@Serializable
+data class WalletChargeResult(
+    val chargedCents: Int = 0,
+    val balanceCents: Int = 0,
+    val pointsEarned: Int = 0,
+    val customer: WalletCustomer? = null,
+    val loyalty: String? = null,
+)
+
+/** POST /businesses/:id/wallet/topup: la recarga en efectivo en caja. */
+@Serializable
+data class WalletCashTopupResult(
+    val loadedCents: Int = 0,
+    val balanceCents: Int = 0,
+    val pointsEarned: Int = 0,
+    val customer: WalletCustomer? = null,
+)

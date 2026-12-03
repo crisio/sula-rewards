@@ -34,12 +34,15 @@ enum CardCode {
         case card(String)
         /// El QR del cartel del mostrador (/unete/<negocio>): trae el enlace del negocio, no una tarjeta.
         case joinPoster(String)
+        /// El «Mi QR» de la billetera del cliente (CPW1.…, vale 30 s): en caja abre el cobro o la recarga con saldo.
+        case walletPay(String)
         case unknown
     }
 
     /// Lo que leyó la cámara: el id de 12 caracteres (Apple Wallet, Google Wallet y la web) o un enlace con /tarjeta/<id>.
     static func read(_ payload: String) -> Scan {
         let text = payload.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("CPW1.") { return .walletPay(text) }
         if let range = text.range(of: "/tarjeta/") {
             let rest = text[range.upperBound...].prefix { $0 != "/" && $0 != "?" && $0 != "#" }
             return id(from: String(rest)).map(Scan.card) ?? .unknown

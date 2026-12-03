@@ -5,31 +5,42 @@ import { ownedBusiness } from './access'
 import { applyCardAction, cardDetail, createCard } from './cards'
 import { hmacBase64url, safeEqual } from './crypto'
 import { fail } from './errors'
+import { logoUrl } from './logo'
 import { lempiras, normalizePhone } from './rules'
 
-// Billetera ClinPays: el cliente tiene saldo en lempiras que recarga, puntos que suben de nivel, un QR que cambia cada
-// 30 s para pagar en caja con su saldo (y en el mismo cobro se le suma el sello o los puntos del comercio), su estado de
-// cuenta y transferencias a otro celular. Solo con WALLET_ENABLED = "true" (vars de env.clinpays); sin ella, 404.
-// La recarga, por ahora, es solo de prueba (método «demo»): no se piden ni se guardan datos de ningún medio de pago.
+// Billetera del cliente: saldo en lempiras, puntos que suben de nivel, un QR que cambia cada 30 s para pagar en caja con
+// su saldo (y en el mismo cobro se le suma el sello o los puntos del comercio) o para que le recarguen en efectivo, y su
+// estado de cuenta. Solo con WALLET_ENABLED = "true"; sin ella, 404. Dos formas, según WALLET_SCOPE:
+//   - «negocio» (Sula Rewards, dinero real): el saldo es de cada negocio (wallet_balances), se carga en efectivo en su
+//     caja y solo se usa ahí. Sin transferencias. Los puntos y el nivel siguen siendo de toda la red (wallets).
+//   - «red» (sin la var; ClinPays): un solo saldo para toda la red (wallets.balance_cents) y transferencias a otro celular.
+// La recarga de prueba (método «demo») solo existe con WALLET_DEMO_TOPUP = "true" (ClinPays). Nunca se piden ni se
+// guardan datos de tarjetas ni de ningún medio de pago.
 //
-//   GET  /me/wallet                    → { balance_cents, points, lifetime_points, level, phone }
+//   GET  /me/wallet                    → { balance_cents, points, lifetime_points, level, phone, scope, topup, transfer, balances }
 //   GET  /me/wallet/movements?type=    → los últimos 50 (lempiras | puntos)
-//   POST /me/wallet/topup              { amount_cents, method: "demo" }
+//   POST /me/wallet/topup              { amount_cents, method: "demo" }   (solo con WALLET_DEMO_TOPUP)
 //   POST /me/wallet/pay-code           → { code, expires_at }
-//   POST /me/wallet/transfer           { phone, amount_cents }
+//   POST /me/wallet/transfer           { phone, amount_cents }            (solo en «red»)
 //   POST /businesses/:id/wallet/lookup { code }                (el dueño del negocio, en caja)
 //   POST /businesses/:id/wallet/charge { code, amount_cents }
+//   POST /businesses/:id/wallet/topup  { code, amount_cents }  (recarga en efectivo en caja)
 
 /** Recarga de L 200 a L 2,000 por vez. */
 export const MIN_TOPUP = 20_000
 export const MAX_TOPUP = 200_000
-/** Saldo máximo de una billetera: L 20,000. */
+/** Recarga en efectivo en caja: de L 10 a L 5,000 por vez. */
+export const MIN_CASH_TOPUP = 1_000
+export const MAX_CASH_TOPUP = 500_000
+/** Saldo máximo de una billetera (en «negocio», en cada negocio): L 20,000. */
 export const MAX_BALANCE = 2_000_000
 /** Cuánto vale el código de pago (el QR). */
 export const PAY_CODE_TTL = 30_000
 const PAY_PREFIX = 'CPW1'
 /** La nota de las recargas de prueba. */
 export const DEMO_TOPUP_NOTE = 'Pago de prueba (demo)'
+/** La nota de las recargas en efectivo en caja. */
+export const CASH_TOPUP_NOTE = 'Efectivo en caja'
 
 const NOT_A_WALLET = 'Ese código no es de una billetera'
 const EXPIRED = 'Ese código ya venció: pídele que lo abra de nuevo'
@@ -70,6 +81,11 @@ export function levelFor(lifetimePoints: number) {
 export const displayName = (user: Pick<User, 'full_name'>) => user.full_name?.trim() || 'Cliente'
 
 const walletEnabled = (env: Env) => env.WALLET_ENABLED === 'true'
+
+/** «negocio»: el saldo es de cada negocio; «red»: uno solo para toda la red. */
+export type WalletScope = 'red' | 'negocio'
+export const walletScope = (env: Env): WalletScope => (env.WALLET_SCOPE === 'negocio' ? 'negocio' : 'red')
+const demoTopup = (env: Env) => env.WALLET_DEMO_TOPUP === 'true'
 
 function requireWallet(c: Context<AppEnv>) {
   if (!walletEnabled(c.env)) fail(404, 'No encontrado')
@@ -182,6 +198,32 @@ const movementView = (m: MovementRow) => ({
 const movementById = (db: D1Database, id: string) =>
   db.prepare(`${MOVEMENT_SELECT} WHERE m.id = ?`).bind(id).first<MovementRow>().then((m) => m && movementView(m))
 
+// --- El saldo de cada negocio («negocio») --------------------------------------------------------------------------
+
+interface BalanceRow {
+  id: string
+  name: string
+  slug: string
+  logo_version: number | null
+  balance_cents: number
+}
+
+/** Los negocios donde tiene o tuvo saldo, el de más saldo primero. */
+async function businessBalances(c: Context<AppEnv>, userId: string) {
+  const { results } = await c.env.DB.prepare(
+    `SELECT b.id, b.name, b.slug, b.logo_version, s.balance_cents FROM wallet_balances s JOIN businesses b ON b.id = s.business_id
+     WHERE s.user_id = ? ORDER BY s.balance_cents DESC, b.name`,
+  )
+    .bind(userId)
+    .all<BalanceRow>()
+  const origin = new URL(c.req.url).origin
+  return results.map((b) => ({ business: { id: b.id, name: b.name, slug: b.slug, logo_url: logoUrl(origin, b) }, balance_cents: b.balance_cents }))
+}
+
+/** Su saldo en un negocio (0 si nunca le cargaron ahí). */
+const balanceAt = async (db: D1Database, userId: string, businessId: string) =>
+  (await db.prepare('SELECT balance_cents FROM wallet_balances WHERE user_id = ? AND business_id = ?').bind(userId, businessId).first<number>('balance_cents')) ?? 0
+
 // --- La persona con sesión ----------------------------------------------------------------------------------------
 
 export const billeteraRoutes = new Hono<AppEnv>()
@@ -189,12 +231,19 @@ export const billeteraRoutes = new Hono<AppEnv>()
 billeteraRoutes.get('/', async (c) => {
   requireWallet(c)
   const wallet = await ensureWallet(c.env.DB, c.var.user.id)
+  const scope = walletScope(c.env)
+  const balances = scope === 'negocio' ? await businessBalances(c, c.var.user.id) : []
   return c.json({
-    balance_cents: wallet.balance_cents,
+    // En «negocio», la suma de lo que tiene en cada negocio.
+    balance_cents: scope === 'negocio' ? balances.reduce((sum, b) => sum + b.balance_cents, 0) : wallet.balance_cents,
     points: wallet.points,
     lifetime_points: wallet.lifetime_points,
     level: levelFor(wallet.lifetime_points),
     phone: c.var.user.phone,
+    scope,
+    topup: demoTopup(c.env) ? 'demo' : 'caja',
+    transfer: scope === 'red',
+    balances,
   })
 })
 
@@ -210,9 +259,10 @@ billeteraRoutes.get('/movements', async (c) => {
   return c.json(results.map(movementView))
 })
 
-// Recargar. Por ahora solo con el pago de prueba: la recarga real se conecta después a la pasarela de ClinPays.
+// Recarga de prueba (solo con WALLET_DEMO_TOPUP, ClinPays). Donde el dinero es real, la recarga se hace en caja.
 billeteraRoutes.post('/topup', async (c) => {
   requireWallet(c)
+  if (!demoTopup(c.env)) fail(403, 'Aquí la recarga se hace en caja: paga en efectivo y muestra tu QR')
   const body = await readBody(c)
   if (body.method !== 'demo') fail(400, 'Por ahora solo se puede recargar con el pago de prueba')
   const cents = amount(body.amount_cents, MIN_TOPUP, MAX_TOPUP, `La recarga es de ${lempiras(MIN_TOPUP)} a ${lempiras(MAX_TOPUP)}`)
@@ -250,6 +300,7 @@ billeteraRoutes.post('/pay-code', async (c) => {
 // Enviar saldo a otro celular con cuenta. Dos movimientos: «envio» (−) y «recibido» (+), con el nombre del otro.
 billeteraRoutes.post('/transfer', async (c) => {
   requireWallet(c)
+  if (walletScope(c.env) === 'negocio') fail(403, 'Aquí el saldo es de cada negocio: no se puede enviar')
   const body = await readBody(c)
   const phone = normalizePhone(body.phone)
   const cents = amount(body.amount_cents, 1, MAX_BALANCE, `El monto debe ser de ${lempiras(1)} a ${lempiras(MAX_BALANCE)}`)
@@ -335,13 +386,19 @@ function loyaltyLine(program: Program, card: Card, result: { rewards: number; po
 
 export const billeteraCajaRoutes = new Hono<AppEnv>()
 
-// Escanear el QR: quién es, cuánto saldo tiene y su nivel.
+// Escanear el QR: quién es, cuánto saldo tiene (en «negocio», en este negocio) y su nivel.
 billeteraCajaRoutes.post('/:id/wallet/lookup', async (c) => {
   requireWallet(c)
-  await ownedBusiness(c, c.req.param('id'))
+  const business = await ownedBusiness(c, c.req.param('id'))
   const body = await readBody(c)
   const { customer, wallet } = await customerFromCode(c, body.code)
-  return c.json({ customer: { name: displayName(customer) }, balance_cents: wallet.balance_cents, level: { name: levelFor(wallet.lifetime_points).name } })
+  const scope = walletScope(c.env)
+  return c.json({
+    customer: { name: displayName(customer) },
+    balance_cents: scope === 'negocio' ? await balanceAt(c.env.DB, customer.id, business.id) : wallet.balance_cents,
+    level: { name: levelFor(wallet.lifetime_points).name },
+    scope,
+  })
 })
 
 // Cobrar con el saldo y, en el mismo paso, sumarle al cliente el programa del negocio (el primer programa activo que
@@ -358,24 +415,43 @@ billeteraCajaRoutes.post('/:id/wallet/charge', async (c) => {
     .bind(business.id)
     .first<Program>()
 
-  // 1) El cobro: el movimiento y el saldo van juntos, y solo si le alcanza.
+  // 1) El cobro: el movimiento y el saldo van juntos, y solo si le alcanza. En «negocio», del saldo de este negocio (y
+  // los puntos, a la billetera de la red, solo si el saldo cambió).
   const earned = walletPoints(cents)
-  const [, charged] = await db.batch<Pick<Wallet, 'balance_cents'>>([
-    db
-      .prepare(
-        `INSERT INTO wallet_movements (id, user_id, kind, cents, points, business_id, note, created_at)
+  const now = new Date().toISOString()
+  const negocio = walletScope(c.env) === 'negocio'
+  const movement = db.prepare(
+    negocio
+      ? `INSERT INTO wallet_movements (id, user_id, kind, cents, points, business_id, note, created_at)
+         SELECT ?1, user_id, 'pago', -?2, ?3, ?4, ?5, ?6 FROM wallet_balances WHERE user_id = ?7 AND business_id = ?4 AND balance_cents >= ?2`
+      : `INSERT INTO wallet_movements (id, user_id, kind, cents, points, business_id, note, created_at)
          SELECT ?1, user_id, 'pago', -?2, ?3, ?4, ?5, ?6 FROM wallets WHERE user_id = ?7 AND balance_cents >= ?2`,
-      )
-      .bind(crypto.randomUUID(), cents, earned, business.id, program?.name ?? null, new Date().toISOString(), customer.id),
-    db
-      .prepare(
-        `UPDATE wallets SET balance_cents = balance_cents - ?1, points = points + ?2, lifetime_points = lifetime_points + ?2
-         WHERE user_id = ?3 AND changes() = 1 RETURNING balance_cents`,
-      )
-      .bind(cents, earned, customer.id),
-  ])
+  ).bind(crypto.randomUUID(), cents, earned, business.id, program?.name ?? null, now, customer.id)
+  const [, charged] = await db.batch<Pick<Wallet, 'balance_cents'>>(
+    negocio
+      ? [
+          movement,
+          db
+            .prepare(
+              `UPDATE wallet_balances SET balance_cents = balance_cents - ?1, updated_at = ?2
+               WHERE user_id = ?3 AND business_id = ?4 AND changes() = 1 RETURNING balance_cents`,
+            )
+            .bind(cents, now, customer.id, business.id),
+          db.prepare('UPDATE wallets SET points = points + ?1, lifetime_points = lifetime_points + ?1 WHERE user_id = ?2 AND changes() = 1').bind(earned, customer.id),
+        ]
+      : [
+          movement,
+          db
+            .prepare(
+              `UPDATE wallets SET balance_cents = balance_cents - ?1, points = points + ?2, lifetime_points = lifetime_points + ?2
+               WHERE user_id = ?3 AND changes() = 1 RETURNING balance_cents`,
+            )
+            .bind(cents, earned, customer.id),
+        ],
+  )
   const wallet = charged.results[0]
   if (!wallet) {
+    if (negocio) fail(409, `Saldo insuficiente en este negocio: tiene ${lempiras(await balanceAt(db, customer.id, business.id))}`)
     const { balance_cents } = await ensureWallet(db, customer.id)
     fail(409, `Saldo insuficiente: tiene ${lempiras(balance_cents)}`)
   }
@@ -406,5 +482,65 @@ billeteraCajaRoutes.post('/:id/wallet/charge', async (c) => {
     customer: { name: displayName(customer) },
     card,
     loyalty,
+  })
+})
+
+// Recargar en efectivo en caja: el cliente paga en caja y el cajero le carga el saldo escaneando su QR. En «negocio», al
+// saldo de este negocio (y solo se usa aquí); en «red», a su billetera. Puntos como toda recarga.
+billeteraCajaRoutes.post('/:id/wallet/topup', async (c) => {
+  requireWallet(c)
+  const business = await ownedBusiness(c, c.req.param('id'))
+  const body = await readBody(c)
+  const { customer } = await customerFromCode(c, body.code)
+  const cents = amount(body.amount_cents, MIN_CASH_TOPUP, MAX_CASH_TOPUP, `La recarga es de ${lempiras(MIN_CASH_TOPUP)} a ${lempiras(MAX_CASH_TOPUP)}`)
+  const db = c.env.DB
+  const earned = walletPoints(cents)
+  const id = crypto.randomUUID()
+  const now = new Date().toISOString()
+  const negocio = walletScope(c.env) === 'negocio'
+  // Todo o nada: el movimiento entra solo si el saldo no pasa del máximo, y el saldo y los puntos cambian solo si entró.
+  const statements =
+    negocio
+      ? [
+          db
+            .prepare('INSERT INTO wallet_balances (user_id, business_id, updated_at) VALUES (?, ?, ?) ON CONFLICT (user_id, business_id) DO NOTHING')
+            .bind(customer.id, business.id, now),
+          db
+            .prepare(
+              `INSERT INTO wallet_movements (id, user_id, kind, cents, points, business_id, note, created_at)
+               SELECT ?1, user_id, 'recarga', ?2, ?3, ?4, ?5, ?6 FROM wallet_balances WHERE user_id = ?7 AND business_id = ?4 AND balance_cents + ?2 <= ?8`,
+            )
+            .bind(id, cents, earned, business.id, CASH_TOPUP_NOTE, now, customer.id, MAX_BALANCE),
+          db
+            .prepare(
+              `UPDATE wallet_balances SET balance_cents = balance_cents + ?1, updated_at = ?2
+               WHERE user_id = ?3 AND business_id = ?4 AND changes() = 1 RETURNING balance_cents`,
+            )
+            .bind(cents, now, customer.id, business.id),
+          db.prepare('UPDATE wallets SET points = points + ?1, lifetime_points = lifetime_points + ?1 WHERE user_id = ?2 AND changes() = 1').bind(earned, customer.id),
+        ]
+      : [
+          db
+            .prepare(
+              `INSERT INTO wallet_movements (id, user_id, kind, cents, points, business_id, note, created_at)
+               SELECT ?1, user_id, 'recarga', ?2, ?3, ?4, ?5, ?6 FROM wallets WHERE user_id = ?7 AND balance_cents + ?2 <= ?8`,
+            )
+            .bind(id, cents, earned, business.id, CASH_TOPUP_NOTE, now, customer.id, MAX_BALANCE),
+          db
+            .prepare(
+              `UPDATE wallets SET balance_cents = balance_cents + ?1, points = points + ?2, lifetime_points = lifetime_points + ?2
+               WHERE user_id = ?3 AND changes() = 1 RETURNING balance_cents`,
+            )
+            .bind(cents, earned, customer.id),
+        ]
+  const results = await db.batch<Pick<Wallet, 'balance_cents'>>(statements)
+  const loaded = results[negocio ? 2 : 1].results[0]
+  if (!loaded) fail(409, `Su saldo no puede pasar de ${lempiras(MAX_BALANCE)}`)
+  return c.json({
+    loaded_cents: cents,
+    balance_cents: loaded.balance_cents,
+    points_earned: earned,
+    customer: { name: displayName(customer) },
+    movement: await movementById(db, id),
   })
 })

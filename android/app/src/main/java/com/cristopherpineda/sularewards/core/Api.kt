@@ -131,6 +131,36 @@ object Api {
     }
 }
 
+/** La billetera (api/src/billetera.ts): la del cliente en /me/wallet y la caja del negocio en /businesses/:id/wallet. */
+object WalletApi {
+    /** GET /me/wallet, o null si esta marca no tiene billetera (404). */
+    suspend fun mine(): MyWallet? = try {
+        Api.request<MyWallet>("GET", "/me/wallet")
+    } catch (e: ApiError) {
+        if (e.status == 404) null else throw e
+    }
+
+    /** type: «lempiras» o «puntos». */
+    suspend fun movements(type: String): List<WalletMovement> =
+        Api.request("GET", "/me/wallet/movements", query = mapOf("type" to type))
+
+    suspend fun payCode(): WalletPayCode = Api.request("POST", "/me/wallet/pay-code")
+
+    /** La recarga de prueba (solo si GET /me/wallet trae topup = «demo»). */
+    suspend fun demoTopup(amountCents: Int): WalletTopupResult =
+        Api.request("POST", "/me/wallet/topup", body = jsonOf("amount_cents" to amountCents, "method" to "demo"))
+
+    suspend fun lookup(businessId: String, code: String): WalletLookup =
+        Api.request("POST", "/businesses/$businessId/wallet/lookup", body = jsonOf("code" to code))
+
+    suspend fun charge(businessId: String, code: String, amountCents: Int): WalletChargeResult =
+        Api.request("POST", "/businesses/$businessId/wallet/charge", body = jsonOf("code" to code, "amount_cents" to amountCents))
+
+    /** Recarga en efectivo en caja (de L 10 a L 5,000). */
+    suspend fun cashTopup(businessId: String, code: String, amountCents: Int): WalletCashTopupResult =
+        Api.request("POST", "/businesses/$businessId/wallet/topup", body = jsonOf("code" to code, "amount_cents" to amountCents))
+}
+
 /** `jsonOf("name" to "Ana", "count" to 2)`: el cuerpo de una petición. Los null no se mandan. */
 fun jsonOf(vararg pairs: Pair<String, Any?>): JsonObject = JsonObject(
     pairs.mapNotNull { (key, value) ->

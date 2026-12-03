@@ -82,7 +82,7 @@ function Camera({ onWalletCode }: { onWalletCode: (code: string) => void }) {
       <h1 style={{ fontSize: 24 }}>{BRAND.wallet ? 'Escanea la tarjeta o el QR de pago' : 'Escanea la tarjeta del cliente'}</h1>
       <p className="muted" style={{ margin: 0 }}>
         {BRAND.wallet
-          ? 'Pídele que abra su tarjeta en el Wallet, o «Mi QR» en su app para pagar con su saldo, y apunta la cámara al QR.'
+          ? 'Pídele que abra su tarjeta en el Wallet, o «Mi QR» en su app para pagar con su saldo o recargar en efectivo, y apunta la cámara al QR.'
           : 'Pídele que abra su tarjeta en el Wallet y apunta la cámara al QR.'}
       </p>
       {error ? <p className="notice notice-error">{error}</p> : <video ref={video} playsInline muted />}

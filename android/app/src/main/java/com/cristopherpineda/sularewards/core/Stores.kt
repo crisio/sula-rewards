@@ -70,6 +70,7 @@ object Session {
     private fun forgetLocal() {
         BusinessStore.clear()
         WalletStore.clear()
+        BalanceStore.clear()
         AssistantStore.clear()
         Nav.reset()
         TokenStore.delete()
@@ -126,6 +127,31 @@ object WalletStore {
 
     fun clear() {
         cards = null
+        error = null
+    }
+}
+
+/** «Mi saldo»: la billetera del cliente (GET /me/wallet). wallet = null si la marca no la tiene o no ha cargado. */
+object BalanceStore {
+    var wallet by mutableStateOf<MyWallet?>(null)
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+
+    suspend fun refresh() {
+        try {
+            // 404: esta marca no tiene billetera y no se muestra nada.
+            wallet = WalletApi.mine()
+            error = null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.userMessage
+        }
+    }
+
+    fun clear() {
+        wallet = null
         error = null
     }
 }

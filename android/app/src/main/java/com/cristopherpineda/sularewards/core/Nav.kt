@@ -19,6 +19,12 @@ sealed interface Screen {
     /** Nombre y celular; si viene de «Unirme», al guardar se une al programa. */
     data class ProfileDetails(val joinSlug: String? = null, val joinProgramId: String? = null) : Screen
 
+    // Billetera del cliente («Mi saldo»): solo si la marca la tiene
+    data object MyBalance : Screen
+    data object PayQr : Screen
+    data object Statement : Screen
+    data object TopUp : Screen
+
     // Negocio (Mi negocio y Perfil)
     data class Program(val id: String) : Screen
     data class StaffCard(val id: String, val isNew: Boolean = false) : Screen
@@ -29,6 +35,8 @@ sealed interface Screen {
     data class EditBusiness(val business: Business) : Screen
     data class Promotions(val business: Business) : Screen
     data class NewPromotion(val business: Business) : Screen
+    /** La caja de la billetera: el código CPW1.… que escaneó el cajero. */
+    data class WalletRegister(val code: String) : Screen
 }
 
 /**

@@ -5,6 +5,7 @@
   "logoSmall": "Sellos · Puntos · Cashback",
   "demo": false,
   "appStore": true,
+  "wallet": true,
   "html": {
     "TITLE": "Sula Rewards",
     "DESCRIPTION": "Tarjetas de fidelidad en Apple Wallet y Google Wallet para comercios de San Pedro Sula: sellos, puntos, cashback y gift cards.",

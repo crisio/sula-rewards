@@ -20,6 +20,20 @@ object Fmt {
     /** 123450 → «L 1,234.50» */
     fun lempiras(cents: Int): String = "L " + DecimalFormat("#,##0.00", symbols).format(cents / 100.0)
 
+    /** Con signo, para el estado de cuenta: 2000 → «+L 20.00», -2000 → «−L 20.00». */
+    fun signedLempiras(cents: Int): String = when {
+        cents > 0 -> "+" + lempiras(cents)
+        cents < 0 -> "−" + lempiras(-cents)
+        else -> lempiras(0)
+    }
+
+    /** 40 → «+40 puntos», -1 → «−1 punto». */
+    fun signedPoints(points: Int): String {
+        val sign = if (points > 0) "+" else if (points < 0) "−" else ""
+        val n = kotlin.math.abs(points)
+        return "$sign${number(n)} ${if (n == 1) "punto" else "puntos"}"
+    }
+
     /** 1250 → «1,250» */
     fun number(n: Int): String = DecimalFormat("#,##0", symbols).format(n.toLong())
 

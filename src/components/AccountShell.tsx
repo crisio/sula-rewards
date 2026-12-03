@@ -39,6 +39,17 @@ export interface AccountContext {
 
 export const useAccount = () => useOutletContext<AccountContext>()
 
+/** Cómo funciona la billetera de esta marca. Si la API todavía no manda estos datos, es como ClinPays: un saldo para toda
+ * la red, recarga de prueba y transferencias. */
+export function walletRules(wallet: WalletSummary | null) {
+  return {
+    scope: wallet?.scope ?? 'red',
+    topup: wallet?.topup ?? 'demo',
+    transfer: wallet?.transfer ?? true,
+    balances: wallet?.balances ?? [],
+  }
+}
+
 /** El título de cada pantalla, con el regreso si no es una de la barra de abajo. */
 export function AccountTitle({ title, back, children }: { title: string; back?: { to: string; label: string }; children?: ReactNode }) {
   return (

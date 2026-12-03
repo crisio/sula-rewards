@@ -1,14 +1,22 @@
-// Caja: cobrar con el saldo de la billetera del cliente (su QR «CPW1.…» de la app, que vale 30 s). En el mismo paso la
-// API le suma el programa del negocio (sello, puntos o cashback) y aquí se ve el resultado.
+// Caja de la billetera, con el QR «CPW1.…» del cliente (de su app, vale 30 s). Dos acciones con control segmentado:
+// «Cobrar con saldo» (en el mismo paso la API le suma el programa del negocio: sello, puntos o cashback) y «Recargar
+// efectivo» (el cliente paga en efectivo y se le carga el saldo; en Sula ese saldo es de este negocio).
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useBusinesses } from '../lib/business'
 import { lempiras, num, parseLempiras } from '../lib/format'
-import type { WalletChargeResult, WalletLookup } from '../lib/types'
+import type { WalletCashTopUpResult, WalletChargeResult, WalletLookup } from '../lib/types'
 
 /** Los códigos de pago de la billetera empiezan así. */
 export const isWalletCode = (text: string) => text.startsWith('CPW1.')
+
+/** La recarga en efectivo: de L 10 a L 5,000 por vez, y un saldo de hasta L 20,000 (las reglas de la API). */
+const CASH_MIN_CENTS = 1_000
+const CASH_MAX_CENTS = 500_000
+const MAX_BALANCE_CENTS = 2_000_000
+
+type Mode = 'cobrar' | 'recargar'
 
 /** Cuándo vence el código (CPW1.<usuario>.<vence_ms>.<firma>), o null si no se puede leer. */
 function expiryOf(code: string) {
@@ -34,6 +42,8 @@ export default function WalletCharge({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<WalletChargeResult | null>(null)
+  const [mode, setMode] = useState<Mode>('cobrar')
+  const [loaded, setLoaded] = useState<WalletCashTopUpResult | null>(null)
   const [now, setNow] = useState(() => Date.now())
   // La cuenta regresiva solo si el reloj de este equipo coincide con el del servidor (si no, decide la API).
   const [expires] = useState(() => {
@@ -59,24 +69,35 @@ export default function WalletCharge({
 
   // La cuenta regresiva del código (no se necesita después de cobrar).
   useEffect(() => {
-    if (result || !expires) return
+    if (result || loaded || !expires) return
     const tick = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(tick)
-  }, [result, expires])
+  }, [result, loaded, expires])
 
   const cents = parseLempiras(amount)
   const left = expires ? Math.max(0, Math.ceil((expires - now) / 1000)) : null
   // También si la API dice que venció («Ese código ya venció…»).
   const expired = left === 0 || Boolean(error && /venci/i.test(error))
-  const short = lookup && cents !== null && cents > lookup.balance_cents
+  const short = mode === 'cobrar' && lookup && cents !== null && cents > lookup.balance_cents
+  // Al recargar: el monto por vez y el saldo máximo.
+  let cashProblem: string | null = null
+  if (mode === 'recargar' && cents !== null && lookup) {
+    if (cents < CASH_MIN_CENTS || cents > CASH_MAX_CENTS) cashProblem = `La recarga es de ${lempiras(CASH_MIN_CENTS)} a ${lempiras(CASH_MAX_CENTS)}.`
+    else if (lookup.balance_cents + cents > MAX_BALANCE_CENTS) cashProblem = `Su saldo no puede pasar de ${lempiras(MAX_BALANCE_CENTS)}.`
+  }
+  const perBusiness = lookup?.scope === 'negocio'
 
-  async function charge(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!current || cents === null) return
+    if (!current || cents === null || short || cashProblem) return
     setBusy(true)
     setError(null)
     try {
-      setResult(await api<WalletChargeResult>(`/businesses/${current.id}/wallet/charge`, { method: 'POST', json: { code, amount_cents: cents } }))
+      if (mode === 'cobrar') {
+        setResult(await api<WalletChargeResult>(`/businesses/${current.id}/wallet/charge`, { method: 'POST', json: { code, amount_cents: cents } }))
+      } else {
+        setLoaded(await api<WalletCashTopUpResult>(`/businesses/${current.id}/wallet/topup`, { method: 'POST', json: { code, amount_cents: cents } }))
+      }
       navigator.vibrate?.(80)
     } catch (err) {
       setError((err as Error).message)
@@ -84,16 +105,49 @@ export default function WalletCharge({
     setBusy(false)
   }
 
+  function choose(next: Mode) {
+    setMode(next)
+    setError(null)
+  }
+
   if (businessError) return <p className="notice notice-error">{businessError}</p>
   if (businesses && !current) {
     return (
       <div className="panel stack">
         <p className="muted" style={{ margin: 0 }}>
-          Primero crea tu negocio en el panel para cobrar con la billetera.
+          Primero crea tu negocio en el panel para cobrar o recargar con la billetera.
         </p>
         <Link className="btn btn-ghost" to="/panel">
           Ir al panel
         </Link>
+      </div>
+    )
+  }
+
+  if (loaded) {
+    return (
+      <div className="stack">
+        <h1 style={{ fontSize: 24 }}>Recarga lista</h1>
+        <section className="panel stack" aria-live="polite">
+          <p className="notice notice-success" style={{ margin: 0 }}>
+            Cargaste {lempiras(loaded.loaded_cents)} en efectivo al saldo de {loaded.customer.name}.
+          </p>
+          <dl className="acct-facts">
+            <div>
+              <dt>{perBusiness ? 'Su saldo aquí' : 'Su saldo'}</dt>
+              <dd>{lempiras(loaded.balance_cents)}</dd>
+            </div>
+            <div>
+              <dt>Puntos de su billetera</dt>
+              <dd>+{num(loaded.points_earned)}</dd>
+            </div>
+          </dl>
+          <div className="acct-actions">
+            <button type="button" className="btn btn-primary" onClick={() => onRescan('')}>
+              Escanear otro
+            </button>
+          </div>
+        </section>
       </div>
     )
   }
@@ -145,9 +199,13 @@ export default function WalletCharge({
   return (
     <div className="stack">
       <div>
-        <h1 style={{ fontSize: 24 }}>Cobrar con saldo</h1>
+        <h1 style={{ fontSize: 24 }}>{mode === 'cobrar' ? 'Cobrar con saldo' : 'Recargar efectivo'}</h1>
         <p className="muted" style={{ margin: 0 }}>
-          El cliente paga con el saldo de su billetera y en el mismo paso suma en tu programa.
+          {mode === 'cobrar'
+            ? 'El cliente paga con el saldo de su billetera y en el mismo paso suma en tu programa.'
+            : perBusiness
+              ? 'El cliente te paga en efectivo y le cargas ese saldo. Solo lo puede usar en tu negocio.'
+              : 'El cliente te paga en efectivo y le cargas ese saldo en su billetera.'}
         </p>
       </div>
       <section className="panel stack">
@@ -163,21 +221,38 @@ export default function WalletCharge({
           </>
         )}
         {lookup && (
-          <form className="stack" onSubmit={charge} noValidate>
+          <form className="stack" onSubmit={submit} noValidate>
             <div className="charge-who">
               <strong>{lookup.customer.name}</strong>
               <span className="small muted meta">
                 <span>Nivel {lookup.level.name}</span>
                 <span>
-                  Saldo <b className="acct-num">{lempiras(lookup.balance_cents)}</b>
+                  {perBusiness ? 'Saldo aquí' : 'Saldo'} <b className="acct-num">{lempiras(lookup.balance_cents)}</b>
                 </span>
               </span>
             </div>
+            <div className="seg" role="group" aria-label="Qué quieres hacer" style={{ justifySelf: 'start' }}>
+              <button type="button" aria-pressed={mode === 'cobrar'} onClick={() => choose('cobrar')}>
+                Cobrar con saldo
+              </button>
+              <button type="button" aria-pressed={mode === 'recargar'} onClick={() => choose('recargar')}>
+                Recargar efectivo
+              </button>
+            </div>
             <label className="field">
-              <span>Monto a cobrar</span>
+              <span>{mode === 'cobrar' ? 'Monto a cobrar' : 'Monto que recibes en efectivo'}</span>
               <span className="input-prefix">
                 <span>L</span>
-                <input className="input" inputMode="decimal" autoComplete="off" autoFocus placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <input
+                  className="input"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  autoFocus
+                  placeholder={mode === 'cobrar' ? '0.00' : 'De 10 a 5,000'}
+                  value={amount}
+                  aria-invalid={Boolean(short || cashProblem) || undefined}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
               </span>
             </label>
             {left !== null && !error && (
@@ -185,7 +260,13 @@ export default function WalletCharge({
                 {expired ? 'El código ya venció: pídele que abra su QR de nuevo y escanéalo otra vez.' : `El código vence en ${left} s.`}
               </p>
             )}
-            {short && <p className="notice notice-error" style={{ margin: 0 }}>No le alcanza: tiene {lempiras(lookup.balance_cents)}.</p>}
+            {short && <p className="notice notice-error" style={{ margin: 0 }}>No le alcanza: tiene {lempiras(lookup.balance_cents)}{perBusiness ? ' aquí' : ''}.</p>}
+            {cashProblem && <p className="notice notice-error" style={{ margin: 0 }}>{cashProblem}</p>}
+            {mode === 'recargar' && cents !== null && !cashProblem && (
+              <p className="small muted" style={{ margin: 0 }}>
+                Toca el botón solo cuando ya tengas el efectivo en la mano. Gana {num(Math.floor(cents / 1000))} {Math.floor(cents / 1000) === 1 ? 'punto' : 'puntos'}.
+              </p>
+            )}
             {error && (
               <p className="notice notice-error" style={{ margin: 0 }} role="alert">
                 {error}
@@ -195,9 +276,13 @@ export default function WalletCharge({
               <button type="button" className="btn btn-primary btn-big btn-block" onClick={() => onRescan(amount)}>
                 Escanear de nuevo
               </button>
-            ) : (
+            ) : mode === 'cobrar' ? (
               <button className="btn btn-primary btn-big btn-block" disabled={busy || cents === null || Boolean(short)}>
                 {busy ? 'Cobrando…' : cents !== null ? `Cobrar ${lempiras(cents)} con saldo` : 'Cobrar con saldo'}
+              </button>
+            ) : (
+              <button className="btn btn-primary btn-big btn-block" disabled={busy || cents === null || Boolean(cashProblem)}>
+                {busy ? 'Recargando…' : cents !== null && !cashProblem ? `Recibí ${lempiras(cents)} en efectivo` : 'Recargar efectivo'}
               </button>
             )}
           </form>

@@ -2748,6 +2748,53 @@ a.acct-row {
   gap: 2px;
 }
 
+/* El saldo en cada negocio (Sula) */
+h2.acct-label {
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+
+.acct-balance-row {
+  align-items: center;
+}
+
+.acct-merchant-link {
+  justify-self: start;
+  color: var(--muted);
+}
+
+/* Recargar en caja: los tres pasos */
+.acct-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+  display: grid;
+  gap: 14px;
+}
+
+.acct-steps li {
+  counter-increment: paso;
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+
+.acct-steps li::before {
+  content: counter(paso);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Estado de cuenta */
 .acct-seg {
   justify-self: start;

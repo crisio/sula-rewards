@@ -308,9 +308,26 @@ export interface WalletLevel {
   progress: number
 }
 
-/** GET /me/wallet */
-export interface WalletSummary {
+/** `red`: un solo saldo para toda la red (ClinPays). `negocio`: el saldo es de cada negocio (Sula: se carga en caja). */
+export type WalletScope = 'red' | 'negocio'
+
+/** El saldo del cliente en un negocio (solo con `scope` = `negocio`). */
+export interface WalletBusinessBalance {
+  business: { id: string; name: string; slug: string; logo_url: string | null }
   balance_cents: number
+}
+
+/** GET /me/wallet. `scope`, `topup`, `transfer` y `balances` pueden faltar en una API vieja: entonces es como ClinPays. */
+export interface WalletSummary {
+  /** En `negocio`, la suma de `balances`. */
+  balance_cents: number
+  scope?: WalletScope
+  /** `demo`: hay recarga de prueba. `caja`: solo se recarga en efectivo en caja. */
+  topup?: 'demo' | 'caja'
+  /** Si se puede enviar saldo a otro celular (solo en `red`). */
+  transfer?: boolean
+  /** En `negocio`, el saldo en cada negocio (el de más saldo primero); en `red`, vacío. */
+  balances?: WalletBusinessBalance[]
   /** Los disponibles. */
   points: number
   /** Los ganados en total: deciden el nivel. */
@@ -357,7 +374,9 @@ export interface TransferResult {
 /** POST /businesses/:id/wallet/lookup: quién está pagando, desde caja. */
 export interface WalletLookup {
   customer: { name: string }
+  /** Su saldo para pagar aquí (en `negocio`, el de este negocio). */
   balance_cents: number
+  scope?: WalletScope
   level: { name: string }
 }
 
@@ -370,6 +389,16 @@ export interface WalletChargeResult {
   card: StaffCard | null
   /** «+1 sello (5 de 8)», «+40 puntos», «+L 15.00 de cashback», o null. */
   loyalty: string | null
+}
+
+/** POST /businesses/:id/wallet/topup: recarga en efectivo en caja. */
+export interface WalletCashTopUpResult {
+  loaded_cents: number
+  /** Su saldo nuevo aquí. */
+  balance_cents: number
+  points_earned: number
+  customer: { name: string }
+  movement: WalletMovement
 }
 
 /** GET /public/promotions: las promociones vigentes de la red, con su negocio. */

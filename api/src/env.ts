@@ -11,10 +11,17 @@ export interface Env {
    */
   DEMO_OPEN?: string
   /**
-   * "true" solo en ClinPays Rewards: la billetera del cliente (src/billetera.ts) con saldo, puntos, niveles, el QR para
-   * pagar en caja y transferencias. Sin ella esas rutas responden 404.
+   * "true" en Sula Rewards y en ClinPays Rewards: la billetera del cliente (src/billetera.ts) con saldo, puntos, niveles
+   * y el QR para pagar y recargar en caja. Sin ella esas rutas responden 404.
    */
   WALLET_ENABLED?: string
+  /**
+   * Dónde vale el saldo de la billetera: "negocio" (Sula Rewards), el de cada negocio, cargado en efectivo en su caja y
+   * que solo se usa ahí; sin ella (o "red", ClinPays), un solo saldo para toda la red y transferencias.
+   */
+  WALLET_SCOPE?: string
+  /** "true" solo en ClinPays Rewards: la recarga de prueba (POST /me/wallet/topup, método «demo»). */
+  WALLET_DEMO_TOPUP?: string
   /** Correos de los operadores del back office (src/admin.ts), separados por comas. */
   ADMIN_EMAILS?: string
   /** Asistente de Claude en la app (src/assistant.ts) y MCP (src/mcp.ts). Sin la llave, el asistente no aparece. */
