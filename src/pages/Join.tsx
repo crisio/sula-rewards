@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { BrandMark } from '../components/Logo'
 import WalletCard from '../components/WalletCard'
 import { api } from '../lib/api'
+import { useAuth } from '../auth'
 import { formatDay, lempiras } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import type { CardView, Headline, PublicBusiness } from '../lib/types'
@@ -45,6 +46,23 @@ export default function Join() {
   const [formError, setFormError] = useState<string | null>(null)
 
   const program = business?.programs.find((p) => p.id === chosen) ?? business?.programs[0]
+  // Con sesión (la app del cliente): se une con su cuenta, en un toque, y la tarjeta queda en «Tus tarjetas».
+  const { user } = useAuth()
+  const withAccount = Boolean(user?.full_name && user?.phone)
+  const [useForm, setUseForm] = useState(false)
+
+  async function joinWithAccount() {
+    if (!program || !business) return
+    setBusy(true)
+    setFormError(null)
+    try {
+      const card = await api<{ id: string }>('/wallet/join', { method: 'POST', json: { slug: business.slug, program_id: program.id } })
+      navigate(`/tarjeta/${card.id}?nueva=1`, { replace: true })
+    } catch (err) {
+      setFormError((err as Error).message)
+      setBusy(false)
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -69,7 +87,7 @@ export default function Join() {
           <div className="center stack" style={{ gap: 4, justifyItems: 'center' }}>
             {business.logo_url ? <img className="biz-logo" src={business.logo_url} alt="" style={{ marginBottom: 4 }} /> : <BrandMark size={40} />}
             <h1 style={{ fontSize: 30 }}>{business.name}</h1>
-            <span className="muted">{[business.category, business.city].filter(Boolean).join(' · ')}</span>
+            <span className="muted">{[business.category, business.city].filter(Boolean).join(' en ')}</span>
           </div>
 
           {!program ? (
@@ -103,6 +121,21 @@ export default function Join() {
               <p className="center" style={{ margin: 0, fontWeight: 600 }}>
                 {pitch(program)}
               </p>
+              {withAccount && !useForm ? (
+                <div className="panel stack" data-tour="unirse">
+                  <h2>Únete gratis</h2>
+                  <p style={{ margin: 0 }}>
+                    Con tu cuenta de {user!.full_name}. La tarjeta queda junto a tus otras tarjetas.
+                  </p>
+                  {formError && <p className="notice notice-error">{formError}</p>}
+                  <button type="button" className="btn btn-primary btn-big" disabled={busy} onClick={joinWithAccount}>
+                    {busy ? 'Creando tu tarjeta…' : 'Unirme con mi cuenta'}
+                  </button>
+                  <button type="button" className="link-btn" style={{ justifySelf: 'start' }} onClick={() => setUseForm(true)}>
+                    Usar otro nombre o celular
+                  </button>
+                </div>
+              ) : (
               <form className="panel stack" onSubmit={submit} data-tour="unirse">
                 <h2>Únete gratis</h2>
                 <label className="field">
@@ -124,6 +157,7 @@ export default function Join() {
                   {business.name} guarda tu nombre y celular solo para tu tarjeta de cliente.
                 </p>
               </form>
+              )}
             </>
           )}
 

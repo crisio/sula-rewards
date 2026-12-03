@@ -88,6 +88,22 @@ del propio usuario. Todo es ficticio; se borra borrando los negocios o la cuenta
   cliente y la caja, y marca lo que hay que ver. Se empieza en el inicio, en entrar, en la guía o en la franja de la demo.
   Cada paso marca un elemento con `data-tour="…"`: si cambias esa pantalla, deja el atributo.
 
+## Billetera del cliente (ClinPays)
+
+Con `WALLET_ENABLED = "true"` en las vars de la API de la marca y `"wallet": true` en su `brand.json`
+(hoy solo ClinPays), el cliente tiene una cuenta en `/cuenta` (la web instalable como app):
+
+- **Saldo en lempiras** que recarga de L 200 a L 2,000 (hoy con pago de prueba: no se piden datos de tarjeta; la
+  recarga real se conecta a la pasarela de ClinPays), **puntos** (1 por cada L 10) y **niveles** (Bronce, Plata 2,000,
+  Oro 6,000, Platino 15,000), **estado de cuenta** (lempiras y puntos), **transferencias** por celular, **premios**
+  (la ruleta y las rifas de sus tarjetas) y los **comercios** de la red.
+- **Mi QR**: un código que cambia cada 30 segundos. En caja (Escanear tarjeta) se cobra con su saldo y, en el mismo
+  paso, se le suma el sello o los puntos del programa del comercio (si no tiene tarjeta ahí, se le crea).
+- API: `api/src/billetera.ts` (`/me/wallet…` y `/businesses/:id/wallet/lookup|charge`), migración
+  `0008_billetera.sql`. Web: `src/pages/account/`, `src/components/AccountShell.tsx` y `WalletCharge.tsx`.
+- Demo: «App del cliente» entra como Andrea Paz (`POST /demo/customer-session`); para transferir está Luis Mejía
+  (9999-0001). «Reiniciar datos» regresa las dos cuentas a como empiezan.
+
 ## Claude: asistente en la app y MCP
 
 - **Asistente** (`api/src/assistant.ts`): el dueño o el cliente le pregunta en la app (web: **Panel → Claude →
