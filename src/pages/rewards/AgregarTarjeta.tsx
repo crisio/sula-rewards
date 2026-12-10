@@ -129,14 +129,15 @@ export default function AgregarTarjeta() {
           </p>
         )}
         <p className="rx-or">o escribe los datos</p>
-        {/* autoComplete apagado: en la demo no queremos que el navegador ponga una tarjeta real */}
+        {/* Con autoComplete de tarjeta el teléfono ofrece su propio lector (en iPhone, «Escanear tarjeta» sobre el
+            teclado). Lo que se escriba o se escanee se queda en el teléfono: a la API solo va la marca y los últimos 4. */}
         <Field label="Número de tarjeta">
           <span className="rx-input-wrap">
             <input
               ref={numberRef}
               className="rx-input rx-num"
               inputMode="numeric"
-              autoComplete="off"
+              autoComplete="cc-number"
               placeholder="0000 0000 0000 0000"
               value={formatNumber(digits)}
               onChange={(e) => {
@@ -148,18 +149,20 @@ export default function AgregarTarjeta() {
           </span>
         </Field>
         <Field label="Nombre">
-          <input className="rx-input" autoComplete="off" autoCapitalize="characters" placeholder="Como sale en la tarjeta" value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} />
+          <input className="rx-input" autoComplete="cc-name" autoCapitalize="characters" placeholder="Como sale en la tarjeta" value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} />
         </Field>
         <div className="rx-pair">
           <Field label="Vencimiento" half>
             <input
               className="rx-input rx-num"
               inputMode="numeric"
-              autoComplete="off"
+              autoComplete="cc-exp"
               placeholder="MM/AA"
               value={exp}
               onChange={(e) => {
-                const d = e.target.value.replace(/\D/g, '').slice(0, 4)
+                // El autollenado del teléfono puede traer el año completo (03/2029).
+                const all = e.target.value.replace(/\D/g, '')
+                const d = (all.length === 6 ? all.slice(0, 2) + all.slice(4) : all).slice(0, 4)
                 setExp(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d)
               }}
             />
@@ -169,7 +172,7 @@ export default function AgregarTarjeta() {
               className="rx-input rx-num"
               inputMode="numeric"
               type="password"
-              autoComplete="off"
+              autoComplete="cc-csc"
               placeholder={amex ? '0000' : '000'}
               value={cvv}
               onFocus={() => setCvvFocus(true)}
