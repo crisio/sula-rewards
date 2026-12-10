@@ -24,15 +24,15 @@ function brandHtml(id: string): Plugin {
 }
 
 /**
- * El lector de tarjetas (Tesseract, src/components/CardScanner.tsx) servido desde la misma web, sin CDN: su worker, el
- * motor en WebAssembly y el idioma, en /ocr/. Así la foto de la tarjeta y el lector nunca dependen de otro sitio.
+ * El lector de tarjetas (PaddleOCR con ONNX Runtime, src/lib/cardOcr.ts) servido desde la misma web, sin CDN: los dos
+ * modelos y su lista de caracteres, en /ocr/ (el motor en WebAssembly lo pone Vite en assets/). Así la foto de la
+ * tarjeta y el lector nunca dependen de otro sitio.
  */
 function ocrAssets(): Plugin {
   const files: Record<string, string> = {
-    'worker.min.js': 'node_modules/tesseract.js/dist/worker.min.js',
-    'tesseract-core-simd-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
-    'tesseract-core-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js',
-    'eng.traineddata.gz': 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+    'det.onnx': 'node_modules/@gutenye/ocr-models/assets/ch_PP-OCRv4_det_infer.onnx',
+    'rec.onnx': 'node_modules/@gutenye/ocr-models/assets/ch_PP-OCRv4_rec_infer.onnx',
+    'keys.txt': 'node_modules/@gutenye/ocr-models/assets/ppocr_keys_v1.txt',
   }
   return {
     name: 'ocr-assets',
@@ -40,7 +40,8 @@ function ocrAssets(): Plugin {
       server.middlewares.use((req, res, next) => {
         const name = req.url?.split('?')[0].split('/ocr/')[1]
         if (!name || !files[name]) return next()
-        res.setHeader('content-type', name.endsWith('.js') ? 'text/javascript' : 'application/gzip')
+        const types: Record<string, string> = { mjs: 'text/javascript', wasm: 'application/wasm', txt: 'text/plain; charset=utf-8' }
+        res.setHeader('content-type', types[name.split('.').pop()!] ?? 'application/octet-stream')
         res.end(readFileSync(resolve(__dirname, files[name])))
       })
     },

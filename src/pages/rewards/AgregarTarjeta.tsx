@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth'
 import { BrandBadge, CardPreview, TEST_CARDS, brandOf, formatNumber } from '../../components/CardCheckout'
 import CardScanner, { type ScannedCard } from '../../components/CardScanner'
+import { loadCardOcr } from '../../lib/cardOcr'
 import { Icon, ProcessedBy, SubBar } from '../../components/RewardsApp'
 import { OPERATOR } from '../../brand'
 import { addMethod } from '../../lib/paymentMethods'
@@ -34,6 +35,11 @@ export default function AgregarTarjeta() {
   const [busy, setBusy] = useState(false)
   const alive = useRef(true)
   useEffect(() => () => void (alive.current = false), [])
+  // El lector de la cámara se empieza a bajar aquí, para que al tocar «Escanear tarjeta» ya esté listo.
+  useEffect(() => {
+    const t = window.setTimeout(() => void loadCardOcr().catch(() => undefined), 600)
+    return () => window.clearTimeout(t)
+  }, [])
 
   const brand = brandOf(digits)
   const amex = brand === 'amex'
