@@ -19,7 +19,8 @@ import { lempiras, normalizePhone } from './rules'
 //
 //   GET  /me/wallet                    → { balance_cents, points, lifetime_points, level, phone, scope, topup, transfer, balances }
 //   GET  /me/wallet/movements?type=    → los últimos 50 (lempiras | puntos)
-//   POST /me/wallet/topup              { amount_cents, method: "demo" }   (solo con WALLET_DEMO_TOPUP)
+//   POST /me/wallet/topup              { amount_cents, method: "demo" | "tarjeta", card?: { brand, last4 } }
+//                                      (solo con WALLET_DEMO_TOPUP; «tarjeta» es el checkout de prueba: nunca el número)
 //   POST /me/wallet/pay-code           → { code, expires_at }
 //   POST /me/wallet/transfer           { phone, amount_cents }            (solo en «red»)
 //   POST /businesses/:id/wallet/lookup { code }                (el dueño del negocio, en caja)
@@ -39,6 +40,23 @@ export const PAY_CODE_TTL = 30_000
 const PAY_PREFIX = 'CPW1'
 /** La nota de las recargas de prueba. */
 export const DEMO_TOPUP_NOTE = 'Pago de prueba (demo)'
+/** Las marcas de tarjeta del checkout de prueba. */
+const CARD_BRANDS: Record<string, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' }
+
+/**
+ * La nota de una recarga con tarjeta del checkout de prueba: «Visa terminada en 4242 (prueba)». La API solo recibe la
+ * marca y los últimos 4 dígitos: el número completo y el CVV se quedan en el teléfono (en la versión real los toma la
+ * pasarela de ClinPays y aquí solo llega su aprobación). Si llega algo que parece un número de tarjeta, se rechaza.
+ */
+export function cardTopupNote(card: unknown) {
+  const c = (card ?? {}) as Record<string, unknown>
+  const keys = Object.keys(c)
+  if (JSON.stringify(card ?? null).match(/\d{7,}/) || keys.some((k) => k !== 'brand' && k !== 'last4'))
+    fail(400, 'No mandes los datos completos de la tarjeta: solo la marca y los últimos 4 dígitos')
+  const brand = typeof c.brand === 'string' ? CARD_BRANDS[c.brand] : undefined
+  if (!brand || typeof c.last4 !== 'string' || !/^\d{4}$/.test(c.last4)) fail(400, 'Falta la tarjeta: su marca y los últimos 4 dígitos')
+  return `${brand} terminada en ${c.last4} (prueba)`
+}
 /** La nota de las recargas en efectivo en caja. */
 export const CASH_TOPUP_NOTE = 'Efectivo en caja'
 
@@ -264,7 +282,8 @@ billeteraRoutes.post('/topup', async (c) => {
   requireWallet(c)
   if (!demoTopup(c.env)) fail(403, 'Aquí la recarga se hace en caja: paga en efectivo y muestra tu QR')
   const body = await readBody(c)
-  if (body.method !== 'demo') fail(400, 'Por ahora solo se puede recargar con el pago de prueba')
+  if (body.method !== 'demo' && body.method !== 'tarjeta') fail(400, 'Por ahora solo se puede recargar con el pago de prueba')
+  const note = body.method === 'tarjeta' ? cardTopupNote(body.card) : DEMO_TOPUP_NOTE
   const cents = amount(body.amount_cents, MIN_TOPUP, MAX_TOPUP, `La recarga es de ${lempiras(MIN_TOPUP)} a ${lempiras(MAX_TOPUP)}`)
   const db = c.env.DB
   const userId = c.var.user.id
@@ -278,7 +297,7 @@ billeteraRoutes.post('/topup', async (c) => {
         `INSERT INTO wallet_movements (id, user_id, kind, cents, points, note, created_at)
          SELECT ?1, user_id, 'recarga', ?2, ?3, ?4, ?5 FROM wallets WHERE user_id = ?6 AND balance_cents + ?2 <= ?7`,
       )
-      .bind(id, cents, earned, DEMO_TOPUP_NOTE, new Date().toISOString(), userId, MAX_BALANCE),
+      .bind(id, cents, earned, note, new Date().toISOString(), userId, MAX_BALANCE),
     db
       .prepare(
         `UPDATE wallets SET balance_cents = balance_cents + ?1, points = points + ?2, lifetime_points = lifetime_points + ?2

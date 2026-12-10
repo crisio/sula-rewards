@@ -1,10 +1,11 @@
 // Recargar saldo. Donde el dinero es real (Sula, `topup` = `caja`) se recarga en efectivo en la caja del negocio: aquí
-// solo se explica cómo, y nunca aparece el pago de prueba. En ClinPays (`topup` = `demo`) hay pago de prueba (método
-// «demo»). En ningún caso se piden ni se guardan datos de tarjeta.
-import { useState, type FormEvent } from 'react'
+// solo se explica cómo, y nunca aparece el pago de prueba. En ClinPays (`topup` = `demo`) se paga con tarjeta en el
+// checkout de prueba de su pasarela (CardCheckout): el número y el CVV no salen del teléfono; a la API llegan solo la
+// marca y los últimos 4 dígitos.
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AccountTitle, LoadError, useAccount, walletRules } from '../../components/AccountShell'
-import { OPERATOR } from '../../brand'
+import CardCheckout, { type PaidCard } from '../../components/CardCheckout'
 import { api } from '../../lib/api'
 import { lempiras, num, parseLempiras } from '../../lib/format'
 import type { TopUpResult } from '../../lib/types'
@@ -22,9 +23,7 @@ function DemoTopUp() {
   const { wallet, setWallet, reloadWallet } = useAccount()
   const [preset, setPreset] = useState<number | null>(50_000)
   const [custom, setCustom] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [result, setResult] = useState<(TopUpResult & { amount: number }) | null>(null)
+  const [result, setResult] = useState<(TopUpResult & { amount: number; card: PaidCard; auth: string }) | null>(null)
 
   const cents = preset ?? (custom.trim() ? parseLempiras(custom) : null)
   let problem: string | null = null
@@ -33,32 +32,37 @@ function DemoTopUp() {
   else if (cents !== null && wallet && wallet.balance_cents + cents > MAX_BALANCE_CENTS)
     problem = `Tu saldo puede llegar hasta ${lempiras(MAX_BALANCE_CENTS)}. Hoy puedes recargar hasta ${lempiras(Math.max(0, MAX_BALANCE_CENTS - wallet.balance_cents))}.`
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (cents === null || problem) return
-    setBusy(true)
-    setError(null)
-    try {
-      const res = await api<TopUpResult>('/me/wallet/topup', { method: 'POST', json: { amount_cents: cents, method: 'demo' } })
-      setResult({ ...res, amount: cents })
-      setWallet((w) => (w ? { ...w, balance_cents: res.balance_cents, points: res.points, lifetime_points: w.lifetime_points + res.points_earned } : w))
-      // El nivel lo calcula la API: se pide otra vez.
-      void reloadWallet()
-    } catch (err) {
-      setError((err as Error).message)
-    }
-    setBusy(false)
+  // La recarga, ya aprobada la tarjeta (CardCheckout): si la API la rechaza, el error sale en el checkout.
+  async function pay(card: PaidCard) {
+    if (cents === null || problem) throw new Error('Revisa el monto.')
+    const res = await api<TopUpResult>('/me/wallet/topup', { method: 'POST', json: { amount_cents: cents, method: 'tarjeta', card } })
+    // El número de autorización del recibo (en la demo lo pone la app; en la real, la pasarela)
+    const auth = String(100000 + Math.floor(Math.random() * 900000))
+    setResult({ ...res, amount: cents, card, auth })
+    setWallet((w) => (w ? { ...w, balance_cents: res.balance_cents, points: res.points, lifetime_points: w.lifetime_points + res.points_earned } : w))
+    // El nivel lo calcula la API: se pide otra vez.
+    void reloadWallet()
   }
 
   if (result) {
     return (
       <div className="stack">
-        <AccountTitle title="Recarga lista" back={{ to: '/cuenta', label: 'Inicio' }} />
+        <AccountTitle title="Pago aprobado" back={{ to: '/cuenta', label: 'Inicio' }} />
         <section className="panel stack" aria-live="polite">
           <p className="notice notice-success" style={{ margin: 0 }}>
             ¡Listo! Recargaste {lempiras(result.amount)}.
           </p>
           <dl className="acct-facts">
+            <div>
+              <dt>Pagaste con</dt>
+              <dd>
+                {result.card.brand === 'amex' ? 'American Express' : result.card.brand === 'visa' ? 'Visa' : 'Mastercard'} {result.card.last4}
+              </dd>
+            </div>
+            <div>
+              <dt>Autorización</dt>
+              <dd>{result.auth}</dd>
+            </div>
             <div>
               <dt>Tu saldo</dt>
               <dd>{lempiras(result.balance_cents)}</dd>
@@ -96,7 +100,7 @@ function DemoTopUp() {
           'Elige cuánto quieres recargar.'
         )}
       </AccountTitle>
-      <form className="panel stack" onSubmit={submit} noValidate>
+      <section className="panel stack" aria-label="Cuánto recargas">
         <fieldset className="acct-fieldset">
           <legend>Monto</legend>
           <div className="acct-amounts" role="group" aria-label="Montos rápidos">
@@ -136,29 +140,17 @@ function DemoTopUp() {
             </span>
           </label>
         </fieldset>
-
-        <fieldset className="acct-fieldset">
-          <legend>Cómo pagas</legend>
-          <label className="acct-method">
-            <input type="radio" name="metodo" value="demo" checked readOnly />
-            <span>
-              <strong>Pago de prueba (demo)</strong>
-              <span className="small muted">No se cobra nada: sirve para probar la billetera. La recarga real será con la pasarela de {OPERATOR}.</span>
-            </span>
-          </label>
-        </fieldset>
-
         {problem && <p className="notice notice-error" style={{ margin: 0 }}>{problem}</p>}
         {!problem && cents !== null && (
           <p className="small" style={{ margin: 0 }}>
             Con esta recarga ganas <b className="acct-num">{num(pointsFor(cents))}</b> puntos.
           </p>
         )}
-        {error && <p className="notice notice-error" style={{ margin: 0 }} role="alert">{error}</p>}
-        <button className="btn btn-primary btn-big btn-block" disabled={busy || cents === null || Boolean(problem)}>
-          {busy ? 'Recargando…' : cents !== null && !problem ? `Recargar ${lempiras(cents)}` : 'Recargar'}
-        </button>
-      </form>
+      </section>
+      <section className="panel stack" aria-labelledby="como-pagas">
+        <h2 id="como-pagas">Paga con tarjeta</h2>
+        <CardCheckout cents={cents} disabled={Boolean(problem)} onPay={pay} />
+      </section>
     </div>
   )
 }

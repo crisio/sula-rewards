@@ -131,8 +131,8 @@ describe('billetera: saldo, puntos y niveles', () => {
       expect(res.status).toBe(400)
       expect(res.data.error).toBe('La recarga es de L 200.00 a L 2,000.00')
     }
-    // Solo el pago de prueba: nada de tarjetas.
-    for (const method of ['tarjeta', null, '']) {
+    // Solo el pago de prueba o el checkout de tarjeta de prueba (sin card, no).
+    for (const method of ['efectivo', null, '']) {
       const res = await topup(token, 50_000, method)
       expect(res.status).toBe(400)
       expect(res.data.error).toBe('Por ahora solo se puede recargar con el pago de prueba')
@@ -140,22 +140,38 @@ describe('billetera: saldo, puntos y niveles', () => {
     expect((await call('/me/wallet/topup', { method: 'POST', token, json: { amount_cents: 50_000 }, env: ON })).status).toBe(400)
     expect((await wallet(token)).data.balance_cents).toBe(50_000)
 
-    // Hasta L 20,000: 9 recargas de L 2,000 llegan a L 18,500; otra de L 2,000 se pasa.
+    // Checkout de tarjeta de prueba: solo la marca y los últimos 4 dígitos; el número completo o el CVV se rechazan.
+    const card = (c: unknown) =>
+      call('/me/wallet/topup', { method: 'POST', token, json: { amount_cents: 20_000, method: 'tarjeta', card: c }, env: ON })
+    const paid = await card({ brand: 'visa', last4: '4242' })
+    expect(paid.status).toBe(200)
+    expect(paid.data.movement.note).toBe('Visa terminada en 4242 (prueba)')
+    for (const bad of [
+      { brand: 'visa', last4: '4242', number: '4242424242424242' },
+      { brand: 'visa', last4: '4242', cvv: '123' },
+      { brand: 'visa', last4: '4242424242424242' },
+      { brand: 'diners', last4: '4242' },
+      { brand: 'visa' },
+      null,
+    ]) expect((await card(bad)).status).toBe(400)
+    expect((await wallet(token)).data.balance_cents).toBe(70_000)
+
+    // Hasta L 20,000: 9 recargas de L 2,000 llegan a L 18,700; otra de L 2,000 se pasa.
     for (let i = 0; i < 9; i++) expect((await topup(token, 200_000)).status).toBe(200)
     const over = await topup(token, 200_000)
     expect(over.status).toBe(409)
     expect(over.data.error).toBe('Tu saldo no puede pasar de L 20,000.00')
-    expect((await wallet(token)).data.balance_cents).toBe(1_850_000)
+    expect((await wallet(token)).data.balance_cents).toBe(1_870_000)
     // Justo al máximo sí entra.
-    const exact = await topup(token, 150_000)
-    expect(exact.data).toMatchObject({ balance_cents: 2_000_000, points_earned: 150 })
+    const exact = await topup(token, 130_000)
+    expect(exact.data).toMatchObject({ balance_cents: 2_000_000, points_earned: 130 })
 
-    // 50 + 9 × 200 + 150 = 2,000 puntos: Plata.
+    // 50 + 20 + 9 × 200 + 130 = 2,000 puntos: Plata.
     const w = (await wallet(token)).data
     expect(w).toMatchObject({ balance_cents: 2_000_000, points: 2000, lifetime_points: 2000 })
     expect(w.level).toEqual({ name: 'Plata', min: 2000, next: { name: 'Oro', min: 6000 }, progress: 0 })
     // La recarga que no entró no dejó movimiento.
-    expect((await movements(token)).data).toHaveLength(11)
+    expect((await movements(token)).data).toHaveLength(12)
   })
 })
 
