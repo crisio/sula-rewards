@@ -6,13 +6,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { OPERATOR } from '../brand'
 import { lempiras } from '../lib/format'
 
-export type CardBrand = 'visa' | 'mastercard' | 'amex'
+export type CardBrand = 'visa' | 'mastercard' | 'amex' | 'otra'
 export interface PaidCard {
   brand: CardBrand
   last4: string
 }
 
-export const BRAND_NAME: Record<CardBrand, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' }
+export const BRAND_NAME: Record<CardBrand, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', otra: 'Tarjeta' }
 
 /** Las tarjetas de prueba de la pasarela y lo que hace cada una. */
 export const TEST_CARDS: { number: string; label: string; outcome: 'ok' | 'rechazada' | '3ds' }[] = [
@@ -82,6 +82,7 @@ export function BrandBadge({ brand }: { brand: CardBrand | null }) {
       </span>
     )
   if (brand === 'amex') return <span className="cc-brand cc-brand-amex">AMEX</span>
+  if (brand === 'otra') return <span className="cc-brand cc-brand-otra">TARJETA</span>
   return <span className="cc-brand cc-brand-none" aria-hidden="true" />
 }
 
@@ -89,7 +90,8 @@ export function BrandBadge({ brand }: { brand: CardBrand | null }) {
 export function CardPreview({ digits, name, exp, cvv, flipped }: { digits: string; name: string; exp: string; cvv: string; flipped: boolean }) {
   const brand = brandOf(digits)
   const amex = brand === 'amex'
-  const shown = formatNumber((digits + '•'.repeat(amex ? 15 : 16)).slice(0, amex ? 15 : 16).replace(/[^\d•]/g, ''))
+  const size = amex ? 15 : Math.max(16, digits.length)
+  const shown = formatNumber((digits + '•'.repeat(size)).slice(0, size).replace(/[^\d•]/g, ''))
   return (
     <div className={`cc-card${flipped ? ' cc-flipped' : ''} cc-${brand ?? 'none'}`} aria-hidden="true">
       <div className="cc-face cc-front">

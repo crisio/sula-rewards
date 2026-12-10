@@ -41,7 +41,8 @@ const PAY_PREFIX = 'CPW1'
 /** La nota de las recargas de prueba. */
 export const DEMO_TOPUP_NOTE = 'Pago de prueba (demo)'
 /** Las marcas de tarjeta del checkout de prueba. */
-const CARD_BRANDS: Record<string, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' }
+// «otra»: cualquier otra tarjeta (en la demo se acepta cualquiera; la nota dice «Tarjeta terminada en …»).
+const CARD_BRANDS: Record<string, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', otra: 'Tarjeta' }
 
 /**
  * La nota de una recarga con tarjeta del checkout de prueba: «Visa terminada en 4242 (prueba)». La API solo recibe la

@@ -279,7 +279,7 @@ function CardTopUp() {
         <ProcessedBy />
         <p className="rx-secure">
           <Icon name="candado" size={16} stroke={2} />
-          Modo de prueba de {OPERATOR}: no se cobra nada. Guardamos solo la marca y los últimos 4 dígitos de tu tarjeta.
+          Demostración de {OPERATOR}: no se cobra nada y tus tarjetas no se guardan.
         </p>
       </div>
     </>

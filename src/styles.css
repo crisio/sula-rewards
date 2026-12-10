@@ -5185,3 +5185,13 @@ a.rx-banner {
   opacity: 0.85;
   margin-bottom: 8px;
 }
+.cc-brand-otra {
+  color: var(--rx-muted, var(--muted));
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.cc-card .cc-brand-otra {
+  color: #fff;
+  font-size: 13px;
+}

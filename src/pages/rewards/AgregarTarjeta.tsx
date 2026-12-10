@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth'
-import { BrandBadge, CardPreview, TEST_CARDS, brandOf, formatNumber, luhn } from '../../components/CardCheckout'
+import { BrandBadge, CardPreview, TEST_CARDS, brandOf, formatNumber } from '../../components/CardCheckout'
 import CardScanner, { type ScannedCard } from '../../components/CardScanner'
 import { Icon, ProcessedBy, SubBar } from '../../components/RewardsApp'
 import { OPERATOR } from '../../brand'
@@ -31,27 +31,18 @@ export default function AgregarTarjeta() {
   const [scanning, setScanning] = useState(false)
   const [scanned, setScanned] = useState(false)
   const [cvvFocus, setCvvFocus] = useState(false)
-  const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const alive = useRef(true)
   useEffect(() => () => void (alive.current = false), [])
 
   const brand = brandOf(digits)
   const amex = brand === 'amex'
-  const test = TEST_CARDS.find((t) => t.number === digits)
-  const [mm, yy] = exp.split('/').map(Number)
   const now = new Date()
-  const expired = !mm || !yy || mm > 12 || 2000 + yy < now.getFullYear() || (2000 + yy === now.getFullYear() && mm < now.getMonth() + 1)
+  const numberRef = useRef<HTMLInputElement>(null)
 
-  let problem: string | null = null
-  if (!brand) problem = 'Aceptamos Visa, Mastercard y American Express.'
-  else if (digits.length !== (amex ? 15 : 16) || !luhn(digits)) problem = 'Revisa el número de la tarjeta.'
-  else if (!test) problem = `Estás en el modo de prueba de ${OPERATOR}: usa una de las tarjetas de prueba.`
-  else if (!name.trim()) problem = 'Escribe el nombre como sale en la tarjeta.'
-  else if (exp.length !== 5 || expired) problem = 'Revisa la fecha de vencimiento (MM/AA).'
-  else if (cvv.length !== (amex ? 4 : 3)) problem = `El CVV son los ${amex ? 4 : 3} dígitos ${amex ? 'del frente' : 'de atrás'}.`
-  const complete = digits.length > 0 && name && exp && cvv
+  // Demostración: cualquier tarjeta sirve y siempre sale aprobada. Solo hace falta el número (13 a 19 dígitos).
+  const complete = digits.length >= 13
+  const cardBrand = brand ?? 'otra'
 
   const fillTest = (number: string) => {
     setDigits(number)
@@ -59,7 +50,6 @@ export default function AgregarTarjeta() {
     setExp(`12/${String((now.getFullYear() + 3) % 100).padStart(2, '0')}`)
     setCvv(brandOf(number) === 'amex' ? '1234' : '123')
     setScanned(false)
-    setError(null)
   }
 
   // Lo que leyó la cámara: el número y, si se pudo, el vencimiento. El nombre y el CVV los completa la persona.
@@ -70,26 +60,25 @@ export default function AgregarTarjeta() {
       if (!name) setName((user?.full_name ?? '').toUpperCase())
       setScanned(true)
       setScanning(false)
-      setError(null)
     },
     [name, user],
   )
 
   async function save(e: FormEvent) {
     e.preventDefault()
-    setTouched(true)
-    if (problem || !brand || busy) return
-    setError(null)
+    if (busy) return
+    // Sin número todavía: no hay error, solo se lleva al campo del número.
+    if (!complete) {
+      numberRef.current?.focus()
+      return
+    }
     setBusy(true)
-    // La pasarela verifica la tarjeta con el banco (en la demo, un momento de espera)
+    // La pasarela verifica la tarjeta con el banco (en la demo, un momento de espera y siempre aprobada)
     await new Promise((r) => setTimeout(r, 1300))
     if (!alive.current) return
     setBusy(false)
-    if (test?.outcome === 'rechazada') {
-      setError('Tu banco no aprobó esta tarjeta. Prueba con otra.')
-      return
-    }
-    const method = addMethod({ brand, last4: digits.slice(-4), name: name.trim(), verify: test?.outcome === '3ds' }, makeDefault)
+    const holder = name.trim() || (user?.full_name ?? '').toUpperCase()
+    const method = addMethod({ brand: cardBrand, last4: digits.slice(-4), name: holder, verify: false }, makeDefault)
     navigate('/cuenta/recargar', { replace: true, state: { added: method.id } })
   }
 
@@ -111,11 +100,11 @@ export default function AgregarTarjeta() {
 
         <details className="rx-testcards">
           <summary>
-            <strong>Modo de prueba</strong>
-            <span>Toca para usar una tarjeta de prueba. No se cobra nada.</span>
+            <strong>Tarjetas de ejemplo</strong>
+            <span>Es una demostración: cualquier tarjeta funciona. Toca para llenar una de ejemplo.</span>
           </summary>
           <div>
-            {TEST_CARDS.map((t) => (
+            {TEST_CARDS.filter((t) => t.outcome === 'ok').map((t) => (
               <button key={t.number} type="button" onClick={() => fillTest(t.number)}>
                 <BrandBadge brand={brandOf(t.number)} />
                 <span>
@@ -144,6 +133,7 @@ export default function AgregarTarjeta() {
         <Field label="Número de tarjeta">
           <span className="rx-input-wrap">
             <input
+              ref={numberRef}
               className="rx-input rx-num"
               inputMode="numeric"
               autoComplete="off"
@@ -151,10 +141,10 @@ export default function AgregarTarjeta() {
               value={formatNumber(digits)}
               onChange={(e) => {
                 const d = e.target.value.replace(/\D/g, '')
-                setDigits(d.slice(0, brandOf(d) === 'amex' ? 15 : 16))
+                setDigits(d.slice(0, brandOf(d) === 'amex' ? 15 : 19))
               }}
             />
-            {brand && <BrandBadge brand={brand} />}
+            {digits.length >= 4 && <BrandBadge brand={cardBrand} />}
           </span>
         </Field>
         <Field label="Nombre">
@@ -194,20 +184,10 @@ export default function AgregarTarjeta() {
         </label>
         <p className="rx-secure">
           <Icon name="candado" size={16} stroke={2} />
-          Pago seguro procesado por {OPERATOR}. No guardamos el número de tu tarjeta ni su CVV.
+          Demostración de {OPERATOR}: no se cobra nada y tu tarjeta no se guarda. El número y el CVV no salen de tu teléfono.
         </p>
-        {touched && problem && (
-          <p className="rx-error" role="alert">
-            {problem}
-          </p>
-        )}
-        {error && (
-          <p className="rx-error" role="alert">
-            {error}
-          </p>
-        )}
         <div className="rx-sticky">
-          <button className="rx-pill rx-pill-solid rx-pill-block" disabled={!complete || busy}>
+          <button className={`rx-pill rx-pill-solid rx-pill-block${complete ? "" : " rx-pill-pending"}`} disabled={busy}>
             Guardar cambios
           </button>
         </div>

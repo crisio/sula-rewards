@@ -10,13 +10,14 @@ export interface ScannedCard {
   exp: string | null
 }
 
-/** Un número de tarjeta válido dentro de una tira de dígitos (marca, largo y Luhn). */
+/** Un número de tarjeta válido dentro de una tira de dígitos (largo y Luhn), de cualquier marca. */
 function findNumber(digits: string): string | null {
   for (const len of [16, 15]) {
     for (let i = 0; i + len <= digits.length; i++) {
       const candidate = digits.slice(i, i + len)
-      const brand = brandOf(candidate)
-      if (brand && (brand === 'amex' ? len === 15 : len === 16) && luhn(candidate)) return candidate
+      // Amex son 15; las demás marcas, 16. Las tarjetas empiezan con 2 a 6.
+      const fits = brandOf(candidate) === 'amex' ? len === 15 : len === 16 && /^[2-6]/.test(candidate)
+      if (fits && luhn(candidate)) return candidate
     }
   }
   return null

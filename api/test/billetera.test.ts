@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { levelFor, payCode, readPayCode, walletPoints } from '../src/billetera'
+import { cardTopupNote, levelFor, payCode, readPayCode, walletPoints } from '../src/billetera'
 import { act, call, login, newCard, nextPhone, setupProgram } from './helpers'
 
 // Billetera de ClinPays (src/billetera.ts): un solo saldo para la red («red», sin WALLET_SCOPE) y recarga de prueba.
@@ -563,5 +563,14 @@ describe('billetera: demo del cliente', () => {
     expect((await call('/demo/reset', { method: 'POST', token, env: DEMO })).status).toBe(200)
     const other = await login('no-demo-billetera@test.hn')
     expect((await call('/demo/reset', { method: 'POST', token: other, env: DEMO })).status).toBe(403)
+  })
+})
+
+describe('nota de la recarga con tarjeta', () => {
+  it('acepta cualquier otra tarjeta como «Tarjeta» y sigue sin aceptar el número completo', () => {
+    expect(cardTopupNote({ brand: 'otra', last4: '1117' })).toBe('Tarjeta terminada en 1117 (prueba)')
+    expect(cardTopupNote({ brand: 'amex', last4: '0005' })).toBe('American Express terminada en 0005 (prueba)')
+    expect(() => cardTopupNote({ brand: 'otra', last4: '1117', number: '6011111111111117' })).toThrow()
+    expect(() => cardTopupNote({ brand: 'diners', last4: '1117' })).toThrow()
   })
 })
