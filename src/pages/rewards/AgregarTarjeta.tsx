@@ -1,19 +1,15 @@
-// Agregar método de pago: los datos de la tarjeta y la dirección de cobro, como en el checkout de la pasarela. En el modo
+// Agregar método de pago: solo lo del plástico (número, nombre, vencimiento y CVV), a mano o escaneando la tarjeta con la
+// cámara (CardScanner). En el modo
 // de prueba solo se aceptan las tarjetas de prueba (se llenan con un toque) y, al guardar, la tarjeta se «verifica» con
 // el banco. De la tarjeta solo se guardan en este teléfono la marca, los últimos 4 dígitos y el nombre (paymentMethods).
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth'
-import { BrandBadge, TEST_CARDS, brandOf, formatNumber, luhn } from '../../components/CardCheckout'
+import { BrandBadge, CardPreview, TEST_CARDS, brandOf, formatNumber, luhn } from '../../components/CardCheckout'
+import CardScanner, { type ScannedCard } from '../../components/CardScanner'
 import { Icon, ProcessedBy, SubBar } from '../../components/RewardsApp'
 import { OPERATOR } from '../../brand'
 import { addMethod } from '../../lib/paymentMethods'
-
-const COUNTRIES = ['Honduras', 'Guatemala', 'El Salvador', 'Nicaragua', 'Costa Rica', 'Panamá', 'República Dominicana']
-const DEPARTAMENTOS = [
-  'Atlántida', 'Choluteca', 'Colón', 'Comayagua', 'Copán', 'Cortés', 'El Paraíso', 'Francisco Morazán', 'Gracias a Dios',
-  'Intibucá', 'Islas de la Bahía', 'La Paz', 'Lempira', 'Ocotepeque', 'Olancho', 'Santa Bárbara', 'Valle', 'Yoro',
-]
 
 function Field({ label, children, half }: { label: string; children: React.ReactNode; half?: boolean }) {
   return (
@@ -31,11 +27,10 @@ export default function AgregarTarjeta() {
   const [name, setName] = useState('')
   const [exp, setExp] = useState('')
   const [cvv, setCvv] = useState('')
-  const [country, setCountry] = useState('')
-  const [region, setRegion] = useState('')
-  const [city, setCity] = useState('')
-  const [address, setAddress] = useState('')
   const [makeDefault, setMakeDefault] = useState(true)
+  const [scanning, setScanning] = useState(false)
+  const [scanned, setScanned] = useState(false)
+  const [cvvFocus, setCvvFocus] = useState(false)
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -56,25 +51,29 @@ export default function AgregarTarjeta() {
   else if (!name.trim()) problem = 'Escribe el nombre como sale en la tarjeta.'
   else if (exp.length !== 5 || expired) problem = 'Revisa la fecha de vencimiento (MM/AA).'
   else if (cvv.length !== (amex ? 4 : 3)) problem = `El CVV son los ${amex ? 4 : 3} dígitos ${amex ? 'del frente' : 'de atrás'}.`
-  else if (!country) problem = 'Elige el país.'
-  else if (!region.trim()) problem = country === 'Honduras' ? 'Elige el departamento.' : 'Escribe el departamento o provincia.'
-  else if (!city.trim()) problem = 'Escribe la ciudad.'
-  else if (!address.trim()) problem = 'Escribe la dirección.'
-  const complete = digits.length > 0 && name && exp && cvv && country && region && city && address
+  const complete = digits.length > 0 && name && exp && cvv
 
   const fillTest = (number: string) => {
     setDigits(number)
     setName(name || (user?.full_name ?? '').toUpperCase())
     setExp(`12/${String((now.getFullYear() + 3) % 100).padStart(2, '0')}`)
     setCvv(brandOf(number) === 'amex' ? '1234' : '123')
-    if (!country) {
-      setCountry('Honduras')
-      setRegion('Francisco Morazán')
-      setCity('Tegucigalpa')
-      setAddress('Col. Palmira, Av. República de Chile')
-    }
+    setScanned(false)
     setError(null)
   }
+
+  // Lo que leyó la cámara: el número y, si se pudo, el vencimiento. El nombre y el CVV los completa la persona.
+  const onScan = useCallback(
+    (card: ScannedCard) => {
+      setDigits(card.number)
+      if (card.exp) setExp(card.exp)
+      if (!name) setName((user?.full_name ?? '').toUpperCase())
+      setScanned(true)
+      setScanning(false)
+      setError(null)
+    },
+    [name, user],
+  )
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -97,6 +96,7 @@ export default function AgregarTarjeta() {
   return (
     <>
       <SubBar />
+      {scanning && <CardScanner onResult={onScan} onClose={() => setScanning(false)} />}
       {busy && (
         <div className="rx-overlay" role="status" aria-live="polite">
           <span className="rx-spinner" aria-hidden="true" />
@@ -127,6 +127,19 @@ export default function AgregarTarjeta() {
           </div>
         </details>
 
+        <CardPreview digits={digits} name={name} exp={exp} cvv={cvv} flipped={cvvFocus} />
+        <button type="button" className="rx-pill rx-pill-outline rx-pill-block rx-scan-btn" onClick={() => setScanning(true)}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10M7 9h3m4 0h3M7 15h6" />
+          </svg>
+          Escanear tarjeta
+        </button>
+        {scanned && (
+          <p className="rx-hint" role="status">
+            Leímos tu tarjeta. Revisa los datos y escribe el CVV{exp ? '' : ' y el vencimiento'}.
+          </p>
+        )}
+        <p className="rx-or">o escribe los datos</p>
         {/* autoComplete apagado: en la demo no queremos que el navegador ponga una tarjeta real */}
         <Field label="Número de tarjeta">
           <span className="rx-input-wrap">
@@ -169,47 +182,12 @@ export default function AgregarTarjeta() {
               autoComplete="off"
               placeholder={amex ? '0000' : '000'}
               value={cvv}
+              onFocus={() => setCvvFocus(true)}
+              onBlur={() => setCvvFocus(false)}
               onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, amex ? 4 : 3))}
             />
           </Field>
         </div>
-        <Field label="País">
-          <span className="rx-select">
-            <select
-              className="rx-input"
-              value={country}
-              onChange={(e) => {
-                setCountry(e.target.value)
-                setRegion('')
-              }}
-            >
-              <option value="">Selecciona el país</option>
-              {COUNTRIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </span>
-        </Field>
-        <Field label="Departamento">
-          {country === 'Honduras' || !country ? (
-            <span className="rx-select">
-              <select className="rx-input" value={region} onChange={(e) => setRegion(e.target.value)} disabled={!country}>
-                <option value="">Selecciona el departamento</option>
-                {DEPARTAMENTOS.map((d) => (
-                  <option key={d}>{d}</option>
-                ))}
-              </select>
-            </span>
-          ) : (
-            <input className="rx-input" placeholder="Departamento o provincia" value={region} onChange={(e) => setRegion(e.target.value.slice(0, 60))} />
-          )}
-        </Field>
-        <Field label="Ciudad">
-          <input className="rx-input" autoComplete="off" placeholder="Ciudad" value={city} onChange={(e) => setCity(e.target.value.slice(0, 60))} />
-        </Field>
-        <Field label="Dirección">
-          <input className="rx-input" autoComplete="off" placeholder="Dirección" value={address} onChange={(e) => setAddress(e.target.value.slice(0, 120))} />
-        </Field>
         <label className="rx-check-row">
           <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} />
           <span>Definir como método de pago predeterminado</span>

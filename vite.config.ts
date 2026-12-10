@@ -24,6 +24,35 @@ function brandHtml(id: string): Plugin {
 }
 
 /**
+ * El lector de tarjetas (Tesseract, src/components/CardScanner.tsx) servido desde la misma web, sin CDN: su worker, el
+ * motor en WebAssembly y el idioma, en /ocr/. Así la foto de la tarjeta y el lector nunca dependen de otro sitio.
+ */
+function ocrAssets(): Plugin {
+  const files: Record<string, string> = {
+    'worker.min.js': 'node_modules/tesseract.js/dist/worker.min.js',
+    'tesseract-core-simd-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+    'tesseract-core-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js',
+    'eng.traineddata.gz': 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+  }
+  return {
+    name: 'ocr-assets',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = req.url?.split('?')[0].split('/ocr/')[1]
+        if (!name || !files[name]) return next()
+        res.setHeader('content-type', name.endsWith('.js') ? 'text/javascript' : 'application/gzip')
+        res.end(readFileSync(resolve(__dirname, files[name])))
+      })
+    },
+    generateBundle() {
+      for (const [name, from] of Object.entries(files)) {
+        this.emitFile({ type: 'asset', fileName: `ocr/${name}`, source: readFileSync(resolve(__dirname, from)) })
+      }
+    },
+  }
+}
+
+/**
  * La web como app instalable (PWA): el manifest con el nombre, los colores y los íconos de la marca
  * (brands/<id>/icons/), y las etiquetas de index.html. El service worker es public/sw.js.
  */
@@ -92,7 +121,7 @@ export default defineConfig(({ mode }) => {
   const base = env.VITE_BASE || '/sula-rewards/'
   return {
     base,
-    plugins: [react(), brandHtml(brand), brandPwa(brand, base)],
+    plugins: [react(), brandHtml(brand), brandPwa(brand, base), ocrAssets()],
     resolve: { alias: { '@brand': brandDir(brand) } },
   }
 })

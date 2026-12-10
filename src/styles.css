@@ -5081,3 +5081,107 @@ a.rx-banner {
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--rx-ink-brand) 25%, transparent);
   }
 }
+
+/* Agregar tarjeta: la tarjeta dibujada, «Escanear tarjeta» y el lector con la cámara */
+.rx-addcard .cc-card {
+  margin: 0 auto 20px;
+}
+.rx-scan-btn {
+  margin-bottom: 6px;
+}
+.rx-or {
+  margin: 14px 0 18px;
+  text-align: center;
+  color: var(--rx-muted);
+  font-size: 15px;
+}
+.rx-scan {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #000;
+  color: #fff;
+}
+.rx-scan-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rx-scan-shade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 20px 120px;
+}
+.rx-scan-frame {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 460px);
+  aspect-ratio: 1.586;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 16px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55);
+}
+.rx-scan-frame.on {
+  border-color: #ffa152;
+}
+.rx-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: #ffa152;
+  opacity: 0;
+}
+.rx-scan-frame.on .rx-scan-line {
+  opacity: 0.9;
+  animation: rx-scanline 1.8s ease-in-out infinite alternate;
+}
+@keyframes rx-scanline {
+  to {
+    top: calc(100% - 2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rx-scan-frame.on .rx-scan-line {
+    animation: none;
+    top: 50%;
+  }
+}
+.rx-scan-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: calc(12px + env(safe-area-inset-top)) 12px 0;
+}
+.rx-scan-back {
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.rx-scan-help {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+  text-align: center;
+  font-family: 'Poppins', var(--font-sans);
+}
+.rx-scan-help strong {
+  font-size: 19px;
+}
+.rx-scan-help span {
+  max-width: 360px;
+  font-size: 15px;
+  opacity: 0.85;
+  margin-bottom: 8px;
+}
