@@ -5119,7 +5119,8 @@ a.rx-banner {
 .rx-scan-frame {
   position: relative;
   overflow: hidden;
-  width: min(100%, 460px);
+  /* Más chico que la pantalla: así la tarjeta queda a una distancia donde la cámara sí enfoca. */
+  width: min(80%, 400px);
   aspect-ratio: 1.586;
   border: 3px solid rgba(255, 255, 255, 0.85);
   border-radius: 16px;

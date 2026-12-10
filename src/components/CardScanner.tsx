@@ -87,6 +87,21 @@ function grayOf(px: Uint8ClampedArray, n: number, channel: Channel): Float32Arra
   return g
 }
 
+/** Qué tan nítida se ve la imagen: el borde fuerte típico (el 1 % más marcado de los cambios entre puntos vecinos),
+ * sobre grises con el contraste ya estirado. Una tarjeta enfocada da más de 35; una borrosa, menos de 22. */
+export function sharpness(g: Float32Array, w: number, h: number): number {
+  const hist = new Uint32Array(256)
+  let n = 0
+  for (let y = 0; y < h; y += 2)
+    for (let x = 0, i = y * w; x < w - 1; x++, i++) {
+      hist[Math.min(255, Math.abs(g[i + 1] - g[i]) | 0)]++
+      n++
+    }
+  let v = 255
+  for (let acc = 0; v > 0 && (acc += hist[v]) < n * 0.01; v--);
+  return v
+}
+
 /** Las franjas con texto de la tarjeta (filas con muchos bordes verticales), de la más marcada a la menos. */
 function textBands(g: Float32Array, w: number, h: number): { top: number; bottom: number; score: number }[] {
   const x0 = Math.round(w * 0.04)
@@ -215,6 +230,7 @@ export default function CardScanner({ onResult, onClose }: { onResult: (card: Sc
   const [stage, setStage] = useState<Stage>('abriendo')
   const [message, setMessage] = useState<string | null>(null)
   const [tries, setTries] = useState(0)
+  const [blur, setBlur] = useState(false)
   const done = useRef(false)
 
   useEffect(() => {
@@ -236,6 +252,7 @@ export default function CardScanner({ onResult, onClose }: { onResult: (card: Sc
     const expSeen = new Map<string, number>()
     let found: string | null = null
     let afterFound = 0
+    let blurRun = 0
 
     async function start() {
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -258,6 +275,11 @@ export default function CardScanner({ onResult, onClose }: { onResult: (card: Sc
         return
       }
       if (stopped) return stream.getTracks().forEach((t) => t.stop())
+      // Enfoque continuo donde el navegador lo deja escoger (en otros ya viene así).
+      void stream
+        .getVideoTracks()[0]
+        ?.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] })
+        .catch(() => undefined)
       const v = video.current!
       v.srcObject = stream
       await v.play().catch(() => undefined)
@@ -358,6 +380,14 @@ export default function CardScanner({ onResult, onClose }: { onResult: (card: Sc
         const ctx = canvas.getContext('2d', { willReadFrequently: true })!
         ctx.drawImage(v, sx, sy, sw, sh, 0, 0, w, h)
         const g = grayOf(ctx.getImageData(0, 0, w, h).data, w * h, CHANNELS[attempt++ % CHANNELS.length])
+        // Borrosa (muy cerca para que el teléfono enfoque, o moviéndose): no vale la pena leerla, se avisa y se espera.
+        const blurry = sharpness(g, w, h) < 24
+        blurRun = blurry ? blurRun + 1 : 0
+        setBlur(blurRun >= 3)
+        if (blurry) {
+          timer = window.setTimeout(loop, 120)
+          return
+        }
         // El número y el vencimiento van de la mitad para abajo: se leen las dos franjas de texto más marcadas de esa
         // parte. Si no se ve ninguna, se prueba donde suele ir el número.
         let bands = textBands(g, w, h).filter((b) => (b.top + b.bottom) / 2 > h * 0.3)
@@ -439,11 +469,13 @@ export default function CardScanner({ onResult, onClose }: { onResult: (card: Sc
         </strong>
         <span>
           {message ??
-            (stage === 'leyendo' && tries > 14
-              ? 'Sigue intentando: acércala hasta que llene el marco, sin reflejos y quieta. También puedes escribirla a mano.'
-              : stage === 'leyendo'
-                ? 'Mantenla quieta, con buena luz. La imagen no sale de tu teléfono.'
-                : 'Con buena luz y sin reflejos. La imagen no sale de tu teléfono.')}
+            (stage === 'leyendo' && blur
+              ? 'Se ve borrosa: aleja un poco la tarjeta (unos 20 cm) y mantenla quieta hasta que los números se vean nítidos.'
+              : stage === 'leyendo' && tries > 14
+                ? 'Sigue intentando: que llene el marco, nítida, quieta y sin reflejos. También puedes escribir los datos a mano.'
+                : stage === 'leyendo'
+                  ? 'Ponla a unos 20 cm, quieta y con buena luz. La imagen no sale de tu teléfono.'
+                  : 'Con buena luz y sin reflejos. La imagen no sale de tu teléfono.')}
         </span>
         {stage === 'leyendo' && (
           <span className="rx-scan-reading" aria-hidden="true">
