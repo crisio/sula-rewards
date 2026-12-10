@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useApi } from '../lib/useApi'
 import type { WalletSummary } from '../lib/types'
+import AccountTutorial from './AccountTutorial'
 import Logo from './Logo'
 
 /** Íconos de trazo de la billetera (24×24). */
@@ -134,6 +135,7 @@ export default function AccountShell() {
           <Outlet context={context} />
         </Suspense>
       </main>
+      <AccountTutorial wallet={wallet} />
       <nav className="acct-nav no-print" aria-label="Billetera">
         <div className="acct-nav-in">
           {TABS.map((tab) => (

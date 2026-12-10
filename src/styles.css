@@ -2977,3 +2977,398 @@ h2.acct-label {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* --- Tutorial de la app del cliente (AccountTutorial): pantallas que se deslizan la primera vez -------------------- */
+body.tut-open {
+  overflow: hidden;
+}
+.tut {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  display: flex;
+  justify-content: center;
+  overflow-y: auto;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+}
+.tut-in {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0 24px;
+  gap: 20px;
+}
+.tut-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+}
+.tut-count {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.tut-slide {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  animation: tut-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tut-slide h2 {
+  font-size: 30px;
+  line-height: 1.15;
+  margin: 12px 0 0;
+  letter-spacing: -0.01em;
+}
+.tut-slide p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.tut-slide p strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+@keyframes tut-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* El escenario de cada pantalla: un dibujo hecho con piezas de la app */
+.tut-stage {
+  position: relative;
+  height: 280px;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 18% 22%, color-mix(in srgb, var(--brand, var(--focus)) 26%, transparent), transparent 55%),
+    radial-gradient(circle at 85% 80%, color-mix(in srgb, var(--brand, var(--focus)) 18%, transparent), transparent 50%),
+    color-mix(in srgb, var(--brand, var(--focus)) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--brand, var(--focus)) 20%, var(--line));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow: hidden;
+}
+.tut-float {
+  animation: tut-float 4s ease-in-out infinite;
+}
+@keyframes tut-float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.tut-mark {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+}
+.tut-mini {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow);
+  min-width: 220px;
+}
+.tut-mini-sm {
+  min-width: 150px;
+}
+.tut-mini-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.tut-mini-big {
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.tut-mini-mid {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.tut-mini-note {
+  font-size: 13px;
+  color: var(--brand, var(--focus));
+  font-weight: 600;
+}
+.tut-mini-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tut-pill {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tut-pill-brand {
+  background: var(--brand, var(--ink));
+  color: var(--brand-ink, var(--bg));
+  border-color: transparent;
+}
+.tut-pill-wide {
+  text-align: center;
+  padding: 10px 12px;
+  margin-top: 4px;
+}
+.tut-chips {
+  display: flex;
+  gap: 6px;
+}
+.tut-chip {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tut-chip-on {
+  border-color: var(--brand, var(--focus));
+  background: color-mix(in srgb, var(--brand, var(--focus)) 12%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--brand, var(--focus));
+}
+.tut-cash {
+  width: 120px;
+  height: 72px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--success) 18%, var(--surface));
+  border: 2px solid color-mix(in srgb, var(--success) 55%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--success);
+  font-size: 15px;
+}
+.tut-cash strong {
+  font-size: 28px;
+}
+.tut-arrow {
+  font-size: 28px;
+  color: var(--muted);
+}
+.tut-qr {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  background: var(--surface);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.tut-qr-code {
+  width: 124px;
+  height: 124px;
+}
+.tut-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 26px;
+  border: 3px solid var(--brand, var(--focus));
+  animation: tut-pulse 2.4s ease-out infinite;
+}
+@keyframes tut-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+.tut-toast {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  animation: tut-pop 0.5s 0.5s both cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.tut-toast em {
+  font-style: normal;
+  color: color-mix(in srgb, var(--brand, var(--focus)) 60%, var(--bg));
+}
+.tut-toast-top {
+  bottom: auto;
+  top: 18px;
+}
+@keyframes tut-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.9);
+  }
+}
+.tut-levels {
+  min-width: 250px;
+  gap: 4px;
+}
+.tut-level {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 15px;
+  animation: tut-in 0.4s calc(var(--i) * 0.08s) both;
+}
+.tut-level-min {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.tut-level-on {
+  color: var(--ink);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--brand, var(--focus)) 12%, var(--surface));
+}
+.tut-level-on svg {
+  color: var(--brand, var(--focus));
+}
+.tut-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  margin-top: 6px;
+  overflow: hidden;
+}
+.tut-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand, var(--focus));
+  animation: tut-grow 1s 0.3s both ease-out;
+  transform-origin: left;
+}
+@keyframes tut-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.tut-spin {
+  width: 190px;
+  height: 190px;
+  animation: tut-rotate 6s cubic-bezier(0.25, 0.1, 0.2, 1) infinite;
+}
+.tut-wheel {
+  width: 100%;
+  height: 100%;
+}
+.tut-wheel-a {
+  fill: var(--brand, var(--focus));
+}
+.tut-wheel-b {
+  fill: color-mix(in srgb, var(--brand, var(--focus)) 30%, var(--surface));
+}
+.tut-wheel-rim {
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+.tut-wheel-hub {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+@keyframes tut-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  60%,
+  100% {
+    transform: rotate(1080deg);
+  }
+}
+.tut-phone {
+  width: 140px;
+  height: 230px;
+  border-radius: 28px;
+  border: 6px solid var(--ink);
+  background: color-mix(in srgb, var(--brand, var(--focus)) 14%, var(--surface));
+  padding: 22px 14px;
+}
+.tut-home-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.tut-home-grid > span {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.tut-home-grid > .tut-app-icon {
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 2px var(--brand, var(--focus));
+  animation: tut-pop-icon 0.6s 0.4s both cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes tut-pop-icon {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* Abajo: los puntos y los botones */
+.tut-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.tut-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  cursor: pointer;
+  transition: width 0.25s, background 0.25s;
+}
+.tut-dots button.on {
+  width: 24px;
+  background: var(--brand, var(--ink));
+}
+.tut-actions {
+  display: flex;
+  gap: 10px;
+}
+.tut-actions .btn-primary {
+  flex: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tut *,
+  .tut-slide {
+    animation: none !important;
+  }
+}

@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth'
 import { AccountIcon, BusinessThumb, LoadError, useAccount, walletRules } from '../../components/AccountShell'
+import { openAccountTutorial } from '../../components/AccountTutorial'
 import { InstallApp, ThemeSwitch } from '../../components/AppShell'
 import WalletCard from '../../components/WalletCard'
 import { formatDay, lempiras, num } from '../../lib/format'
@@ -206,6 +207,9 @@ function AppSettings() {
   return (
     <section className="panel stack" aria-labelledby="la-app">
       <h2 id="la-app">La app</h2>
+      <button type="button" className="btn btn-ghost" onClick={openAccountTutorial}>
+        Ver cómo funciona
+      </button>
       <ThemeSwitch />
       <InstallApp />
       {user && <p className="small muted" style={{ margin: 0 }}>Entraste como {user.email}</p>}
