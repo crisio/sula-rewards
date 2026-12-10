@@ -1,11 +1,11 @@
 // El marco del panel. En computadora y tablet (960 px o más): el menú fijo a la izquierda y el trabajo a la derecha.
 // En el teléfono el menú no se ve: cada página trae su barra de arriba (PanelBar), como antes.
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { BRAND } from '../brand'
 import { useBusinesses } from '../lib/business'
-import { isDemoUser } from '../lib/demo'
+import { isDemoCustomer, isDemoUser } from '../lib/demo'
 import { isInstalled, isSafari, useInstall } from '../lib/install'
 import { setTheme, useTheme, type Theme } from '../lib/theme'
 import { useApi } from '../lib/useApi'
@@ -185,6 +185,9 @@ function useWide() {
 
 export default function AppShell() {
   const wide = useWide()
+  const { user } = useAuth()
+  // El cliente de prueba no tiene panel: la app instalada abre en /panel y lo lleva a su billetera.
+  if (isDemoCustomer(user)) return <Navigate to="/cuenta" replace />
   return (
     <div className={`shell${wide ? ' shell-wide' : ''}`}>
       {wide && <Sidebar />}

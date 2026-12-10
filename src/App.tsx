@@ -31,6 +31,7 @@ const PayQr = lazy(() => import('./pages/account/PayQr'))
 const Transfer = lazy(() => import('./pages/account/Transfer'))
 const Prizes = lazy(() => import('./pages/account/Prizes'))
 const Merchants = lazy(() => import('./pages/account/Merchants'))
+const DemoApp = lazy(() => import('./pages/DemoApp'))
 
 function NeedsApi({ children }: { children: ReactNode }) {
   if (isConfigured) return children
@@ -59,6 +60,7 @@ export default function App() {
         <Route index element={<Landing />} />
         <Route path="entrar" element={<NeedsApi><Login /></NeedsApi>} />
         <Route path="guia" element={<Guide />} />
+        <Route path="app" element={<NeedsApi><DemoApp /></NeedsApi>} />
         <Route path="unete/:slug" element={<NeedsApi><Join /></NeedsApi>} />
         <Route path="tarjeta/:id" element={<NeedsApi><PublicCard /></NeedsApi>} />
         {/* El panel: con sesión y dentro del marco (menú a la izquierda en computadora y tablet) */}
