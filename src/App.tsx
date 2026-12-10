@@ -31,6 +31,14 @@ const PayQr = lazy(() => import('./pages/account/PayQr'))
 const Transfer = lazy(() => import('./pages/account/Transfer'))
 const Prizes = lazy(() => import('./pages/account/Prizes'))
 const Merchants = lazy(() => import('./pages/account/Merchants'))
+// La app del cliente de ClinPays (marcas con `walletHome`): otro diseño sobre la misma billetera
+const RewardsApp = lazy(() => import('./components/RewardsApp'))
+const RxInicio = lazy(() => import('./pages/rewards/Inicio'))
+const RxCuenta = lazy(() => import('./pages/rewards/Cuenta'))
+const RxRecargar = lazy(() => import('./pages/rewards/Recargar'))
+const RxAgregarTarjeta = lazy(() => import('./pages/rewards/AgregarTarjeta'))
+const RxMiQr = lazy(() => import('./pages/rewards/MiQr'))
+const RxEstado = lazy(() => import('./pages/rewards/Estado'))
 const DemoApp = lazy(() => import('./pages/DemoApp'))
 
 function NeedsApi({ children }: { children: ReactNode }) {
@@ -77,7 +85,20 @@ export default function App() {
           <Route path="bo/comercios/:id" element={<BoBusiness />} />
         </Route>
         {/* La app del cliente: con sesión, fuera del menú del panel, con su barra de abajo */}
-        {BRAND.wallet && (
+        {BRAND.wallet && BRAND.walletHome && (
+          <Route path="cuenta" element={<NeedsApi><Private><RewardsApp /></Private></NeedsApi>}>
+            <Route index element={<RxInicio />} />
+            <Route path="saldo" element={<RxCuenta />} />
+            <Route path="recargar" element={<RxRecargar />} />
+            <Route path="recargar/tarjeta" element={<RxAgregarTarjeta />} />
+            <Route path="estado" element={<RxEstado />} />
+            <Route path="qr" element={<RxMiQr />} />
+            <Route path="transferir" element={<Transfer />} />
+            <Route path="premios" element={<Prizes />} />
+            <Route path="comercios" element={<Merchants />} />
+          </Route>
+        )}
+        {BRAND.wallet && !BRAND.walletHome && (
           <Route path="cuenta" element={<NeedsApi><Private><AccountShell /></Private></NeedsApi>}>
             <Route index element={<AccountHome />} />
             <Route path="recargar" element={<TopUp />} />

@@ -22,9 +22,9 @@ function useVisible() {
   return visible
 }
 
-export default function PayQr() {
-  const { user } = useAuth()
-  const { wallet, reloadWallet } = useAccount()
+/** El código para pagar en caja: lo pide, lo renueva antes de que venza y lleva la cuenta regresiva. */
+export function usePayCode() {
+  const { reloadWallet } = useAccount()
   const visible = useVisible()
   const [code, setCode] = useState<string | null>(null)
   // Cuándo vence en el reloj de este teléfono (si su hora no coincide con la del servidor, se toman los 30 s).
@@ -86,6 +86,13 @@ export default function PayQr() {
   const fresh = Boolean(code) && now < expiresAt
   const renewIn = Math.max(0, Math.ceil((expiresAt - RENEW_BEFORE_MS - now) / 1000))
   const share = Math.max(0, Math.min(1, (expiresAt - RENEW_BEFORE_MS - now) / (ttl - RENEW_BEFORE_MS)))
+  return { code, fresh, error, visible, renewIn, share, fetchCode }
+}
+
+export default function PayQr() {
+  const { user } = useAuth()
+  const { wallet } = useAccount()
+  const { code, fresh, error, visible, renewIn, share, fetchCode } = usePayCode()
 
   return (
     <div className="stack">

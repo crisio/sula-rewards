@@ -5,9 +5,9 @@ import { formatDateTime, lempiras, num } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import type { WalletMovement } from '../../lib/types'
 
-type View = 'lempiras' | 'puntos'
+export type View = 'lempiras' | 'puntos'
 
-function title(m: WalletMovement) {
+export function title(m: WalletMovement) {
   switch (m.kind) {
     case 'recarga':
       // La recarga en efectivo en caja trae su negocio.
@@ -23,9 +23,9 @@ function title(m: WalletMovement) {
 
 /** +L 500.00 o −L 120.00 (con el signo de menos de verdad). */
 export const signedLempiras = (cents: number) => `${cents < 0 ? '−' : '+'}${lempiras(Math.abs(cents))}`
-const signedPoints = (points: number) => `${points < 0 ? '−' : '+'}${num(Math.abs(points))} ${Math.abs(points) === 1 ? 'punto' : 'puntos'}`
+export const signedPoints = (points: number) => `${points < 0 ? '−' : '+'}${num(Math.abs(points))} ${Math.abs(points) === 1 ? 'punto' : 'puntos'}`
 
-function MovementRow({ m, view }: { m: WalletMovement; view: View }) {
+export function MovementRow({ m, view }: { m: WalletMovement; view: View }) {
   const value = view === 'lempiras' ? m.cents : m.points
   return (
     <li className="list-item acct-row">

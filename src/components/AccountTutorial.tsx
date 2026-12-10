@@ -175,7 +175,7 @@ function buildSlides(wallet: WalletSummary | null, firstName: string | null): Sl
       title: 'Paga con tu QR',
       text: (
         <>
-          En caja abre <strong>Mi QR</strong> (el botón del centro, abajo) y muéstralo. Se cobra de tu saldo y, en el mismo
+          En caja abre <strong>Mi QR</strong> ({BRAND.walletHome ? 'el botón redondo, abajo a la derecha' : 'el botón del centro, abajo'}) y muéstralo. Se cobra de tu saldo y, en el mismo
           paso, te suman tus sellos o puntos de ese comercio. El código cambia cada 30 segundos para que nadie lo copie.
         </>
       ),

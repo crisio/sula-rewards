@@ -12,10 +12,10 @@ export interface PaidCard {
   last4: string
 }
 
-const BRAND_NAME: Record<CardBrand, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' }
+export const BRAND_NAME: Record<CardBrand, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' }
 
 /** Las tarjetas de prueba de la pasarela y lo que hace cada una. */
-const TEST_CARDS: { number: string; label: string; outcome: 'ok' | 'rechazada' | '3ds' }[] = [
+export const TEST_CARDS: { number: string; label: string; outcome: 'ok' | 'rechazada' | '3ds' }[] = [
   { number: '4242424242424242', label: 'Visa aprobada', outcome: 'ok' },
   { number: '5555555555554444', label: 'Mastercard aprobada', outcome: 'ok' },
   { number: '378282246310005', label: 'American Express aprobada', outcome: 'ok' },
@@ -23,7 +23,7 @@ const TEST_CARDS: { number: string; label: string; outcome: 'ok' | 'rechazada' |
   { number: '4000000000000002', label: 'Visa rechazada', outcome: 'rechazada' },
 ]
 /** El código que pide la verificación del banco en la demo. */
-const OTP = '123456'
+export const OTP = '123456'
 
 const SAVED_KEY = 'tarjeta-guardada'
 
@@ -72,7 +72,7 @@ function writeSaved(card: (PaidCard & { name: string }) | null) {
   }
 }
 
-function BrandBadge({ brand }: { brand: CardBrand | null }) {
+export function BrandBadge({ brand }: { brand: CardBrand | null }) {
   if (brand === 'visa') return <span className="cc-brand cc-brand-visa">VISA</span>
   if (brand === 'mastercard')
     return (
@@ -86,7 +86,7 @@ function BrandBadge({ brand }: { brand: CardBrand | null }) {
 }
 
 /** La tarjeta dibujada, que se llena mientras escribe y se voltea en el CVV. */
-function CardPreview({ digits, name, exp, cvv, flipped }: { digits: string; name: string; exp: string; cvv: string; flipped: boolean }) {
+export function CardPreview({ digits, name, exp, cvv, flipped }: { digits: string; name: string; exp: string; cvv: string; flipped: boolean }) {
   const brand = brandOf(digits)
   const amex = brand === 'amex'
   const shown = formatNumber((digits + '•'.repeat(amex ? 15 : 16)).slice(0, amex ? 15 : 16).replace(/[^\d•]/g, ''))
