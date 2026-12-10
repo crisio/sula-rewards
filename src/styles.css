@@ -5048,3 +5048,36 @@ a.rx-banner {
   width: 26px;
   height: 26px;
 }
+/* «Recargar» sin todo listo: se ve en espera, pero al tocarlo lleva a lo que falta */
+.rx-pill-pending {
+  background: var(--rx-off);
+  border-color: var(--rx-off);
+  color: var(--rx-off-ink);
+}
+.rx-anchor {
+  scroll-margin-top: 80px;
+}
+.rx-hint {
+  margin: -6px 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--rx-soft);
+  color: var(--rx-ink-brand);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rx-pulse {
+  animation: rx-pulse 0.8s ease-in-out 3;
+}
+@keyframes rx-pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--rx-ink-brand) 25%, transparent);
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rx-pulse {
+    animation: none;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--rx-ink-brand) 25%, transparent);
+  }
+}

@@ -2,7 +2,7 @@
 // «Agregar método de pago»). Es el modo de prueba de la pasarela de ClinPays: a la API llegan solo la marca y los últimos
 // 4 dígitos (POST /me/wallet/topup con method «tarjeta»). Donde el dinero es real (`topup` = `caja`) no se muestra:
 // queda la recarga en caja de siempre.
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LoadError, useAccount, walletRules } from '../../components/AccountShell'
 import { BRAND_NAME, BrandBadge, OTP, type PaidCard } from '../../components/CardCheckout'
@@ -83,6 +83,10 @@ function CardTopUp() {
   const [otp, setOtp] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<Done | null>(null)
+  // Si falta algo, «Recargar» no se apaga: lleva a lo que falta (el monto o «Agregar método de pago»).
+  const [hint, setHint] = useState(false)
+  const amountRef = useRef<HTMLInputElement>(null)
+  const methodsRef = useRef<HTMLHeadingElement>(null)
 
   const method = methods.find((m) => m.id === selected) ?? null
   const cents = amount.trim() ? parseLempiras(amount) : null
@@ -109,7 +113,18 @@ function CardTopUp() {
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!ready || !method) return
+    if (!ready || !method) {
+      if (cents === null || problem) {
+        amountRef.current?.focus()
+        amountRef.current?.select()
+        return
+      }
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      methodsRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+      setHint(true)
+      window.setTimeout(() => setHint(false), 2400)
+      return
+    }
     setError(null)
     setStage('procesando')
     // La pasarela autoriza con el banco (en la demo, un momento de espera)
@@ -195,6 +210,7 @@ function CardTopUp() {
         <label htmlFor="monto">¿Cuánto quieres recargar hoy?</label>
         <input
           id="monto"
+          ref={amountRef}
           className="rx-amount rx-num"
           inputMode="decimal"
           autoComplete="off"
@@ -206,7 +222,7 @@ function CardTopUp() {
         <span id="monto-ayuda" className="rx-band-help">
           {problem ?? (cents !== null ? `Ingresa un monto entre 200 y 2,000 lempiras. Ganas ${num(Math.floor(cents / 1000))} puntos.` : 'Ingresa un monto entre 200 y 2,000 lempiras')}
         </span>
-        <button className="rx-pill rx-pill-band" disabled={!ready}>
+        <button className={`rx-pill rx-pill-band${ready ? '' : ' rx-pill-pending'}`} aria-describedby="monto-ayuda">
           <Icon name="recargar" size={28} stroke={1.7} />
           Recargar
         </button>
@@ -218,7 +234,14 @@ function CardTopUp() {
             {error}
           </p>
         )}
-        <h2 className="rx-h2">Método de pago</h2>
+        <h2 className="rx-h2 rx-anchor" ref={methodsRef} id="metodo-pago">
+          Método de pago
+        </h2>
+        {hint && (
+          <p className="rx-hint" role="status">
+            Para recargar, agrega tu tarjeta aquí abajo{methods.length > 0 ? ' o elige una de tus tarjetas' : ''}.
+          </p>
+        )}
         {methods.length === 0 ? (
           <EmptyArt icon="tarjeta" title="Sin tarjeta" text="Por favor agrega un método de pago a tu cuenta" />
         ) : (
@@ -249,7 +272,7 @@ function CardTopUp() {
             ))}
           </div>
         )}
-        <button type="button" className="rx-pill rx-pill-outline rx-pill-block" onClick={() => navigate('/cuenta/recargar/tarjeta')}>
+        <button type="button" className={`rx-pill rx-pill-outline rx-pill-block${hint ? ' rx-pulse' : ''}`} onClick={() => navigate('/cuenta/recargar/tarjeta')}>
           <Icon name="mas" size={26} stroke={1.6} />
           Agregar método de pago
         </button>
