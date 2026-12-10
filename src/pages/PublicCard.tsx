@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import Qr from '../components/Qr'
 import WalletCard from '../components/WalletCard'
 import { AppleIcon, GoogleWalletIcon } from '../components/Icons'
+import AppBackBar from '../components/AppBackBar'
 import { BrandMark } from '../components/Logo'
 import PlayGames from '../components/PlayGames'
 import { BRAND } from '../brand'
@@ -62,6 +63,8 @@ export default function PublicCard() {
   )
 
   return (
+    <>
+    <AppBackBar />
     <main className="page narrow" style={{ paddingTop: 24 }}>
       <div className="stack">
         {params.get('nueva') && <p className="notice notice-success">¡Listo, {card.customer_name.split(' ')[0]}! Guarda tu tarjeta para tenerla siempre a la mano.</p>}
@@ -111,5 +114,6 @@ export default function PublicCard() {
         </Link>
       </div>
     </main>
+    </>
   )
 }

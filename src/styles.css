@@ -3686,7 +3686,7 @@ body.tut-open {
   padding-bottom: calc(124px + env(safe-area-inset-bottom));
 }
 .rx.rx-full {
-  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  padding-bottom: calc(110px + env(safe-area-inset-bottom));
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .rx {
@@ -3795,7 +3795,7 @@ body:has(.rx) {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 48px 1fr 48px;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   height: 68px;
   padding: 0 8px;
@@ -3808,6 +3808,11 @@ body:has(.rx) {
 }
 .rx-bell {
   position: relative;
+  justify-self: end;
+}
+.rx-topbar-left {
+  display: flex;
+  align-items: center;
 }
 .rx-badge {
   position: absolute;
@@ -4418,7 +4423,7 @@ a.rx-banner {
   font-size: 22px;
   font-weight: 700;
 }
-.rx-overlay span:last-child {
+.rx-overlay > span:not(.rx-spinner) {
   color: var(--rx-muted);
   font-size: 16px;
 }
@@ -4875,4 +4880,171 @@ a.rx-banner {
 }
 .rx-home-saldo .rx-figure > strong {
   font-size: clamp(22px, 6.4vw, 28px);
+}
+
+/* Sin traslapes: si la tarjeta es angosta (teléfonos de 390 px o menos), el botón baja a su propia fila */
+.rx-home-card,
+.rx-wallet-row-wrap {
+  container-type: inline-size;
+}
+.rx-home-saldo,
+.rx-wallet-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.rx-figure > strong {
+  overflow-wrap: anywhere;
+}
+@container (max-width: 380px) {
+  .rx-home-saldo {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .rx-home-saldo .rx-pill {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 48px;
+  }
+}
+@media (max-width: 440px) {
+  .rx-wallet-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 14px;
+  }
+  .rx-wallet-row .rx-pill {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 48px;
+  }
+}
+.rx-home-stats strong {
+  font-size: clamp(17px, 5vw, 22px);
+  overflow-wrap: anywhere;
+}
+.rx-home-stats a {
+  min-width: 0;
+}
+.rx-banner {
+  padding-right: 96px;
+}
+
+/* La marca en chico y el regreso visible */
+.rx-brandtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--brand, #f48020);
+}
+.rx-brandtag img {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+.rx-subbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.rx-subbar > :last-child {
+  justify-self: end;
+}
+.rx-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 12px 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rx-soft);
+  color: var(--rx-ink);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-backbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 60px;
+  padding: 0 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.app-backbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-backbar .rx-brandtag img {
+  height: 24px;
+}
+
+/* Pagos procesados por ClinPays */
+.rx-processed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--rx-line);
+  border-radius: 12px;
+  background: var(--rx-surface);
+}
+.rx-processed-by {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  color: var(--rx-muted);
+  font-size: 14px;
+}
+.rx-processed-by img {
+  height: 26px;
+  width: auto;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fff;
+}
+.rx-processed-cards {
+  display: flex;
+  gap: 8px;
+}
+.rx-processed-compact {
+  margin: 8px 0 18px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+}
+.rx-overlay .rx-processed-compact {
+  margin-top: 18px;
+}
+.rx-home-stats a {
+  gap: 8px;
+}
+.rx-home-stats strong {
+  font-size: clamp(15px, 4.1vw, 22px);
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.rx-home-stats .rx-coin,
+.rx-home-stats .rx-stat-star {
+  width: 26px;
+  height: 26px;
 }

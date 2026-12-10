@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import AppBackBar from '../components/AppBackBar'
 import { BrandMark } from '../components/Logo'
 import WalletCard from '../components/WalletCard'
 import { api } from '../lib/api'
@@ -79,6 +80,8 @@ export default function Join() {
   }
 
   return (
+    <>
+    <AppBackBar />
     <main className="page narrow" style={{ paddingTop: 24 }}>
       {error && <p className="notice notice-error">{error}</p>}
       {!business && !error && <p className="muted center">Cargando…</p>}
@@ -178,5 +181,6 @@ export default function Join() {
         </div>
       )}
     </main>
+    </>
   )
 }

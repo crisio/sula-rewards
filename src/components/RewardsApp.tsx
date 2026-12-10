@@ -9,10 +9,12 @@ import '@fontsource/poppins/latin-700.css'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { BRAND } from '../brand'
+import { BRAND, BRAND_LOGO, OPERATOR } from '../brand'
+import { BrandBadge } from './CardCheckout'
 import { useApi } from '../lib/useApi'
 import { formatDay } from '../lib/format'
 import type { Business, NetworkPromotion, WalletSummary } from '../lib/types'
+import { BrandTag } from './AppBackBar'
 import type { AccountContext } from './AccountShell'
 import { BusinessThumb } from './AccountShell'
 import AccountTutorial, { openAccountTutorial } from './AccountTutorial'
@@ -174,18 +176,39 @@ export function EmptyArt({ icon, title, text }: { icon: 'tarjeta' | 'estado'; ti
   )
 }
 
+/** «Pagos procesados por ClinPays» con su logo y las tarjetas que acepta: va en todo lo que cobra con tarjeta. */
+export function ProcessedBy({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={`rx-processed${compact ? ' rx-processed-compact' : ''}`}>
+      <span className="rx-processed-by">
+        <span>Pagos procesados por</span>
+        {BRAND.logo === 'image' ? <img src={BRAND_LOGO} alt={OPERATOR} /> : <strong>{OPERATOR}</strong>}
+      </span>
+      <span className="rx-processed-cards" aria-label="Aceptamos Visa, Mastercard y American Express">
+        <BrandBadge brand="visa" />
+        <BrandBadge brand="mastercard" />
+        <BrandBadge brand="amex" />
+      </span>
+    </div>
+  )
+}
+
 /** La barra de arriba de las pantallas que se abren encima (recargar, el QR, el estado): ‹ para regresar y ✕ para salir. */
 export function SubBar({ close = true, back }: { close?: boolean; back?: string }) {
   const navigate = useNavigate()
   return (
     <header className="rx-subbar no-print">
-      <button type="button" className="rx-iconbtn" aria-label="Regresar" onClick={() => (back ? navigate(back) : window.history.length > 1 ? navigate(-1) : navigate('/cuenta'))}>
-        <Icon name="atras" size={28} stroke={1.6} />
+      <button type="button" className="rx-back" onClick={() => (back ? navigate(back) : window.history.length > 1 ? navigate(-1) : navigate('/cuenta'))}>
+        <Icon name="atras" size={26} stroke={2} />
+        <span>Regresar</span>
       </button>
-      {close && (
+      <BrandTag />
+      {close ? (
         <Link className="rx-iconbtn" to="/cuenta" aria-label="Cerrar">
-          <Icon name="cerrar" size={28} stroke={1.6} />
+          <Icon name="cerrar" size={26} stroke={1.8} />
         </Link>
+      ) : (
+        <span className="rx-subbar-spacer" aria-hidden="true" />
       )}
     </header>
   )
@@ -295,15 +318,24 @@ function NewsSheet({ open, onClose, promotions }: { open: boolean; onClose: () =
 
 /** La cabecera de color de Inicio y Cuenta: ⋮ (menú), el nombre de la app y la campana (avisos). */
 export function TopBar() {
+  const navigate = useNavigate()
+  const home = useLocation().pathname.replace(/\/$/, '') === '/cuenta'
   const [sheet, setSheet] = useState<'menu' | 'avisos' | null>(null)
   const { data: promotions } = useApi<NetworkPromotion[]>('/public/promotions')
   const count = promotions?.length ?? 0
   return (
     <>
       <header className="rx-topbar no-print">
-        <button type="button" className="rx-iconbtn" aria-label="Menú" onClick={() => setSheet('menu')}>
-          <Icon name="menu" size={26} />
-        </button>
+        <span className="rx-topbar-left">
+          {!home && (
+            <button type="button" className="rx-iconbtn" aria-label="Regresar" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/cuenta'))}>
+              <Icon name="atras" size={26} stroke={2.2} />
+            </button>
+          )}
+          <button type="button" className="rx-iconbtn" aria-label="Menú" onClick={() => setSheet('menu')}>
+            <Icon name="menu" size={26} />
+          </button>
+        </span>
         <span className="rx-topbar-title">{BRAND.name}</span>
         <button type="button" className="rx-iconbtn rx-bell" aria-label={count ? `Avisos: ${count}` : 'Avisos'} onClick={() => setSheet('avisos')}>
           <Icon name="campana" size={26} />

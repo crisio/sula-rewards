@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LoadError, useAccount, walletRules } from '../../components/AccountShell'
 import { BRAND_NAME, BrandBadge, OTP, type PaidCard } from '../../components/CardCheckout'
-import { CoinL, EmptyArt, Icon, SubBar } from '../../components/RewardsApp'
+import { CoinL, EmptyArt, Icon, ProcessedBy, SubBar } from '../../components/RewardsApp'
 import { OPERATOR } from '../../brand'
 import { api } from '../../lib/api'
 import { lempiras, num, parseLempiras } from '../../lib/format'
@@ -28,6 +28,7 @@ function Processing({ text }: { text: string }) {
       <span className="rx-spinner" aria-hidden="true" />
       <strong>Procesando tu pago</strong>
       <span>{text}</span>
+      <ProcessedBy compact />
     </div>
   )
 }
@@ -42,6 +43,7 @@ function Receipt({ done }: { done: Done }) {
         </span>
         <h1 className="rx-title rx-title-bold">¡Recarga exitosa!</h1>
         <strong className="rx-receipt-amount rx-num">{lempiras(done.amount)}</strong>
+        <ProcessedBy compact />
         <dl className="rx-facts">
           <div>
             <dt>Pagaste con</dt>
@@ -139,6 +141,7 @@ function CardTopUp() {
       <>
         <SubBar close={false} />
         <form className="rx-body rx-page rx-verify" onSubmit={verify}>
+          <ProcessedBy compact />
           <BrandBadge brand={method.brand} />
           <h1 className="rx-title rx-title-bold">Verificación de tu banco</h1>
           <p className="rx-lead">
@@ -250,6 +253,7 @@ function CardTopUp() {
           <Icon name="mas" size={26} stroke={1.6} />
           Agregar método de pago
         </button>
+        <ProcessedBy />
         <p className="rx-secure">
           <Icon name="candado" size={16} stroke={2} />
           Modo de prueba de {OPERATOR}: no se cobra nada. Guardamos solo la marca y los últimos 4 dígitos de tu tarjeta.

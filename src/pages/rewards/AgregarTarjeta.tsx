@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth'
 import { BrandBadge, TEST_CARDS, brandOf, formatNumber, luhn } from '../../components/CardCheckout'
-import { Icon, SubBar } from '../../components/RewardsApp'
+import { Icon, ProcessedBy, SubBar } from '../../components/RewardsApp'
 import { OPERATOR } from '../../brand'
 import { addMethod } from '../../lib/paymentMethods'
 
@@ -102,10 +102,12 @@ export default function AgregarTarjeta() {
           <span className="rx-spinner" aria-hidden="true" />
           <strong>Verificando tu tarjeta</strong>
           <span>Con tu banco, a través de {OPERATOR}…</span>
+          <ProcessedBy compact />
         </div>
       )}
       <form className="rx-body rx-page rx-addcard" onSubmit={save} noValidate>
         <h1 className="rx-title">Agregar método de pago</h1>
+        <ProcessedBy />
 
         <details className="rx-testcards">
           <summary>
@@ -212,14 +214,6 @@ export default function AgregarTarjeta() {
           <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} />
           <span>Definir como método de pago predeterminado</span>
         </label>
-        <div className="rx-accept">
-          <span>Aceptamos</span>
-          <span className="rx-accept-logos">
-            <BrandBadge brand="visa" />
-            <BrandBadge brand="mastercard" />
-            <BrandBadge brand="amex" />
-          </span>
-        </div>
         <p className="rx-secure">
           <Icon name="candado" size={16} stroke={2} />
           Pago seguro procesado por {OPERATOR}. No guardamos el número de tu tarjeta ni su CVV.
