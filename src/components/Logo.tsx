@@ -26,7 +26,7 @@ export default function Logo({ to = '/' }: { to?: string }) {
       <Link to={to} className="logo" aria-label={`${BRAND.name}, inicio`}>
         <img src={BRAND_LOGO} alt="" />
         <span>
-          <span className="logo-rewards">Rewards</span>
+          <span className="logo-rewards">{BRAND.logoText ?? 'Rewards'}</span>
           <small>{BRAND.logoSmall}</small>
         </span>
       </Link>

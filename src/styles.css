@@ -3677,6 +3677,10 @@ body.tut-open {
   --rx-error: #b42318;
   --rx-error-bg: #fdecea;
   --rx-shade: rgba(255, 255, 255, 0.96);
+  --rx-banner-1: linear-gradient(135deg, #f48020 0%, #c9600c 60%, #8f4206 100%);
+  --rx-banner-2: linear-gradient(135deg, #7a1f12 0%, #b8371b 55%, #f48020 100%);
+  /* El acento de la marca en la app (el marco del escáner, lo leído). */
+  --rx-accent: #ffa152;
   max-width: 520px;
   margin: 0 auto;
   min-height: 100dvh;
@@ -3801,10 +3805,20 @@ body:has(.rx) {
   padding: 0 8px;
 }
 .rx-topbar-title {
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
   font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.rx-topbar-title img {
+  width: 34px;
+  height: 34px;
+  flex: none;
 }
 .rx-bell {
   position: relative;
@@ -4006,10 +4020,10 @@ a.rx-banner {
   margin-top: 28px;
 }
 .rx-banner-1 {
-  background: linear-gradient(135deg, #f48020 0%, #c9600c 60%, #8f4206 100%);
+  background: var(--rx-banner-1);
 }
 .rx-banner-2 {
-  background: linear-gradient(135deg, #7a1f12 0%, #b8371b 55%, #f48020 100%);
+  background: var(--rx-banner-2);
 }
 .rx-banner-wait {
   margin-top: 28px;
@@ -4934,7 +4948,7 @@ a.rx-banner {
   justify-self: center;
   font-weight: 700;
   font-size: 14px;
-  color: var(--brand, #f48020);
+  color: var(--rx-ink-brand, var(--brand));
 }
 .rx-brandtag img {
   height: 22px;
@@ -5127,7 +5141,7 @@ a.rx-banner {
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55);
 }
 .rx-scan-frame.on {
-  border-color: #ffa152;
+  border-color: var(--rx-accent, #ffa152);
 }
 .rx-scan-line {
   position: absolute;
@@ -5135,7 +5149,7 @@ a.rx-banner {
   right: 0;
   top: 0;
   height: 2px;
-  background: #ffa152;
+  background: var(--rx-accent, #ffa152);
   opacity: 0;
 }
 .rx-scan-frame.on .rx-scan-line {
@@ -5226,7 +5240,7 @@ a.rx-banner {
 }
 .rx-scan-box.numero,
 .rx-scan-box.fecha {
-  border-color: #ffa152;
+  border-color: var(--rx-accent, #ffa152);
 }
 .rx-scan-box.numero b {
   font-size: 18px;

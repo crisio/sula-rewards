@@ -8,7 +8,7 @@ export function BrandTag() {
   return (
     <span className="rx-brandtag" aria-label={BRAND.name}>
       {BRAND.logo === 'image' ? <img src={BRAND_LOGO} alt="" /> : null}
-      <span>{BRAND.logo === 'image' ? 'Rewards' : BRAND.name}</span>
+      <span>{BRAND.logo === 'image' ? (BRAND.logoText ?? 'Rewards') : BRAND.name}</span>
     </span>
   )
 }

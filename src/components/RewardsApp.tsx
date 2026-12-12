@@ -9,7 +9,7 @@ import '@fontsource/poppins/latin-700.css'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { BRAND, BRAND_LOGO, OPERATOR } from '../brand'
+import { BRAND, BRAND_MARK, OPERATOR, OPERATOR_LOGO } from '../brand'
 import { BrandBadge } from './CardCheckout'
 import { useApi } from '../lib/useApi'
 import { formatDay } from '../lib/format'
@@ -182,7 +182,7 @@ export function ProcessedBy({ compact = false }: { compact?: boolean }) {
     <div className={`rx-processed${compact ? ' rx-processed-compact' : ''}`}>
       <span className="rx-processed-by">
         <span>Pagos procesados por</span>
-        {BRAND.logo === 'image' ? <img src={BRAND_LOGO} alt={OPERATOR} /> : <strong>{OPERATOR}</strong>}
+        {OPERATOR_LOGO ? <img src={OPERATOR_LOGO} alt={OPERATOR} /> : <strong>{OPERATOR}</strong>}
       </span>
       <span className="rx-processed-cards" aria-label="Aceptamos Visa, Mastercard y American Express">
         <BrandBadge brand="visa" />
@@ -336,7 +336,10 @@ export function TopBar() {
             <Icon name="menu" size={26} />
           </button>
         </span>
-        <span className="rx-topbar-title">{BRAND.name}</span>
+        <span className="rx-topbar-title">
+          {BRAND.logo === 'image' && <img src={BRAND_MARK} alt="" />}
+          {BRAND.name}
+        </span>
         <button type="button" className="rx-iconbtn rx-bell" aria-label={count ? `Avisos: ${count}` : 'Avisos'} onClick={() => setSheet('avisos')}>
           <Icon name="campana" size={26} />
           {count > 0 && <span className="rx-badge">{count > 9 ? '9+' : count}</span>}

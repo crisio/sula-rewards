@@ -1,18 +1,20 @@
 {
   "id": "clinpays",
-  "name": "ClinPays Rewards",
+  "name": "Turbo-Cash",
   "logo": "image",
-  "logoSmall": "Recompensas para todos",
+  "logoSmall": "Recompensas que despegan",
+  "logoText": "Turbo-Cash",
+  "operator": "ClinPays",
   "demo": true,
   "appStore": false,
   "wallet": true,
   "walletHome": true,
   "html": {
-    "TITLE": "ClinPays Rewards",
-    "DESCRIPTION": "Recompensas para los comercios que cobran con ClinPays: sellos, puntos, cashback y gift cards en el Wallet de sus clientes.",
-    "OG_DESCRIPTION": "Cada pago con ClinPays ahora premia. Sellos, puntos y cashback en el Wallet de tus clientes.",
-    "THEME_LIGHT": "#fff8f1",
-    "THEME_DARK": "#15110e"
+    "TITLE": "Turbo-Cash",
+    "DESCRIPTION": "Turbo-Cash: saldo, puntos y recompensas en tu teléfono, con pagos procesados por ClinPays.",
+    "OG_DESCRIPTION": "Paga, junta puntos y canjea premios con Turbo-Cash. Pagos procesados por ClinPays.",
+    "THEME_LIGHT": "#f4f6fb",
+    "THEME_DARK": "#0b1220"
   },
   "landing": {
     "heroBefore": "Cada pago con ClinPays ahora ",
@@ -43,7 +45,17 @@
         "color": "#0177ba"
       }
     ],
-    "frontCard": { "businessName": "Café La Ceiba", "customerName": "Andrea Paz", "reward": "Café gratis", "color": "#f48020", "design": {"stamp_icon": "cafe", "pattern": "puntos", "member_label": "Miembro"} },
+    "frontCard": {
+      "businessName": "Café La Ceiba",
+      "customerName": "Andrea Paz",
+      "reward": "Café gratis",
+      "color": "#0d2240",
+      "design": {
+        "stamp_icon": "cafe",
+        "pattern": "puntos",
+        "member_label": "Miembro"
+      }
+    },
     "steps": [
       {
         "title": "Cobras con ClinPays",
@@ -82,8 +94,8 @@
     ],
     "localTitle": "Para toda Centroamérica y el Caribe",
     "localText": "Honduras, El Salvador, Nicaragua, Costa Rica, Panamá y República Dominicana. Funciona con las tarjetas, billeteras y bancos que tus clientes ya usan con ClinPays.",
-    "footer": "ClinPays Rewards · demo con la tecnología de Sula Rewards",
-    "footerNote": "Demo preparada para ClinPays. Los comercios y clientes de ejemplo son ficticios."
+    "footer": "Turbo-Cash, con pagos de ClinPays y la tecnología de Sula Rewards",
+    "footerNote": "Demo preparada para Turbo-Cash con ClinPays. Los comercios y clientes de ejemplo son ficticios."
   },
   "deploy": {
     "apiEnv": "clinpays",

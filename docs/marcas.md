@@ -13,7 +13,9 @@ API de ClinPays Rewards: https://clinpays-rewards-api.cristopheropineda.workers.
 ## Dónde vive cada marca
 
 - `brands/<id>/brand.json`: nombre, logo (`mark` = los cuatro puntos de Sula; `image` = `logo.svg`), si es demo, los
-  textos de la página de inicio, los metadatos del HTML y `deploy` (cómo se publica).
+  textos de la página de inicio, los metadatos del HTML y `deploy` (cómo se publica). Opcionales: `logoText` (el
+  texto junto al logo; «Rewards» si falta) y `operator` (quien procesa los pagos, si la app es de un cliente: hoy la
+  marca `clinpays` es la demo de Turbo-Cash con pagos de ClinPays; su logo va en `operator.svg`).
 - `brands/<id>/logo.svg` (logo completo), `mark.svg` (símbolo y favicon) y `theme.css` (colores: reemplaza las variables
   de `src/styles.css`; `--brand`/`--brand-ink` pintan el botón principal). Cada color va en día y en noche: el bloque
   de noche usa `:root:not([data-theme='light'])` y `:root[data-theme='dark']` (la persona elige Auto, Día o Noche).

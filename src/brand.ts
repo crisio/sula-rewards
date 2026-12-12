@@ -12,6 +12,11 @@ export interface Brand {
   /** "mark": los cuatro puntos de Sula dibujados con los colores del tema; "image": el logo de la marca (logo.svg). */
   logo: 'mark' | 'image'
   logoSmall: string
+  /** El texto junto al logo (si el logo no trae el nombre): «Rewards» por omisión. */
+  logoText?: string
+  /** Quien procesa los pagos y opera la red, si no es la misma marca (la app de un cliente de ClinPays). Su logo va en
+   * brands/<id>/operator.svg. */
+  operator?: string
   /** Muestra que es una demo (marca de un cliente que todavía no la usa). */
   demo: boolean
   /** La sección de la app de iPhone en la página de inicio. */
@@ -42,5 +47,10 @@ export const BRAND = data as Brand
 export const BRAND_LOGO = logoUrl
 export const BRAND_MARK = markUrl
 
-/** Quien opera la red en el back office: «ClinPays», «Sula». */
-export const OPERATOR = BRAND.name.replace(/\s*Rewards$/i, '')
+/** Quien procesa los pagos y opera la red en el back office: «ClinPays», «Sula». */
+export const OPERATOR = BRAND.operator ?? BRAND.name.replace(/\s*Rewards$/i, '')
+
+const operatorLogos = import.meta.glob<string>('../brands/*/operator.svg', { eager: true, query: '?url', import: 'default' })
+/** El logo de quien procesa los pagos: el suyo (operator.svg) o, si no hay, el de la marca. */
+export const OPERATOR_LOGO: string | null =
+  operatorLogos[`../brands/${BRAND.id}/operator.svg`] ?? (BRAND.logo === 'image' && !BRAND.operator ? logoUrl : null)

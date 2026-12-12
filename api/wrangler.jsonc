@@ -41,7 +41,7 @@
     "clinpays": {
       "name": "clinpays-rewards-api",
       "vars": {
-        "APP_NAME": "ClinPays Rewards",
+        "APP_NAME": "Turbo-Cash",
         // Demo: el panel ofrece «Cargar comercios de ejemplo» (POST /demo/seed, src/demo.ts).
         "DEMO_SEED": "true",
         // Demo abierta sin registrarse (src/demoOpen.ts): la cuenta compartida demo@demo.invalid, que también ve el
@@ -54,7 +54,7 @@
         "APP_URL": "https://clinpays-rewards.pensolabs.com/",
         "ALLOWED_ORIGINS": "https://clinpays-rewards.pensolabs.com,https://clinpays-rewards-web.cristopheropineda.workers.dev,http://localhost:5173",
         "EMAIL_MODE": "resend",
-        "EMAIL_FROM": "ClinPays Rewards <hola@cristopherpineda.com>",
+        "EMAIL_FROM": "Turbo-Cash <hola@cristopherpineda.com>",
         "APPLE_PASS_TYPE_ID": "pass.com.cristopherpineda.sularewards",
         "APPLE_TEAM_ID": "3BZ685RYJ3",
         "GOOGLE_WALLET_ISSUER_ID": "",
