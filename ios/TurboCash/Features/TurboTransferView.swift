@@ -43,54 +43,51 @@ struct TurboTransferView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                if let sent {
-                    done(sent)
-                } else if billetera.account?.transfer == false {
-                    ContentUnavailableView("Aquí no se puede enviar saldo", systemImage: "arrow.left.arrow.right",
-                                           description: Text("El saldo es de cada comercio."))
-                } else if reviewing, let to, let cents {
-                    review(to: to, cents: cents)
-                } else {
-                    form
-                }
+        Group {
+            if let sent {
+                done(sent)
+            } else if billetera.account?.transfer == false {
+                ContentUnavailableView("Aquí no se puede enviar saldo", systemImage: "arrow.left.arrow.right",
+                                       description: Text("El saldo es de cada comercio."))
+            } else if reviewing, let to, let cents {
+                review(to: to, cents: cents)
+            } else {
+                form
             }
-            .padding(20)
         }
-        .scrollDismissesKeyboard(.interactively)
         .background(Theme.bg)
         .navigationTitle("Enviar saldo")
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var form: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 14) {
-                ArtImage(art: .transfer, size: 64)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Tu saldo").font(TurboFont.font(15)).foregroundStyle(Theme.muted)
-                    Text(billetera.account.map { Fmt.lempiras($0.balanceCents) } ?? "…")
-                        .font(TurboFont.font(26, .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.ink)
+        Form {
+            Section {
+                HStack(spacing: 14) {
+                    ArtImage(art: .transfer, size: 40)
+                    Text("Tu saldo")
+                    Spacer()
+                    Text(billetera.account.map { Fmt.lempiras($0.balanceCents) } ?? "…").font(.title3.bold()).monospacedDigit()
                 }
+                .accessibilityElement(children: .combine)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text("Envía saldo a otra persona con su celular. Le llega al instante y no cuesta nada.")
-                .font(TurboFont.font(16))
-                .foregroundStyle(Theme.ink)
-            labeled("Celular") {
-                TextField("9999-0001", text: $phone)
+            Section {
+                TextField("Celular", text: $phone, prompt: Text("Celular (9999-0001)"))
                     .keyboardType(.phonePad)
                     .textContentType(.telephoneNumber)
-            }
-            labeled("Cuánto (L)") {
-                TextField("150", text: $amount)
+                TextField("Monto", text: $amount, prompt: Text("Monto en lempiras"))
                     .keyboardType(.decimalPad)
                     .monospacedDigit()
+            } footer: {
+                if let first = problems.first {
+                    Text(first).foregroundStyle(Theme.danger)
+                } else {
+                    Text("Envía saldo a otra persona con su celular. Le llega al instante y no cuesta nada.")
+                }
             }
-            if let first = problems.first { Notice(text: first) }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .turboBottomAction {
             Button("Revisar") {
                 touched = true
                 error = nil
@@ -101,19 +98,21 @@ struct TurboTransferView: View {
     }
 
     private func review(to: String, cents: Int) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Revisa tu envío").font(TurboFont.font(24, .heavy)).foregroundStyle(Theme.ink)
-            VStack(spacing: 0) {
-                fact("Para", Fmt.phone(to))
-                Divider()
-                fact("Monto", Fmt.lempiras(cents))
-                Divider()
-                fact("Te queda", Fmt.lempiras(max(0, (billetera.account?.balanceCents ?? 0) - cents)))
+        List {
+            Section("Revisa tu envío") {
+                LabeledContent("Para", value: Fmt.phone(to))
+                LabeledContent("Monto", value: Fmt.lempiras(cents))
+                LabeledContent("Te queda", value: Fmt.lempiras(max(0, (billetera.account?.balanceCents ?? 0) - cents)))
             }
-            .padding(.horizontal, 16)
-            .background(Theme.surface, in: .rect(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.line))
-            if let error { Notice(text: error) }
+            .monospacedDigit()
+            if let error {
+                Section { Text(error).foregroundStyle(Theme.danger) }
+            }
+            Section {
+                Button("Cambiar los datos") { reviewing = false }
+            }
+        }
+        .turboBottomAction {
             Button {
                 Task { await send(to: to, cents: cents) }
             } label: {
@@ -121,21 +120,16 @@ struct TurboTransferView: View {
             }
             .buttonStyle(PillSolidStyle())
             .disabled(busy)
-            Button("Cambiar") { reviewing = false }
-                .buttonStyle(PillOutlineStyle())
         }
     }
 
     private func done(_ sent: (name: String, cents: Int, balance: Int)) -> some View {
-        VStack(spacing: 16) {
-            ArtImage(art: .wallet, size: 110)
-            Text("Envío listo").font(TurboFont.font(26, .heavy)).foregroundStyle(Theme.ink)
-            Text("Enviaste \(Fmt.lempiras(sent.cents)) a \(sent.name).")
-                .font(TurboFont.font(17))
-                .foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.center)
-            Text("Tu saldo: \(Fmt.lempiras(sent.balance))").font(TurboFont.font(17, .bold)).monospacedDigit()
-            Button("Listo") { dismiss() }.buttonStyle(PillSolidStyle())
+        ContentUnavailableView {
+            Label("Envío listo", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(Theme.success)
+        } description: {
+            Text("Enviaste \(Fmt.lempiras(sent.cents)) a \(sent.name).\nTu saldo: \(Fmt.lempiras(sent.balance))")
+        } actions: {
             Button("Enviar a alguien más") {
                 self.sent = nil
                 reviewing = false
@@ -143,30 +137,10 @@ struct TurboTransferView: View {
                 amount = ""
                 touched = false
             }
-            .buttonStyle(PillOutlineStyle())
         }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func labeled<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(TurboFont.font(14, .semibold)).foregroundStyle(Theme.ink)
-            content()
-                .font(TurboFont.font(18))
-                .padding(.horizontal, 14)
-                .frame(height: 52)
-                .background(Theme.surface, in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.line))
+        .turboBottomAction {
+            Button("Listo") { dismiss() }.buttonStyle(PillSolidStyle())
         }
-    }
-
-    private func fact(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(TurboFont.font(15)).foregroundStyle(Theme.muted)
-            Spacer()
-            Text(value).font(TurboFont.font(16, .bold)).monospacedDigit().foregroundStyle(Theme.ink)
-        }
-        .padding(.vertical, 12)
     }
 
     private func send(to: String, cents: Int) async {

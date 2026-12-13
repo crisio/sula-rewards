@@ -14,10 +14,6 @@ struct TurboCashApp: App {
     @State private var methods = PaymentMethods.shared
     @AppStorage(TurboAppearance.key) private var appearance = TurboAppearance.auto.rawValue
 
-    init() {
-        TurboFont.register()
-    }
-
     var body: some Scene {
         WindowGroup {
             TurboRoot()
@@ -27,7 +23,6 @@ struct TurboCashApp: App {
                 .environment(billetera)
                 .environment(methods)
                 .tint(Theme.accent)
-                .font(TurboFont.font(17))
                 .environment(\.locale, Fmt.locale)
                 .preferredColorScheme(TurboAppearance(rawValue: appearance)?.scheme)
         }

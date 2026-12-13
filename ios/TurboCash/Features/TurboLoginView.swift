@@ -26,7 +26,7 @@ struct TurboLoginView: View {
                         .foregroundStyle(Color.white)
                     Text("La billetera de \(Turbo.owner)")
                         .font(TurboFont.font(18, .semibold))
-                        .foregroundStyle(Turbo.hello)
+                        .foregroundStyle(Color(hex: 0xFFB877))
                 }
                 .padding(.top, 36)
 

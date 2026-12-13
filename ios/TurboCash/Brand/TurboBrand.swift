@@ -1,22 +1,19 @@
-import CoreText
 import SwiftUI
+import UIKit
 
-// La línea de Turbo-Cash (la presentación «Flujos de la billetera» de Marcas Astrales y brands/turbocash/theme.css):
-// el azul marino de su escudo para la cabecera, el naranja de sus íconos 3D para la acción principal y su letra.
+// La línea de Turbo-Cash (la presentación «Flujos de la billetera» de Marcas Astrales y brands/turbocash/theme.css) sobre
+// lo nativo de iOS: la letra, los fondos, las listas y las barras son las del sistema; la marca pone el naranja de sus
+// íconos 3D (la acción principal y lo elegido), el azul marino de su escudo y los propios íconos 3D.
 
 enum Turbo {
     /// La cabecera: el azul marino del escudo.
     static let navy = Color(light: 0x14344A, dark: 0x0F2735)
-    /// La franja de «¿Cuánto quieres recargar hoy?».
-    static let band = Color(light: 0x1B4560, dark: 0x143344)
     /// El naranja de los íconos (para dibujos y acentos, no para texto chico).
     static let orange = Color(hex: 0xEE7520)
     /// El naranja para texto y bordes (contrasta con el fondo, en día y en noche).
     static let inkBrand = Color(light: 0xC2560B, dark: 0xFFA152)
-    /// El saludo sobre la cabecera.
-    static let hello = Color(hex: 0xFFB877)
-    static let soft = Color(light: 0xFFF0E3, dark: 0x1A2D39)
-    static let cardLine = Color(light: 0xF3D2B3, dark: 0x2F4553)
+    /// El fondo de los accesos y las tarjetas sobre el fondo agrupado del sistema.
+    static let soft = Color(uiColor: .secondarySystemGroupedBackground)
 
     /// Los banners de las promociones, como en la web (--rx-banner-0, 1 y 2).
     static let banners: [LinearGradient] = [
@@ -30,31 +27,23 @@ enum Turbo {
     static let operatorName = "ClinPays"
 }
 
-/// La letra de la presentación es Segoe UI, que no viene en el iPhone: usamos Open Sans (la más parecida con licencia
-/// libre, OFL en Fonts/OFL.txt), registrada al abrir la app.
+/// La letra del sistema (San Francisco) con los tamaños de iOS: cada tamaño pedido se lleva al estilo de texto nativo más
+/// cercano, así crece con el tamaño de letra que elija la persona en Ajustes.
 enum TurboFont {
-    private static let files = ["OpenSans_400Regular", "OpenSans_600SemiBold", "OpenSans_700Bold", "OpenSans_800ExtraBold"]
-
-    static func register() {
-        for file in files {
-            guard let url = Bundle.main.url(forResource: file, withExtension: "ttf") else { continue }
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-        }
-    }
-
-    /// Open Sans del tamaño y el peso pedidos; crece con el tamaño de letra que elija la persona.
     static func font(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        let name: String
-        if weight == .heavy || weight == .black {
-            name = "OpenSans-ExtraBold"
-        } else if weight == .bold {
-            name = "OpenSans-Bold"
-        } else if weight == .semibold || weight == .medium {
-            name = "OpenSans-SemiBold"
-        } else {
-            name = "OpenSans-Regular"
+        let native: Font.TextStyle
+        switch size {
+        case 32...: native = .largeTitle
+        case 26..<32: native = .title
+        case 21..<26: native = .title2
+        case 19..<21: native = .title3
+        case 17..<19: native = .body
+        case 15..<17: native = .subheadline
+        case 13..<15: native = .footnote
+        case 12..<13: native = .caption
+        default: native = .caption2
         }
-        return .custom(name, size: size, relativeTo: style)
+        return .system(native, weight: weight == .heavy || weight == .black ? .bold : weight)
     }
 }
 
@@ -160,53 +149,48 @@ struct LevelStar: View {
     }
 }
 
-// MARK: - Botones de píldora (como .rx-pill de la web)
+// MARK: - Botones (como los de iOS: cápsula llena para la acción principal y cápsula teñida para las demás)
 
-/// Píldora llena naranja: la acción principal de la pantalla.
+/// La acción principal de la pantalla: cápsula naranja llena.
 struct PillSolidStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(TurboFont.font(18, .bold, relativeTo: .headline))
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 20)
             .foregroundStyle(Color.white)
             .background(Theme.accent, in: .capsule)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.82 : 1) : 0.4)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
-/// Píldora con borde naranja (Recargar en la tarjeta del saldo, Transferir, Agregar método de pago).
+/// Las demás acciones: cápsula teñida de naranja, como `.bordered` de iOS.
 struct PillOutlineStyle: ButtonStyle {
     var height: CGFloat = 50
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(TurboFont.font(18, .bold, relativeTo: .headline))
+            .font(.headline)
             .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 18)
             .foregroundStyle(Turbo.inkBrand)
-            .overlay(Capsule().strokeBorder(Turbo.inkBrand, lineWidth: 2))
+            .background(Theme.accent.opacity(configuration.isPressed ? 0.22 : 0.13), in: .capsule)
             .contentShape(.capsule)
-            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
-/// Píldora blanca sobre la cabecera azul (Recargar en Cuenta y en la franja de recarga).
-struct PillOnNavyStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(TurboFont.font(19, .bold, relativeTo: .headline))
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .padding(.horizontal, 18)
-            .foregroundStyle(Turbo.navy)
-            .background(Color.white, in: .capsule)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.55)
+extension View {
+    /// La acción principal fija abajo, sobre el material de la barra (como en las apps de Apple).
+    func turboBottomAction<Action: View>(@ViewBuilder _ action: () -> Action) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            action()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.bar)
+        }
     }
 }
 
@@ -236,11 +220,8 @@ struct ProcessedBy: View {
                 .accessibilityLabel("Aceptamos Visa, Mastercard y American Express")
             }
         }
-        .padding(.vertical, compact ? 6 : 14)
-        .padding(.horizontal, 16)
+        .padding(.vertical, compact ? 6 : 10)
         .frame(maxWidth: .infinity)
-        .background(Theme.surface, in: .rect(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.line))
     }
 }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Las pestañas de la web (Inicio, Cuenta, Comercios, Premios) en la barra nativa de iOS, con «Pagar» al centro (abre
 // el QR para pagar y no cambia de pestaña), la barra de arriba (menú, escudo y avisos), el menú y los avisos.
@@ -143,94 +144,35 @@ struct TurboTabs: View {
     }
 }
 
-/// La barra de arriba sobre la cabecera azul: menú, el escudo con el nombre y los avisos.
-struct TurboTopBar: View {
+/// Los botones de la barra de navegación en cada pestaña: el menú (la cuenta) a la izquierda y los avisos a la derecha.
+private struct TurboToolbar: ViewModifier {
     @Environment(TurboNav.self) private var nav
-    var showBack = false
-    var onBack: () -> Void = {}
 
-    var body: some View {
-        HStack(spacing: 6) {
-            if showBack {
-                iconButton("chevron.left", label: "Regresar", action: onBack)
+    func body(content: Content) -> some View {
+        let count = nav.promotions?.count ?? 0
+        content.toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    nav.showingMenu = true
+                } label: {
+                    Image(systemName: "person.crop.circle")
+                }
+                .accessibilityLabel("Menú")
             }
-            iconButton("ellipsis", label: "Menú") { nav.showingMenu = true }
-                .rotationEffect(.degrees(90))
-            Spacer(minLength: 4)
-            HStack(spacing: 8) {
-                TurboBadge(size: 34)
-                Text(Turbo.name)
-                    .font(TurboFont.font(22, .heavy, relativeTo: .title3))
-                    .foregroundStyle(Color.white)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    nav.showingNews = true
+                } label: {
+                    Image(systemName: count > 0 ? "bell.badge" : "bell")
+                }
+                .accessibilityLabel(count > 0 ? "Avisos: \(count)" : "Avisos")
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Turbo.name)
-            .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 4)
-            if showBack { Color.clear.frame(width: 44, height: 44) }
-            Button {
-                nav.showingNews = true
-            } label: {
-                Image(systemName: "bell")
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 44, height: 44)
-                    .overlay(alignment: .topTrailing) {
-                        let count = nav.promotions?.count ?? 0
-                        if count > 0 {
-                            Text("\(min(count, 9))")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(Color.white)
-                                .frame(minWidth: 18, minHeight: 18)
-                                .background(Color(hex: 0xE5353F), in: .circle)
-                                .offset(x: -4, y: 4)
-                        }
-                    }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(nav.promotions?.isEmpty == false ? "Avisos: \(nav.promotions?.count ?? 0)" : "Avisos")
         }
-        .padding(.horizontal, 8)
-    }
-
-    private func iconButton(_ name: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: name)
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(Color.white)
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }
 
-/// Unas chispas sobre la cabecera.
-struct Sparkles: View {
-    private static let dots: [(CGFloat, CGFloat, CGFloat)] = [
-        (0.05, 0.25, 1.6), (0.16, 0.75, 1.2), (0.28, 0.15, 1.4), (0.38, 0.6, 1), (0.51, 0.25, 1.8), (0.62, 0.8, 1.2),
-        (0.72, 0.42, 1.4), (0.84, 0.14, 1), (0.93, 0.65, 1.6), (0.23, 0.47, 0.9), (0.8, 0.86, 0.9), (0.45, 0.9, 1.1),
-    ]
-
-    var body: some View {
-        Canvas { context, size in
-            for (x, y, r) in Self.dots {
-                let rect = CGRect(x: x * size.width - r, y: y * size.height - r, width: r * 2, height: r * 2)
-                context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.55)))
-            }
-            for (x, y) in [(0.1, 0.5), (0.59, 0.52), (0.88, 0.33), (0.33, 0.83)] as [(CGFloat, CGFloat)] {
-                let c = CGPoint(x: x * size.width, y: y * size.height)
-                var p = Path()
-                p.move(to: CGPoint(x: c.x, y: c.y - 7)); p.addLine(to: CGPoint(x: c.x, y: c.y + 7))
-                p.move(to: CGPoint(x: c.x - 7, y: c.y)); p.addLine(to: CGPoint(x: c.x + 7, y: c.y))
-                p.move(to: CGPoint(x: c.x - 5, y: c.y - 5)); p.addLine(to: CGPoint(x: c.x + 5, y: c.y + 5))
-                p.move(to: CGPoint(x: c.x + 5, y: c.y - 5)); p.addLine(to: CGPoint(x: c.x - 5, y: c.y + 5))
-                context.stroke(p, with: .color(.white.opacity(0.45)), lineWidth: 1.2)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
+extension View {
+    func turboToolbar() -> some View { modifier(TurboToolbar()) }
 }
 
 // MARK: - Menú
@@ -250,10 +192,10 @@ struct TurboMenuSheet: View {
                 if let user = session.user {
                     HStack(spacing: 14) {
                         Text(String((user.fullName ?? user.email).trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
-                            .font(TurboFont.font(22, .bold))
+                            .font(.title2.weight(.semibold))
                             .foregroundStyle(Color.white)
                             .frame(width: 52, height: 52)
-                            .background(Turbo.navy, in: .circle)
+                            .background(Color(uiColor: .systemGray), in: .circle)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(user.fullName ?? "Tu cuenta").font(TurboFont.font(17, .bold))
                             Text(user.email).font(TurboFont.font(14)).foregroundStyle(Theme.muted)
@@ -312,7 +254,6 @@ struct TurboMenuSheet: View {
                         .font(TurboFont.font(13))
                 }
             }
-            .font(TurboFont.font(17))
             .navigationTitle("Menú")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -343,11 +284,7 @@ struct TurboMenuSheet: View {
 
     private func row(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack {
-                Label(title, systemImage: icon).foregroundStyle(Theme.ink)
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-            }
+            Label(title, systemImage: icon)
         }
     }
 }

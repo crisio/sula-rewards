@@ -32,12 +32,13 @@ struct TurboRecargarView: View {
                     TopupView()
                 }
             } else if let error = billetera.error {
-                VStack(spacing: 12) {
-                    Notice(text: error)
+                ContentUnavailableView {
+                    Label("No pudimos cargar tu saldo", systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text(error)
+                } actions: {
                     Button("Intentar de nuevo") { Task { await billetera.refresh() } }
-                        .buttonStyle(PillOutlineStyle())
                 }
-                .padding(20)
             } else {
                 ProgressView().task { await billetera.refresh() }
             }
@@ -100,111 +101,97 @@ private struct CardTopupView: View {
 
     private var form: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    VStack(spacing: 6) {
-                        CoinL(size: 52)
-                        Text("Lempiras disponibles").font(TurboFont.font(18, .semibold)).foregroundStyle(Theme.ink)
+            Form {
+                Section {
+                    HStack(spacing: 14) {
+                        CoinL(size: 40)
+                        Text("Lempiras disponibles")
+                        Spacer()
                         Text(Fmt.lempiras(billetera.account?.balanceCents ?? account.balanceCents))
-                            .font(TurboFont.font(38, .heavy, relativeTo: .largeTitle))
+                            .font(.title3.bold())
                             .monospacedDigit()
-                            .foregroundStyle(Theme.ink)
                     }
                     .accessibilityElement(children: .combine)
-                    .padding(.vertical, 20)
+                }
 
-                    band
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        if let error { Notice(text: error) }
-                        Text("Método de pago")
-                            .font(TurboFont.font(22, .heavy, relativeTo: .title2))
-                            .foregroundStyle(Theme.ink)
-                            .accessibilityAddTraits(.isHeader)
-                            .id("metodos")
-                        if hint {
-                            Text("Para recargar, agrega tu tarjeta aquí abajo\(methods.list.isEmpty ? "" : " o elige una de tus tarjetas").")
-                                .font(TurboFont.font(15, .semibold))
-                                .foregroundStyle(Turbo.inkBrand)
-                        }
-                        if methods.list.isEmpty {
-                            VStack(spacing: 8) {
-                                ArtImage(art: .card, size: 110)
-                                Text("Sin tarjeta").font(TurboFont.font(18, .bold)).foregroundStyle(Theme.ink)
-                                Text("Por favor agrega un método de pago a tu cuenta").font(TurboFont.font(15)).foregroundStyle(Theme.muted)
+                Section {
+                    HStack(spacing: 8) {
+                        Text("L").font(.title.bold()).foregroundStyle(Theme.muted)
+                        TextField("200", text: $amount)
+                            .keyboardType(.decimalPad)
+                            .focused($amountFocused)
+                            .font(.title.bold())
+                            .monospacedDigit()
+                            .accessibilityLabel("Monto en lempiras")
+                            .onChange(of: amount) {
+                                let clean = String(amount.filter { $0.isNumber || $0 == "." || $0 == "," }.prefix(8))
+                                if clean != amount { amount = clean }
                             }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                        } else {
-                            VStack(spacing: 10) {
-                                ForEach(methods.list) { m in methodRow(m) }
-                            }
-                        }
-                        NavigationLink(value: TurboRoute.agregarTarjeta) {
-                            Label("Agregar método de pago", systemImage: "plus")
-                        }
-                        .buttonStyle(PillOutlineStyle())
-                        .scaleEffect(hint ? 1.03 : 1)
-                        .animation(.easeInOut(duration: 0.3).repeatCount(hint ? 3 : 0, autoreverses: true), value: hint)
-
-                        ProcessedBy()
-                        Label("Demostración de \(Turbo.operatorName): no se cobra nada y tus tarjetas no se guardan.", systemImage: "lock.fill")
-                            .font(TurboFont.font(13))
-                            .foregroundStyle(Theme.muted)
-                            .frame(maxWidth: .infinity)
-                            .multilineTextAlignment(.center)
                     }
-                    .padding(20)
+                } header: {
+                    Text("¿Cuánto quieres recargar?")
+                } footer: {
+                    Text(helpText).foregroundStyle(problem == nil ? Theme.muted : Theme.danger)
+                }
+
+                Section {
+                    if methods.list.isEmpty {
+                        HStack(spacing: 14) {
+                            ArtImage(art: .card, size: 44)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Sin tarjeta").font(.headline)
+                                Text("Agrega una tarjeta de crédito o débito.").font(.subheadline).foregroundStyle(Theme.muted)
+                            }
+                        }
+                    } else {
+                        ForEach(methods.list) { m in methodRow(m) }
+                            .onDelete { offsets in
+                                for i in offsets {
+                                    let id = methods.list[i].id
+                                    if selected == id { selected = nil }
+                                    methods.remove(id)
+                                }
+                            }
+                    }
+                    NavigationLink(value: TurboRoute.agregarTarjeta) {
+                        Label("Agregar tarjeta", systemImage: "plus.circle.fill")
+                            .foregroundStyle(Turbo.inkBrand)
+                    }
+                } header: {
+                    Text("Método de pago").id("metodos")
+                } footer: {
+                    if hint {
+                        Text("Para recargar, agrega tu tarjeta\(methods.list.isEmpty ? "" : " o elige una de tus tarjetas").")
+                            .foregroundStyle(Turbo.inkBrand)
+                    } else if !methods.list.isEmpty {
+                        Text("Desliza una tarjeta a la izquierda para quitarla.")
+                    }
+                }
+
+                if let error {
+                    Section { Text(error).foregroundStyle(Theme.danger) }
+                }
+
+                Section {
+                    ProcessedBy()
+                } footer: {
+                    Label("Demostración de \(Turbo.operatorName): no se cobra nada y tus tarjetas no se guardan.", systemImage: "lock.fill")
                 }
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: hint) {
                 if hint { withAnimation { proxy.scrollTo("metodos", anchor: .top) } }
             }
-        }
-    }
-
-    private var band: some View {
-        VStack(spacing: 14) {
-            Text("¿Cuánto quieres recargar hoy?")
-                .font(TurboFont.font(24, .bold, relativeTo: .title2))
-                .foregroundStyle(Color.white)
-                .multilineTextAlignment(.center)
-            TextField("200", text: $amount)
-                .keyboardType(.decimalPad)
-                .focused($amountFocused)
-                .font(TurboFont.font(32, .bold, relativeTo: .title))
-                .monospacedDigit()
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Color(hex: 0x262626))
-                .frame(height: 64)
-                .background(Color.white, in: .rect(cornerRadius: 12))
-                .accessibilityLabel("Monto en lempiras")
-                .onChange(of: amount) {
-                    let clean = String(amount.filter { $0.isNumber || $0 == "." || $0 == "," }.prefix(8))
-                    if clean != amount { amount = clean }
+            .turboBottomAction {
+                Button {
+                    Task { await submit() }
+                } label: {
+                    Text(cents.map { "Recargar \(Fmt.lempiras($0))" } ?? "Recargar")
                 }
-            Text(helpText)
-                .font(TurboFont.font(16))
-                .foregroundStyle(Color.white.opacity(0.92))
-                .multilineTextAlignment(.center)
-            Button {
-                Task { await submit() }
-            } label: {
-                Label("Recargar", systemImage: "arrow.down.circle")
-            }
-            .buttonStyle(PillOnNavyStyle())
-            .opacity(ready ? 1 : 0.75)
-            if method == nil, cents != nil, problem == nil {
-                Text("Agrega un método de pago para recargar.")
-                    .font(TurboFont.font(15))
-                    .foregroundStyle(Color.white.opacity(0.92))
+                .buttonStyle(PillSolidStyle())
+                .opacity(ready ? 1 : 0.6)
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 26)
-        .frame(maxWidth: .infinity)
-        .background(Turbo.band)
     }
 
     private var helpText: String {
@@ -217,37 +204,24 @@ private struct CardTopupView: View {
 
     private func methodRow(_ m: PaymentMethod) -> some View {
         let on = m.id == method?.id
-        return HStack(spacing: 8) {
-            Button {
-                selected = m.id
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: on ? "largecircle.fill.circle" : "circle")
-                        .font(.title3)
-                        .foregroundStyle(on ? Turbo.inkBrand : Theme.muted)
-                    CardBrandBadge(brand: m.brand).frame(width: 46)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("\(m.brand.title) •••• \(m.last4)").font(TurboFont.font(16, .bold)).foregroundStyle(Theme.ink)
-                        Text(m.isDefault ? "Predeterminada" : m.name).font(TurboFont.font(14)).foregroundStyle(Theme.muted)
-                    }
-                    Spacer(minLength: 0)
+        return Button {
+            selected = m.id
+        } label: {
+            HStack(spacing: 12) {
+                CardBrandBadge(brand: m.brand).frame(width: 46)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(m.brand.title) •••• \(m.last4)").font(.headline).foregroundStyle(Theme.ink)
+                    Text(m.isDefault ? "Predeterminada" : m.name).font(.subheadline).foregroundStyle(Theme.muted)
                 }
-                .contentShape(.rect)
+                Spacer(minLength: 0)
+                if on {
+                    Image(systemName: "checkmark").font(.headline).foregroundStyle(Turbo.inkBrand)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(on ? .isSelected : [])
-            Button("Quitar") {
-                if selected == m.id { selected = nil }
-                methods.remove(m.id)
-            }
-            .font(TurboFont.font(14, .semibold))
-            .foregroundStyle(Turbo.inkBrand)
-            .buttonStyle(.plain)
-            .accessibilityLabel("Quitar \(m.brand.title) terminada en \(m.last4)")
+            .contentShape(.rect)
         }
-        .padding(14)
-        .background(Theme.surface, in: .rect(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? Turbo.inkBrand : Theme.line, lineWidth: on ? 2 : 1))
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     /// Si falta algo, «Recargar» no se apaga: lleva a lo que falta (el monto o «Agregar método de pago»).
@@ -295,7 +269,7 @@ private struct ProcessingOverlay: View {
 
     var body: some View {
         ZStack {
-            Theme.bg.opacity(0.96).ignoresSafeArea()
+            Rectangle().fill(.regularMaterial).ignoresSafeArea()
             VStack(spacing: 14) {
                 ProgressView().controlSize(.large).tint(Turbo.inkBrand)
                 Text("Procesando tu pago").font(TurboFont.font(22, .bold)).foregroundStyle(Theme.ink)
@@ -313,48 +287,34 @@ private struct ReceiptView: View {
     let done: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 40, weight: .bold))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 84, height: 84)
-                    .background(Color(hex: 0x16A34A), in: .circle)
-                    .padding(.top, 24)
-                    .accessibilityHidden(true)
-                Text("¡Recarga exitosa!").font(TurboFont.font(26, .heavy)).foregroundStyle(Theme.ink)
-                Text(Fmt.lempiras(receipt.amountCents))
-                    .font(TurboFont.font(40, .heavy, relativeTo: .largeTitle))
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.ink)
-                ProcessedBy(compact: true)
-                VStack(spacing: 0) {
-                    fact("Pagaste con", "\(receipt.method.brand.title) •••• \(receipt.method.last4)")
-                    Divider()
-                    fact("Autorización", receipt.authorization)
-                    Divider()
-                    fact("Lempiras disponibles", Fmt.lempiras(receipt.balanceCents))
-                    Divider()
-                    fact("Puntos ganados", "+\(Fmt.number(receipt.pointsEarned))")
+        List {
+            Section {
+                VStack(spacing: 10) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 64))
+                        .foregroundStyle(Theme.success)
+                        .accessibilityHidden(true)
+                    Text("¡Recarga exitosa!").font(.title2.bold())
+                    Text(Fmt.lempiras(receipt.amountCents))
+                        .font(.largeTitle.bold())
+                        .monospacedDigit()
                 }
-                .padding(.horizontal, 16)
-                .background(Theme.surface, in: .rect(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.line))
-                Button("Listo", action: done).buttonStyle(PillSolidStyle())
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
             }
-            .padding(20)
+            Section {
+                LabeledContent("Pagaste con", value: "\(receipt.method.brand.title) •••• \(receipt.method.last4)")
+                LabeledContent("Autorización", value: receipt.authorization)
+                LabeledContent("Lempiras disponibles", value: Fmt.lempiras(receipt.balanceCents))
+                LabeledContent("Puntos ganados", value: "+\(Fmt.number(receipt.pointsEarned))")
+            } footer: {
+                ProcessedBy(compact: true)
+            }
+            .monospacedDigit()
         }
-        .background(Theme.bg)
         .navigationBarBackButtonHidden()
-    }
-
-    private func fact(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).font(TurboFont.font(15)).foregroundStyle(Theme.muted)
-            Spacer()
-            Text(value).font(TurboFont.font(16, .bold)).monospacedDigit().foregroundStyle(Theme.ink)
+        .turboBottomAction {
+            Button("Listo", action: done).buttonStyle(PillSolidStyle())
         }
-        .padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
     }
 }

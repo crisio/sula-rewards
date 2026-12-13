@@ -1,6 +1,7 @@
 import SwiftUI
+import UIKit
 
-// Inicio (src/pages/rewards/Inicio.tsx): el saludo sobre la cabecera azul, la tarjeta con el saldo y «Recargar», los
+// Inicio (src/pages/rewards/Inicio.tsx): el saludo como título grande de iOS, la tarjeta con el saldo y «Recargar», los
 // puntos y el nivel; los accesos con los íconos 3D, las promociones en un carrusel y las tarjetas del cliente.
 
 struct TurboHomeView: View {
@@ -11,45 +12,35 @@ struct TurboHomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                header
-                VStack(spacing: 22) {
-                    BalanceCard()
-                        .padding(.top, -76)
-                    Shortcuts()
-                    Banners(promotions: nav.promotions)
-                    myCards
-                    Button {
-                        nav.go(.comercios)
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Comercios de la red").font(TurboFont.font(17, .bold)).foregroundStyle(Theme.ink)
-                                Text("Dónde pagar con tu saldo y sumar premios").font(TurboFont.font(14)).foregroundStyle(Theme.muted)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            VStack(spacing: 22) {
+                BalanceCard()
+                Shortcuts()
+                Banners(promotions: nav.promotions)
+                myCards
+                Button {
+                    nav.go(.comercios)
+                } label: {
+                    HStack(spacing: 14) {
+                        ArtImage(art: .store, size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Comercios de la red").font(.headline).foregroundStyle(Theme.ink)
+                            Text("Dónde pagar con tu saldo y sumar premios").font(.subheadline).foregroundStyle(Theme.muted)
                         }
-                        .padding(18)
-                        .background(Theme.surface, in: .rect(cornerRadius: 18))
-                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.line))
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
-                    .buttonStyle(.plain)
+                    .padding(16)
+                    .background(Theme.surface, in: .rect(cornerRadius: 22))
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 28)
+                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 24)
         }
-        // El azul de la cabecera sigue arriba cuando se estira la página.
-        .background {
-            VStack(spacing: 0) {
-                Turbo.navy.frame(height: 400)
-                Theme.bg
-            }
-            .ignoresSafeArea()
-        }
-        .scrollIndicators(.hidden)
-        .toolbar(.hidden, for: .navigationBar)
+        .background(Theme.bg)
+        .navigationTitle(hello)
+        .turboToolbar()
         .refreshable {
             async let a: Void = billetera.refresh()
             async let b: Void = wallet.refresh()
@@ -58,36 +49,17 @@ struct TurboHomeView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TurboTopBar()
-            Text(hello)
-                .font(TurboFont.font(27, .heavy, relativeTo: .title))
-                .foregroundStyle(Turbo.hello)
-                .padding(.horizontal, 20)
-                .accessibilityAddTraits(.isHeader)
-        }
-        .padding(.bottom, 104)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                Turbo.navy
-                Sparkles()
-            }
-            .ignoresSafeArea(edges: .top)
-        }
-    }
-
+    /// «Hola, Andrea» con el primer nombre; sin nombre, «Inicio».
     private var hello: String {
-        let name = session.user?.fullName?.trimmingCharacters(in: .whitespaces) ?? ""
-        return name.isEmpty ? "¡Hola! 👋" : "¡Hola! \(name) 👋"
+        let first = session.user?.fullName?.trimmingCharacters(in: .whitespaces).split(separator: " ").first.map(String.init) ?? ""
+        return first.isEmpty ? "Inicio" : "Hola, \(first)"
     }
 
     @ViewBuilder private var myCards: some View {
         if let cards = wallet.cards {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Tus tarjetas")
-                    .font(TurboFont.font(22, .heavy, relativeTo: .title2))
+                    .font(.title2.bold())
                     .foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
                 if cards.isEmpty {
@@ -147,9 +119,9 @@ private struct BalanceCard: View {
                 Spacer(minLength: 0)
             }
             NavigationLink(value: TurboRoute.recargar) {
-                Text("Recargar")
+                Label("Recargar", systemImage: "plus")
             }
-            .buttonStyle(PillOutlineStyle())
+            .buttonStyle(PillSolidStyle())
 
             if let error = billetera.error, account == nil {
                 Button("No pudimos cargar tu saldo. Intentar de nuevo") { Task { await billetera.refresh() } }
@@ -158,7 +130,7 @@ private struct BalanceCard: View {
                     .accessibilityHint(error)
             }
 
-            Divider().overlay(Turbo.cardLine)
+            Divider()
 
             HStack(spacing: 12) {
                 NavigationLink(value: TurboRoute.estado) {
@@ -167,17 +139,15 @@ private struct BalanceCard: View {
                 NavigationLink {
                     TurboCuentaView(pushed: true)
                 } label: {
-                    stat(icon: AnyView(Image(systemName: "star.fill").font(.system(size: 24)).foregroundStyle(Color(hex: 0xBDBDBD))), value: levelValue(account), label: account?.level?.name ?? "Nivel")
+                    stat(icon: AnyView(LevelStar(level: account?.level?.name ?? "", size: 24)), value: levelValue(account), label: account?.level?.name ?? "Nivel")
                 }
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 22)
-        .padding(.bottom, 18)
-        .background(Theme.surface, in: .rect(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Turbo.cardLine, lineWidth: 1.5))
-        .shadow(color: .black.opacity(0.06), radius: 10, y: 6)
+        .padding(.horizontal, 18)
+        .padding(.top, 18)
+        .padding(.bottom, 14)
+        .background(Theme.surface, in: .rect(cornerRadius: 22))
     }
 
     private func levelValue(_ account: WalletAccount?) -> String {
@@ -190,8 +160,8 @@ private struct BalanceCard: View {
         HStack(spacing: 10) {
             icon.frame(width: 30)
             VStack(alignment: .leading, spacing: 0) {
-                Text(value).font(TurboFont.font(17, .bold)).monospacedDigit().foregroundStyle(Theme.ink)
-                Text(label).font(TurboFont.font(15)).foregroundStyle(Theme.ink)
+                Text(value).font(.headline).monospacedDigit().foregroundStyle(Theme.ink)
+                Text(label).font(.subheadline).foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 0)
         }
@@ -230,7 +200,7 @@ private struct Shortcuts: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 12)
             .padding(.bottom, 10)
-            .background(Turbo.soft, in: .rect(cornerRadius: 18))
+            .background(Turbo.soft, in: .rect(cornerRadius: 22))
         }
         .buttonStyle(.plain)
     }
@@ -246,7 +216,7 @@ private struct Banners: View {
     var body: some View {
         let list = Array((promotions ?? []).prefix(6))
         if promotions == nil {
-            RoundedRectangle(cornerRadius: 18).fill(Turbo.soft).frame(height: 196)
+            RoundedRectangle(cornerRadius: 22).fill(Turbo.soft).frame(height: 196)
         } else if list.isEmpty {
             Button {
                 nav.open(.recargar)
@@ -268,7 +238,7 @@ private struct Banners: View {
                     HStack(spacing: 6) {
                         ForEach(list.indices, id: \.self) { i in
                             Capsule()
-                                .fill(i == index ? Turbo.orange : Theme.line)
+                                .fill(i == index ? Turbo.orange : Color(uiColor: .tertiaryLabel))
                                 .frame(width: i == index ? 22 : 8, height: 8)
                         }
                     }
@@ -305,7 +275,7 @@ private struct Banners: View {
                 Circle().fill(Color.white.opacity(0.08)).frame(width: 120).offset(x: 40, y: 40)
             }
         }
-        .clipShape(.rect(cornerRadius: 18))
+        .clipShape(.rect(cornerRadius: 22))
         .accessibilityElement(children: .combine)
     }
 }

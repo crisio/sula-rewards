@@ -19,41 +19,44 @@ struct TurboComerciosView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                TurboPageHead(art: .store, title: "Comercios", text: "Paga con tu saldo y suma puntos en los comercios de \(Turbo.owner).")
-                if let businesses {
-                    if businesses.isEmpty {
-                        ContentUnavailableView("Todavía no hay comercios", systemImage: "storefront")
-                    } else {
-                        VStack(spacing: 0) {
+        Group {
+            if let businesses {
+                if businesses.isEmpty {
+                    ContentUnavailableView("Todavía no hay comercios", systemImage: "storefront")
+                } else {
+                    List {
+                        Section {
                             ForEach(filtered) { b in
                                 NavigationLink(value: CustomerRoute.business(b.slug)) {
                                     row(b)
                                 }
-                                .buttonStyle(.plain)
-                                if b.id != filtered.last?.id { Divider().padding(.leading, 70) }
                             }
-                        }
-                        .padding(.horizontal, 16)
-                        .background(Theme.surface, in: .rect(cornerRadius: 18))
-                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.line))
-                        if filtered.isEmpty {
-                            Text("No hay comercios con «\(query)».").font(TurboFont.font(15)).foregroundStyle(Theme.muted)
+                        } header: {
+                            Text("Paga con tu saldo y suma puntos en los comercios de \(Turbo.owner).")
+                                .textCase(nil)
                         }
                     }
-                } else if let error {
-                    Notice(text: error)
-                    Button("Intentar de nuevo") { Task { await load() } }.buttonStyle(PillOutlineStyle())
-                } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 30)
+                    .listStyle(.insetGrouped)
+                    .overlay {
+                        if filtered.isEmpty { ContentUnavailableView.search(text: query) }
+                    }
                 }
+            } else if let error {
+                ContentUnavailableView {
+                    Label("No pudimos cargar los comercios", systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text(error)
+                } actions: {
+                    Button("Intentar de nuevo") { Task { await load() } }
+                }
+            } else {
+                ProgressView()
             }
-            .padding(20)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
         .navigationTitle("Comercios")
-        .navigationBarTitleDisplayMode(.inline)
+        .turboToolbar()
         .searchable(text: $query, prompt: "Buscar comercio")
         .refreshable { await load() }
         .task { if businesses == nil { await load() } }
@@ -61,22 +64,19 @@ struct TurboComerciosView: View {
 
     private func row(_ b: DirectoryBusiness) -> some View {
         let hasCard = wallet.cards?.contains { $0.business.slug == b.slug } ?? false
-        return HStack(spacing: 14) {
-            BusinessLogo(url: b.logoURL, name: b.name, size: 52)
+        return HStack(spacing: 12) {
+            BusinessLogo(url: b.logoURL, name: b.name, size: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text(b.name).font(TurboFont.font(17, .bold)).foregroundStyle(Theme.ink).lineLimit(2)
+                Text(b.name).font(.headline).lineLimit(2)
                 Text([b.category, b.city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
-                    .font(TurboFont.font(14))
+                    .font(.subheadline)
                     .foregroundStyle(Theme.muted)
                 if hasCard {
-                    Text("Tienes su tarjeta").font(TurboFont.font(13, .semibold)).foregroundStyle(Turbo.inkBrand)
+                    Text("Tienes su tarjeta").font(.footnote.weight(.semibold)).foregroundStyle(Turbo.inkBrand)
                 }
             }
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
         }
-        .padding(.vertical, 12)
-        .contentShape(.rect)
+        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
     }
 
@@ -99,19 +99,19 @@ struct TurboPremiosView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                TurboPageHead(art: .hq, title: "Premios", text: "Tus tarjetas de los comercios: sellos, puntos y cashback. La ruleta y las rifas, en cada tarjeta.")
+                Text("Tus tarjetas de los comercios: sellos, puntos y cashback. La ruleta y las rifas, en cada tarjeta.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
                 if let cards = wallet.cards {
                     let withPrizes = cards.filter { $0.program.type != .giftcard }
                     if withPrizes.isEmpty {
-                        VStack(spacing: 12) {
-                            Text("Cuando tengas tarjetas, aquí salen sus premios.")
-                                .font(TurboFont.font(16))
-                                .foregroundStyle(Theme.muted)
-                                .multilineTextAlignment(.center)
-                            Button("Buscar un comercio") { nav.go(.comercios) }.buttonStyle(PillOutlineStyle())
+                        ContentUnavailableView {
+                            Label("Todavía no tienes premios", systemImage: "gift")
+                        } description: {
+                            Text("Cuando tengas tarjetas de los comercios, aquí salen sus premios.")
+                        } actions: {
+                            Button("Buscar un comercio") { nav.go(.comercios) }
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 10)
                     } else {
                         ForEach(withPrizes) { card in
                             VStack(alignment: .leading, spacing: 10) {
@@ -131,7 +131,7 @@ struct TurboPremiosView: View {
                                 if let reward = card.program.reward, !reward.isEmpty {
                                     Label(card.rewards > 0 ? "Tienes \(card.rewards) \(card.rewards == 1 ? "premio" : "premios") para canjear: \(reward)" : "Tu premio: \(reward)",
                                           systemImage: "gift.fill")
-                                        .font(TurboFont.font(15, .semibold))
+                                        .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(card.rewards > 0 ? Turbo.inkBrand : Theme.ink)
                                 }
                                 Button {
@@ -139,8 +139,9 @@ struct TurboPremiosView: View {
                                 } label: {
                                     Label("Ruleta y rifas", systemImage: "sparkles")
                                 }
-                                .buttonStyle(PillOutlineStyle(height: 46))
+                                .buttonStyle(PillOutlineStyle(height: 44))
                             }
+                            .padding(.bottom, 8)
                         }
                     }
                 } else if let error = wallet.error {
@@ -149,32 +150,12 @@ struct TurboPremiosView: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 30)
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
         }
         .background(Theme.bg)
         .navigationTitle("Premios")
-        .navigationBarTitleDisplayMode(.inline)
+        .turboToolbar()
         .refreshable { await wallet.refresh() }
-    }
-}
-
-/// El encabezado de las pestañas: un ícono 3D, el título y una línea.
-struct TurboPageHead: View {
-    let art: Art
-    let title: String
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 14) {
-            ArtImage(art: art, size: 72)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(TurboFont.font(28, .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Theme.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Text(text).font(TurboFont.font(15)).foregroundStyle(Theme.muted)
-            }
-        }
-        .padding(.bottom, 4)
     }
 }

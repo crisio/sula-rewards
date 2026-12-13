@@ -33,102 +33,90 @@ struct TurboAgregarTarjetaView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Agregar método de pago")
-                    .font(TurboFont.font(26, .bold, relativeTo: .title))
-                    .foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity)
-                ProcessedBy()
-
-                Button(action: fillSample) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Tarjetas de ejemplo").font(TurboFont.font(16, .bold)).foregroundStyle(Turbo.inkBrand)
-                        Text("Es una demostración: cualquier tarjeta funciona. Toca para llenar una de ejemplo.")
-                            .font(TurboFont.font(14))
-                            .foregroundStyle(Theme.ink)
-                            .multilineTextAlignment(.leading)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .background(Turbo.soft, in: .rect(cornerRadius: 16))
-                }
-                .buttonStyle(.plain)
-
+        Form {
+            Section {
                 preview
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
 
+            Section {
                 Button {
                     scanning = true
                 } label: {
                     Label("Escanear tarjeta", systemImage: "camera.viewfinder")
                 }
-                .buttonStyle(PillOutlineStyle(height: 54))
-                if scanned {
-                    Notice(text: "Leímos tu tarjeta. Revisa los datos y escribe el CVV.", tone: .success)
+                Button(action: fillSample) {
+                    Label("Usar una tarjeta de ejemplo", systemImage: "wand.and.stars")
                 }
-                Text("o escribe los datos")
-                    .font(TurboFont.font(15))
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity)
+            } footer: {
+                if scanned {
+                    Text("Leímos tu tarjeta. Revisa los datos y escribe el CVV.").foregroundStyle(Theme.success)
+                } else {
+                    Text("Es una demostración: cualquier tarjeta válida funciona.")
+                }
+            }
 
-                field("Número de tarjeta") {
-                    TextField("0000 0000 0000 0000", text: $number)
+            Section {
+                TextField("Número", text: $number, prompt: Text("Número de tarjeta"))
+                    .keyboardType(.numberPad)
+                    .textContentType(.creditCardNumber)
+                    .monospacedDigit()
+                    .focused($focus, equals: .number)
+                    .onChange(of: number) {
+                        let d = String(CardRules.digits(number).prefix(19))
+                        let g = CardRules.grouped(d)
+                        if g != number { number = g }
+                    }
+                TextField("Nombre", text: $name, prompt: Text("Nombre en la tarjeta"))
+                    .textContentType(.creditCardName)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .focused($focus, equals: .name)
+                HStack {
+                    TextField("Vence", text: $expiry, prompt: Text("Vence (MM/AA)"))
                         .keyboardType(.numberPad)
-                        .textContentType(.creditCardNumber)
-                        .focused($focus, equals: .number)
-                        .onChange(of: number) {
-                            let d = String(CardRules.digits(number).prefix(19))
-                            let g = CardRules.grouped(d)
-                            if g != number { number = g }
+                        .textContentType(.creditCardExpiration)
+                        .monospacedDigit()
+                        .focused($focus, equals: .expiry)
+                        .onChange(of: expiry) {
+                            let f = CardRules.formatExpiry(expiry)
+                            if f != expiry { expiry = f }
+                        }
+                    Divider()
+                    SecureField("CVV", text: $cvv, prompt: Text("CVV"))
+                        .keyboardType(.numberPad)
+                        .textContentType(.creditCardSecurityCode)
+                        .focused($focus, equals: .cvv)
+                        .onChange(of: cvv) {
+                            let d = String(CardRules.digits(cvv).prefix(4))
+                            if d != cvv { cvv = d }
                         }
                 }
-                field("Nombre en la tarjeta") {
-                    TextField("TU NOMBRE", text: $name)
-                        .textContentType(.creditCardName)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .focused($focus, equals: .name)
+            } header: {
+                Text("Datos de la tarjeta")
+            } footer: {
+                if touched, let first = problems.first {
+                    Text(first).foregroundStyle(Theme.danger)
+                } else {
+                    Label("El número completo y el CVV no salen de tu iPhone. Solo usamos la marca y los últimos 4 dígitos.", systemImage: "lock.fill")
                 }
-                HStack(spacing: 12) {
-                    field("Vence") {
-                        TextField("MM/AA", text: $expiry)
-                            .keyboardType(.numberPad)
-                            .textContentType(.creditCardExpiration)
-                            .focused($focus, equals: .expiry)
-                            .onChange(of: expiry) {
-                                let f = CardRules.formatExpiry(expiry)
-                                if f != expiry { expiry = f }
-                            }
-                    }
-                    field("CVV") {
-                        SecureField(brand == .amex ? "0000" : "000", text: $cvv)
-                            .keyboardType(.numberPad)
-                            .textContentType(.creditCardSecurityCode)
-                            .focused($focus, equals: .cvv)
-                            .onChange(of: cvv) {
-                                let d = String(CardRules.digits(cvv).prefix(4))
-                                if d != cvv { cvv = d }
-                            }
-                    }
-                }
-                Toggle("Usarla como predeterminada", isOn: $makeDefault)
-                    .font(TurboFont.font(16, .semibold))
-                    .tint(Theme.accent)
-
-                if touched, let first = problems.first { Notice(text: first) }
-
-                Button("Guardar tarjeta", action: save)
-                    .buttonStyle(PillSolidStyle())
-                Label("El número completo y el CVV no salen de tu iPhone. Solo usamos la marca y los últimos 4 dígitos.", systemImage: "lock.fill")
-                    .font(TurboFont.font(13))
-                    .foregroundStyle(Theme.muted)
             }
-            .padding(20)
+
+            Section {
+                Toggle("Usarla como predeterminada", isOn: $makeDefault)
+            }
+
+            Section {
+                ProcessedBy()
+            }
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Theme.bg)
-        .navigationTitle("Método de pago")
+        .navigationTitle("Agregar tarjeta")
         .navigationBarTitleDisplayMode(.inline)
+        .turboBottomAction {
+            Button("Guardar tarjeta", action: save).buttonStyle(PillSolidStyle())
+        }
         .fullScreenCover(isPresented: $scanning) {
             TurboCardScannerView { result in
                 number = CardRules.grouped(result.number)
@@ -181,7 +169,6 @@ struct TurboAgregarTarjetaView: View {
             Circle().fill(Turbo.orange.opacity(0.25)).frame(width: 160).offset(x: 50, y: -60).clipped()
         }
         .clipShape(.rect(cornerRadius: 20))
-        .shadow(color: .black.opacity(0.18), radius: 12, y: 8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(digits.count >= 4 ? "\(brand.title) terminada en \(digits.suffix(4))" : "Tu tarjeta")
     }
@@ -191,19 +178,6 @@ struct TurboAgregarTarjetaView: View {
         let length = max(digits.count, CardRules.length(brand))
         let shown = String(repeating: "•", count: max(0, length - 4)) + String(digits.suffix(4))
         return CardRules.grouped(shown)
-    }
-
-    private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(TurboFont.font(14, .semibold)).foregroundStyle(Theme.ink)
-            content()
-                .font(TurboFont.font(18))
-                .padding(.horizontal, 14)
-                .frame(height: 52)
-                .background(Theme.surface, in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.line))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func fillSample() {

@@ -83,7 +83,11 @@ cliente de la web de la marca `turbocash` (`src/components/RewardsApp.tsx`) hech
   y su `Assets.xcassets`. La marca se elige con `TURBOCASH` (`SWIFT_ACTIVE_COMPILATION_CONDITIONS`): cambia la API
   (`turbocash-rewards-api`), la web (`turbocash.pensolabs.com`) y los colores (`Core/Config.swift`, `Design/Theme.swift`).
 - `TurboCash/Assets.xcassets`: el ícono (el escudo), los íconos 3D de la presentación (`Art*`), el escudo y el logo de
-  ClinPays. La letra es Open Sans (`TurboCash/Fonts`, licencia OFL), la más parecida a la Segoe UI de la presentación.
+  ClinPays.
+- Es nativa de iOS: la letra del sistema con sus tamaños (crece con el tamaño de letra de Ajustes), los fondos y colores
+  del sistema en día y en noche, títulos grandes, la barra de pestañas de iOS (con «Pagar» al centro, que abre el QR),
+  listas y formularios nativos y la acción principal fija abajo. La marca pone el naranja, el azul del escudo y los
+  íconos 3D.
 - Las tarjetas que agrega el cliente solo viven en la memoria de la app (marca, últimos 4 dígitos y nombre); a la API
   llegan la marca y los últimos 4 dígitos.
 - Se sube a TestFlight desde GitHub Actions (workflow **iOS TestFlight**): pasos, ficha y etiquetas de privacidad en
