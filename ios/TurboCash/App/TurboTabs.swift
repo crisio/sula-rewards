@@ -116,6 +116,8 @@ struct TurboTabs: View {
         NavigationStack(path: Binding(get: { nav.path(tab) }, set: { nav.paths[tab] = $0 })) {
             content().turboDestinations()
         }
+        // El botón del QR sobresale de la barra: margen extra para que lo último de cada pantalla quede a la vista.
+        .contentMargins(.bottom, 36, for: .scrollContent)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             TurboTabBar()
         }
