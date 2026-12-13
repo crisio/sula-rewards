@@ -240,6 +240,12 @@ struct BusinessLogo: View {
     private var initial: some View {
         Text(String(name.prefix(1)).uppercased())
             .font(.system(size: size * 0.42, weight: .heavy, design: .rounded))
-            .foregroundStyle(Color(hex: 0x4F3FE0))
+            .foregroundStyle(Self.initialColor)
     }
+
+    #if TURBOCASH
+    private static let initialColor = Color(hex: 0xD9600C)
+    #else
+    private static let initialColor = Color(hex: 0x4F3FE0)
+    #endif
 }
