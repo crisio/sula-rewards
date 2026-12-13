@@ -55,7 +55,7 @@ jobs:
           shot 3-recargar -turboDemo YES -turboRoute recargar -turbo.tutorial.v1 YES
           shot 4-tarjeta -turboDemo YES -turboRoute tarjeta -turbo.tutorial.v1 YES
           shot 5-comercios -turboDemo YES -turboTab comercios -turbo.tutorial.v1 YES
-          shot 6-premios -turboDemo YES -turboTab premios -turbo.tutorial.v1 YES
+          shot 6-billetera -turboDemo YES -turboTab billetera -turbo.tutorial.v1 YES
           shot 7-menu -turboDemo YES -turboMenu YES -turbo.tutorial.v1 YES
           shot 8-como-funciona -turboDemo YES -turbo.tutorial.v1 NO
           xcrun simctl ui "$DEV" appearance dark

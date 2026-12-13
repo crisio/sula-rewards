@@ -29,7 +29,7 @@ struct TurboCashApp: App {
     }
 }
 
-/// Entrar → la app del cliente (Inicio, Cuenta, Comercios, Premios y el QR para pagar).
+/// Entrar → la app del cliente (Inicio, Billetera, el QR para pagar, Comercios y Cuenta).
 struct TurboRoot: View {
     @Environment(Session.self) private var session
     @Environment(WalletStore.self) private var wallet

@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-// Las pestañas de la web (Inicio, Cuenta, Comercios, Premios) en la barra nativa de iOS, con «Pagar» al centro (abre
+// Las pestañas (Inicio, Billetera, Comercios y Cuenta) en la barra nativa de iOS, con «Pagar» al centro (abre
 // el QR para pagar y no cambia de pestaña), la barra de arriba (menú, escudo y avisos), el menú y los avisos.
 
 enum TurboTab: Hashable {
-    case inicio, cuenta, pagar, comercios, premios
+    case inicio, billetera, pagar, comercios, cuenta
 }
 
 /// Las pantallas propias de Turbo-Cash dentro de cada pestaña.
@@ -74,8 +74,8 @@ struct TurboTabs: View {
             Tab("Inicio", systemImage: "house", value: TurboTab.inicio) {
                 stack(.inicio) { TurboHomeView() }
             }
-            Tab("Cuenta", systemImage: "creditcard", value: TurboTab.cuenta) {
-                stack(.cuenta) { TurboCuentaView() }
+            Tab("Billetera", systemImage: "wallet.pass", value: TurboTab.billetera) {
+                stack(.billetera) { TurboBilleteraView() }
             }
             Tab("Pagar", systemImage: "qrcode", value: TurboTab.pagar) {
                 Color.clear
@@ -83,8 +83,8 @@ struct TurboTabs: View {
             Tab("Comercios", systemImage: "storefront", value: TurboTab.comercios) {
                 stack(.comercios) { TurboComerciosView() }
             }
-            Tab("Premios", systemImage: "gift", value: TurboTab.premios) {
-                stack(.premios) { TurboPremiosView() }
+            Tab("Cuenta", systemImage: "person.crop.circle", value: TurboTab.cuenta) {
+                stack(.cuenta) { TurboCuentaView() }
             }
         }
         .tint(Turbo.inkBrand)
@@ -108,7 +108,7 @@ struct TurboTabs: View {
             switch defaults.string(forKey: "turboTab") {
             case "cuenta": nav.tab = .cuenta
             case "comercios": nav.tab = .comercios
-            case "premios": nav.tab = .premios
+            case "billetera", "premios": nav.tab = .billetera
             default: break
             }
             switch defaults.string(forKey: "turboRoute") {

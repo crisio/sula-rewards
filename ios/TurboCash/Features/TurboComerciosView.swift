@@ -1,7 +1,8 @@
 import SwiftUI
 
 // Comercios (src/pages/account/Merchants.tsx): los comercios de la red donde se paga con el saldo, con buscador. Y
-// Premios: las tarjetas del cliente con su premio; la ruleta y las rifas se juegan en la página de la tarjeta.
+// Billetera: todas las tarjetas del cliente (sellos, puntos, cashback y gift cards) con su premio y cómo usarlas; la
+// ruleta y las rifas se juegan en la página de la tarjeta.
 
 struct TurboComerciosView: View {
     @Environment(WalletStore.self) private var wallet
@@ -91,7 +92,7 @@ struct TurboComerciosView: View {
     }
 }
 
-struct TurboPremiosView: View {
+struct TurboBilleteraView: View {
     @Environment(WalletStore.self) private var wallet
     @Environment(TurboNav.self) private var nav
     @Environment(\.openURL) private var openURL
@@ -99,21 +100,20 @@ struct TurboPremiosView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Tus tarjetas de los comercios: sellos, puntos y cashback. La ruleta y las rifas, en cada tarjeta.")
+                Text("Todas tus tarjetas de los comercios: sellos, puntos, cashback y gift cards. Muestra tu QR en caja para usarlas.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.muted)
                 if let cards = wallet.cards {
-                    let withPrizes = cards.filter { $0.program.type != .giftcard }
-                    if withPrizes.isEmpty {
+                    if cards.isEmpty {
                         ContentUnavailableView {
-                            Label("Todavía no tienes premios", systemImage: "gift")
+                            Label("Tu billetera está vacía", systemImage: "wallet.pass")
                         } description: {
-                            Text("Cuando tengas tarjetas de los comercios, aquí salen sus premios.")
+                            Text("Únete al programa de un comercio y aquí aparece su tarjeta.")
                         } actions: {
                             Button("Buscar un comercio") { nav.go(.comercios) }
                         }
                     } else {
-                        ForEach(withPrizes) { card in
+                        ForEach(cards) { card in
                             VStack(alignment: .leading, spacing: 10) {
                                 NavigationLink(value: CustomerRoute.card(card.id)) {
                                     WalletCardView(
@@ -134,12 +134,14 @@ struct TurboPremiosView: View {
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(card.rewards > 0 ? Turbo.inkBrand : Theme.ink)
                                 }
-                                Button {
-                                    openURL(Config.cardURL(card.id))
-                                } label: {
-                                    Label("Ruleta y rifas", systemImage: "sparkles")
+                                if card.program.type != .giftcard {
+                                    Button {
+                                        openURL(Config.cardURL(card.id))
+                                    } label: {
+                                        Label("Ruleta y rifas", systemImage: "sparkles")
+                                    }
+                                    .buttonStyle(PillOutlineStyle(height: 44))
                                 }
-                                .buttonStyle(PillOutlineStyle(height: 44))
                             }
                             .padding(.bottom, 8)
                         }
@@ -154,7 +156,7 @@ struct TurboPremiosView: View {
             .padding(.bottom, 24)
         }
         .background(Theme.bg)
-        .navigationTitle("Premios")
+        .navigationTitle("Billetera")
         .turboToolbar()
         .refreshable { await wallet.refresh() }
     }
