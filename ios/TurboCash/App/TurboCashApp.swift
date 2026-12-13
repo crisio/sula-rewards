@@ -50,6 +50,14 @@ struct TurboRoot: View {
             }
         }
         .task(id: session.user?.id) {
+            #if DEBUG
+            // Capturas en el simulador (.github/workflows/ios-capturas.yml): `-turboDemo YES` entra solo a la demo.
+            if session.user == nil, UserDefaults.standard.bool(forKey: "turboDemo"),
+               let result: SignedIn = try? await APIClient.shared.request("POST", "/demo/customer-session") {
+                session.signIn(result)
+                return
+            }
+            #endif
             guard session.user != nil else { return }
             async let cards: Void = wallet.refresh()
             async let account: Void = billetera.refresh()

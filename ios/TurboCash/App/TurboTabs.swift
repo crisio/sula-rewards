@@ -89,6 +89,24 @@ struct TurboTabs: View {
             TurboTutorialView()
         }
         .task {
+            #if DEBUG
+            // Capturas en el simulador: `-turboTab cuenta` abre esa pestaña y `-turboRoute recargar`, esa pantalla.
+            let defaults = UserDefaults.standard
+            switch defaults.string(forKey: "turboTab") {
+            case "cuenta": nav.tab = .cuenta
+            case "comercios": nav.tab = .comercios
+            case "premios": nav.tab = .premios
+            default: break
+            }
+            switch defaults.string(forKey: "turboRoute") {
+            case "recargar": nav.open(.recargar)
+            case "tarjeta": nav.open(.agregarTarjeta)
+            case "transferir": nav.open(.transferir)
+            case "estado": nav.open(.estado)
+            default: break
+            }
+            if defaults.bool(forKey: "turboMenu") { nav.showingMenu = true }
+            #endif
             await nav.loadPromotions()
             if !tutorialSeen { nav.showingTutorial = true }
         }

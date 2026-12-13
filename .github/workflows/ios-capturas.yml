@@ -1,0 +1,75 @@
+name: iOS capturas
+
+# Capturas de Turbo-Cash en el simulador, para revisar el diseño sin una Mac. Se lanza a mano:
+#   gh api repos/crisio/sula-rewards/actions/workflows/ios-capturas.yml/dispatches -f ref=main
+# Las capturas salen en el log como JPEG en base64, entre «=== CAPTURA <nombre> ===» y «=== FIN ===», y también como
+# artefacto. Entra a la demo con los ganchos de Debug de la app (-turboDemo, -turboTab, -turboRoute, -turboMenu).
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-capturas
+  cancel-in-progress: true
+
+jobs:
+  capturas:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar Turbo-Cash para el simulador
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/SulaRewards.xcodeproj \
+            -scheme TurboCash \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
+      - name: Tomar las capturas
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/TurboCash.app"
+          BUNDLE=com.pensolabs.turbocash
+          DEV=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = [d for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('iPhone')]
+          pro = [d for d in devices if d['name'].endswith(' Pro')]
+          print((pro or devices)[0]['udid'])")
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl ui "$DEV" appearance light
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p shots
+          shot() {
+            name=$1
+            shift
+            xcrun simctl terminate "$DEV" "$BUNDLE" 2>/dev/null || true
+            xcrun simctl launch "$DEV" "$BUNDLE" "$@"
+            sleep 10
+            xcrun simctl io "$DEV" screenshot "shots/$name.png"
+          }
+          shot 0-entrar -turbo.tutorial.v1 YES
+          shot 1-inicio -turboDemo YES -turbo.tutorial.v1 YES
+          shot 2-cuenta -turboTab cuenta -turbo.tutorial.v1 YES
+          shot 3-recargar -turboRoute recargar -turbo.tutorial.v1 YES
+          shot 4-tarjeta -turboRoute tarjeta -turbo.tutorial.v1 YES
+          shot 5-comercios -turboTab comercios -turbo.tutorial.v1 YES
+          shot 6-premios -turboTab premios -turbo.tutorial.v1 YES
+          shot 7-menu -turboMenu YES -turbo.tutorial.v1 YES
+          shot 8-como-funciona -turbo.tutorial.v1 NO
+          xcrun simctl ui "$DEV" appearance dark
+          shot 9-inicio-noche -turbo.tutorial.v1 YES
+      - name: Capturas en el log
+        run: |
+          for f in shots/*.png; do
+            jpg="${f%.png}.jpg"
+            sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "$jpg" >/dev/null
+            echo "=== CAPTURA $(basename "${f%.png}") ==="
+            base64 -b 76 -i "$jpg"
+            echo "=== FIN ==="
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas-turbo-cash
+          path: shots/*.png
