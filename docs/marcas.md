@@ -1,12 +1,13 @@
 # Marcas: el mismo código con otro nombre, logo y colores
 
 Sula Rewards puede salir con la marca de un cliente (white label). Cada marca tiene su web, su API con su propia base de
-datos y su app de Android; el código es el mismo. Hoy hay dos:
+datos y su app de Android; el código es el mismo. Hoy hay tres:
 
 | Marca | Web | API | Android |
 |---|---|---|---|
 | **Sula Rewards** (`sula`) | https://crisio.github.io/sula-rewards/ (GitHub Pages) | `sula-rewards-api` · base `sula-rewards` | `com.cristopherpineda.sularewards` |
 | **ClinPays Rewards** (`clinpays`, demo) | https://clinpays-rewards.pensolabs.com | `clinpays-rewards-api` · base `clinpays-rewards` | `com.pensolabs.clinpaysrewards` |
+| **Turbo-Cash** (`turbocash`, demo para un cliente de ClinPays) | https://turbocash.pensolabs.com | `turbocash-rewards-api` · base `turbocash-rewards` | (sin app todavía) |
 
 API de ClinPays Rewards: https://clinpays-rewards-api.cristopheropineda.workers.dev
 
@@ -15,7 +16,7 @@ API de ClinPays Rewards: https://clinpays-rewards-api.cristopheropineda.workers.
 - `brands/<id>/brand.json`: nombre, logo (`mark` = los cuatro puntos de Sula; `image` = `logo.svg`), si es demo, los
   textos de la página de inicio, los metadatos del HTML y `deploy` (cómo se publica). Opcionales: `logoText` (el
   texto junto al logo; «Rewards» si falta) y `operator` (quien procesa los pagos, si la app es de un cliente: hoy la
-  marca `clinpays` es la demo de Turbo-Cash con pagos de ClinPays; su logo va en `operator.svg`).
+  marca `turbocash` es la demo de Turbo-Cash con pagos de ClinPays; su logo va en `operator.svg`).
 - `brands/<id>/logo.svg` (logo completo), `mark.svg` (símbolo y favicon) y `theme.css` (colores: reemplaza las variables
   de `src/styles.css`; `--brand`/`--brand-ink` pintan el botón principal). Cada color va en día y en noche: el bloque
   de noche usa `:root:not([data-theme='light'])` y `:root[data-theme='dark']` (la persona elige Auto, Día o Noche).
