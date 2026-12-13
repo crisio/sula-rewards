@@ -62,3 +62,28 @@ tarjeta como se ve en el Wallet.
 
 Lo que pide Apple (cuenta de revisión, etiquetas de privacidad, notas para el revisor, capturas y los pasos en Xcode) está en
 [`docs/app-store.md`](../docs/app-store.md). En Xcode: **Product → Archive → Distribute App → App Store Connect**.
+
+## Turbo-Cash (segunda app)
+
+El mismo proyecto tiene la app de **Turbo-Cash** (la billetera de Marcas Astrales, con pagos procesados por ClinPays):
+target y esquema `TurboCash`, bundle ID `com.pensolabs.turbocash`, nombre en el iPhone **Turbo-Cash**. Es la app del
+cliente de la web de la marca `turbocash` (`src/components/RewardsApp.tsx`) hecha en SwiftUI:
+
+| Pantalla | Archivo |
+|---|---|
+| Entrar: la demo sin registrarse o con código por correo; «Cómo funciona» | `TurboCash/Features/TurboLoginView.swift` |
+| Pestañas, barra de abajo con el QR al centro, menú y avisos | `TurboCash/App/TurboTabs.swift` |
+| Inicio: saldo, accesos con los íconos 3D, promociones y tarjetas | `TurboCash/Features/TurboHomeView.swift` |
+| Cuenta: nivel, lempiras, puntos y estado de cuenta | `TurboCash/Features/TurboCuentaView.swift` |
+| Recargar con tarjeta (modo de prueba de ClinPays) y el recibo | `TurboCash/Features/TurboRecargarView.swift` |
+| Agregar tarjeta y escanearla con la cámara (VisionKit, no sale del iPhone) | `TurboCash/Features/TurboAgregarTarjetaView.swift` · `TurboCardScanner.swift` |
+| Enviar saldo, Comercios y Premios | `TurboCash/Features/TurboTransferView.swift` · `TurboComerciosView.swift` |
+
+- Usa el código común de `SulaRewards/` (API, sesión, Mi QR, estado de cuenta, tarjetas) menos `App/SulaRewardsApp.swift`
+  y su `Assets.xcassets`. La marca se elige con `TURBOCASH` (`SWIFT_ACTIVE_COMPILATION_CONDITIONS`): cambia la API
+  (`turbocash-rewards-api`), la web (`turbocash.pensolabs.com`) y los colores (`Core/Config.swift`, `Design/Theme.swift`).
+- `TurboCash/Assets.xcassets`: el ícono (el escudo), los íconos 3D de la presentación (`Art*`), el escudo y el logo de
+  ClinPays. La letra es Open Sans (`TurboCash/Fonts`, licencia OFL), la más parecida a la Segoe UI de la presentación.
+- Las tarjetas que agrega el cliente solo viven en la memoria de la app (marca, últimos 4 dígitos y nombre); a la API
+  llegan la marca y los últimos 4 dígitos.
+- Para publicarla hace falta crear la app con ese bundle ID en App Store Connect (ver `docs/app-store.md`).

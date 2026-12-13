@@ -8,11 +8,19 @@ enum Config {
         #if DEBUG
         if let custom = UserDefaults.standard.string(forKey: "SULA_API_URL"), let url = URL(string: custom) { return url }
         #endif
+        #if TURBOCASH
+        return URL(string: "https://turbocash-rewards-api.cristopheropineda.workers.dev")!
+        #else
         return URL(string: "https://sula-rewards-api.cristopheropineda.workers.dev")!
+        #endif
     }()
 
-    /// La web (GitHub Pages): la tarjeta del cliente, la página para unirse y las páginas que pide Apple.
+    /// La web: la tarjeta del cliente, la página para unirse y las páginas que pide Apple.
+    #if TURBOCASH
+    static let webURL = URL(string: "https://turbocash.pensolabs.com/")!
+    #else
     static let webURL = URL(string: "https://crisio.github.io/sula-rewards/")!
+    #endif
     static let panelURL = webURL.appending(path: "panel")
     static let privacyURL = webURL.appending(path: "privacidad.html")
     static let supportURL = webURL.appending(path: "soporte.html")

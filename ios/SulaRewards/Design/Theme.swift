@@ -3,6 +3,16 @@ import UIKit
 
 /// Los colores de la web (src/styles.css), con su versión para modo oscuro.
 enum Theme {
+    #if TURBOCASH
+    // Turbo-Cash (brands/turbocash/theme.css): crema, naranja de sus íconos 3D y azul marino de su escudo.
+    static let bg = Color(light: 0xFFF8F2, dark: 0x0D1A22)
+    static let surface = Color(light: 0xFFFFFF, dark: 0x13232D)
+    static let sunken = Color(light: 0xFFF0E3, dark: 0x1A2D39)
+    static let ink = Color(light: 0x262626, dark: 0xF3EDE8)
+    static let muted = Color(light: 0x6B625B, dark: 0xA9B4BA)
+    static let line = Color(light: 0xF0DFD0, dark: 0x2A3E4A)
+    static let accent = Color(light: 0xD9600C, dark: 0xF07D2A)
+    #else
     static let bg = Color(light: 0xF1ECFB, dark: 0x14121B)
     static let surface = Color(light: 0xFFFFFF, dark: 0x1F1C29)
     static let sunken = Color(light: 0xF7F4FD, dark: 0x26222F)
@@ -10,6 +20,7 @@ enum Theme {
     static let muted = Color(light: 0x6B6880, dark: 0xA7A2B8)
     static let line = Color(light: 0xE2DCF0, dark: 0x34303F)
     static let accent = Color(light: 0x4F3FE0, dark: 0x9D93FF)
+    #endif
     static let danger = Color(light: 0xC8323C, dark: 0xFF7B83)
     static let success = Color(light: 0x15803D, dark: 0x4ADE80)
 

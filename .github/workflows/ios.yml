@@ -1,6 +1,6 @@
 name: iOS
 
-# Comprueba que la app de iOS compila (para el simulador y sin firmar). Subir a la App Store se hace desde Xcode en una Mac:
+# Comprueba que las apps de iOS (Sula Rewards y Turbo-Cash) compilan (para el simulador y sin firmar). Subir a la App Store se hace desde Xcode en una Mac:
 # ver docs/app-store.md.
 on:
   push:
@@ -30,6 +30,15 @@ jobs:
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Compilar Turbo-Cash para el simulador
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/SulaRewards.xcodeproj \
+            -scheme TurboCash \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a "$RUNNER_TEMP/build.log"
       - name: Errores y avisos del compilador
         if: always()
         run: |
