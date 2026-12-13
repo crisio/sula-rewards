@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BRAND } from '../brand'
+import { BRAND, BRAND_ART } from '../brand'
 import { useAuth } from '../auth'
 import AppStoreBadge from '../components/AppStoreBadge'
 import { DemoAccess } from '../components/DemoAccess'
@@ -146,6 +146,7 @@ export default function Landing() {
           <div className="steps">
             {L.steps.map((step) => (
               <div key={step.title} className="panel">
+                {step.icon && BRAND_ART[step.icon] && <img className="landing-art" src={BRAND_ART[step.icon]} alt="" />}
                 <h3>{step.title}</h3>
                 <p className="muted">{step.text}</p>
               </div>
@@ -155,10 +156,11 @@ export default function Landing() {
 
         {L.industries.length > 0 && (
           <section className="section">
-            <h2>Una solución para cada industria</h2>
+            <h2>{L.industriesTitle ?? 'Una solución para cada industria'}</h2>
             <div className="types">
               {L.industries.map((item) => (
                 <div key={item.name} className="panel stack" style={{ gap: 8 }}>
+                  {item.icon && BRAND_ART[item.icon] && <img className="landing-art" src={BRAND_ART[item.icon]} alt="" />}
                   <strong>{item.name}</strong>
                   <p className="muted" style={{ margin: 0 }}>
                     {item.text}

@@ -34,8 +34,11 @@ export interface Brand {
     cta: string
     demoCards: { type: ProgramType; businessName: string; label: string; value: string; color?: string }[]
     frontCard: { businessName: string; customerName: string; reward: string; color?: string; design?: DesignColumns }
-    steps: { title: string; text: string }[]
-    industries: { name: string; text: string }[]
+    /** «icon»: un dibujo de brands/<id>/art/ (ver BRAND_ART). */
+    steps: { title: string; text: string; icon?: ArtName }[]
+    /** El título de la sección de industries: «Una solución para cada industria» si falta. */
+    industriesTitle?: string
+    industries: { name: string; text: string; icon?: ArtName }[]
     localTitle: string
     localText: string
     footer: string
@@ -54,3 +57,26 @@ const operatorLogos = import.meta.glob<string>('../brands/*/operator.svg', { eag
 /** El logo de quien procesa los pagos: el suyo (operator.svg) o, si no hay, el de la marca. */
 export const OPERATOR_LOGO: string | null =
   operatorLogos[`../brands/${BRAND.id}/operator.svg`] ?? (BRAND.logo === 'image' && !BRAND.operator ? logoUrl : null)
+
+/** Los dibujos de la marca (brands/<id>/art/<nombre>.webp): si una marca los trae, la app los usa en lugar de sus
+ * íconos de línea (la billetera del saldo, los accesos de inicio, los pasos de la página de inicio). */
+export type ArtName =
+  | 'wallet'
+  | 'card'
+  | 'bank'
+  | 'user'
+  | 'phone'
+  | 'lock'
+  | 'network'
+  | 'docs'
+  | 'store'
+  | 'hq'
+  | 'transfer'
+
+const artFiles = import.meta.glob<string>('../brands/*/art/*.webp', { eager: true, query: '?url', import: 'default' })
+const artPrefix = `../brands/${BRAND.id}/art/`
+export const BRAND_ART: Partial<Record<ArtName, string>> = Object.fromEntries(
+  Object.entries(artFiles)
+    .filter(([path]) => path.startsWith(artPrefix))
+    .map(([path, url]) => [path.slice(artPrefix.length, -'.webp'.length), url]),
+)

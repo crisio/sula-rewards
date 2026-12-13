@@ -3686,7 +3686,7 @@ body.tut-open {
   min-height: 100dvh;
   background: var(--rx-bg);
   color: var(--rx-ink);
-  font-family: 'Poppins', var(--font-sans);
+  font-family: var(--rx-font, 'Poppins', var(--font-sans));
   padding-bottom: calc(124px + env(safe-area-inset-bottom));
 }
 .rx.rx-full {
@@ -4010,7 +4010,7 @@ body:has(.rx) {
   border-radius: 16px;
   color: #fff;
   text-decoration: none;
-  background: linear-gradient(135deg, #2b2724 0%, #4a3020 55%, #b8550a 100%);
+  background: var(--rx-banner-0, linear-gradient(135deg, #2b2724 0%, #4a3020 55%, #b8550a 100%));
 }
 .rx-banners + .rx-dots,
 .rx-banner-0 {
@@ -4755,7 +4755,7 @@ a.rx-banner {
   line-height: 1.15;
 }
 .rx-moves {
-  font-family: 'Poppins', var(--font-sans);
+  font-family: var(--rx-font, 'Poppins', var(--font-sans));
 }
 
 /* Hojas: menú y avisos */
@@ -5189,7 +5189,7 @@ a.rx-banner {
   gap: 8px;
   padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
   text-align: center;
-  font-family: 'Poppins', var(--font-sans);
+  font-family: var(--rx-font, 'Poppins', var(--font-sans));
 }
 .rx-scan-help strong {
   font-size: 19px;
@@ -5257,4 +5257,43 @@ a.rx-banner {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   opacity: 1 !important;
+}
+
+/* Los dibujos de la marca (brands/<id>/art/, BRAND_ART): en la app del cliente y en los pasos de la página de inicio. */
+.rx-art {
+  display: block;
+  object-fit: contain;
+  flex: none;
+}
+.rx-empty .rx-art {
+  margin-bottom: 14px;
+}
+.rx-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 18px 0 4px;
+}
+.rx-shortcuts a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 4px 10px;
+  border-radius: 18px;
+  background: var(--rx-soft);
+  color: var(--rx-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.rx-shortcuts a:active {
+  transform: scale(0.97);
+}
+.landing-art {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin-bottom: 8px;
 }

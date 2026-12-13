@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth'
 import { useAccount } from '../../components/AccountShell'
-import { CoinL, CoinPoints, Icon, TopBar } from '../../components/RewardsApp'
+import { Art, CoinL, CoinPoints, Icon, TopBar } from '../../components/RewardsApp'
+import { BRAND_ART, type ArtName } from '../../brand'
 import WalletCard from '../../components/WalletCard'
 import { formatDay, lempiras, num } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
@@ -35,7 +36,7 @@ function BalanceCard() {
   return (
     <section className="rx-card rx-home-card" aria-label="Tu saldo y tus puntos">
       <div className="rx-home-saldo">
-        <CoinL size={64} />
+        <Art name="wallet" size={64} fallback={<CoinL size={64} />} />
         <span className="rx-figure">
           <span>Saldo</span>
           <strong className="rx-num">{wallet ? lempiras(wallet.balance_cents) : walletError ? '—' : '…'}</strong>
@@ -68,6 +69,28 @@ function BalanceCard() {
         </Link>
       </div>
     </section>
+  )
+}
+
+/** Los accesos de inicio con los dibujos de la marca (solo si la marca los trae: brands/<id>/art/). */
+const SHORTCUTS: { to: string; art: ArtName; label: string }[] = [
+  { to: '/cuenta/recargar', art: 'card', label: 'Recargar' },
+  { to: '/cuenta/qr', art: 'phone', label: 'Pagar' },
+  { to: '/cuenta/transferir', art: 'transfer', label: 'Enviar' },
+  { to: '/cuenta/comercios', art: 'store', label: 'Comercios' },
+]
+
+function Shortcuts() {
+  if (!SHORTCUTS.every((s) => BRAND_ART[s.art])) return null
+  return (
+    <nav className="rx-shortcuts" aria-label="Accesos">
+      {SHORTCUTS.map((s) => (
+        <Link key={s.to} to={s.to}>
+          <Art name={s.art} size={56} />
+          <span>{s.label}</span>
+        </Link>
+      ))}
+    </nav>
   )
 }
 
@@ -180,6 +203,7 @@ export default function Inicio() {
       </div>
       <div className="rx-body rx-home">
         <BalanceCard />
+        <Shortcuts />
         <Banners />
         <MyCards />
         <Link className="rx-row-link" to="/cuenta/comercios">

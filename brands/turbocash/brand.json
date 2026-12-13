@@ -2,7 +2,7 @@
   "id": "turbocash",
   "name": "Turbo-Cash",
   "logo": "image",
-  "logoSmall": "Recompensas que despegan",
+  "logoSmall": "De Marcas Astrales",
   "logoText": "Turbo-Cash",
   "operator": "ClinPays",
   "demo": true,
@@ -11,17 +11,17 @@
   "walletHome": true,
   "html": {
     "TITLE": "Turbo-Cash",
-    "DESCRIPTION": "Turbo-Cash: saldo, puntos y recompensas en tu teléfono, con pagos procesados por ClinPays.",
-    "OG_DESCRIPTION": "Paga, junta puntos y canjea premios con Turbo-Cash. Pagos procesados por ClinPays.",
-    "THEME_LIGHT": "#f4f6fb",
-    "THEME_DARK": "#0b1220"
+    "DESCRIPTION": "Turbo-Cash, la billetera de Marcas Astrales: recarga con tu tarjeta, paga en los comercios de la red y junta puntos. Pagos procesados por ClinPays.",
+    "OG_DESCRIPTION": "Recarga con tu tarjeta, paga con tu saldo en los comercios de Marcas Astrales y junta puntos. Pagos procesados por ClinPays.",
+    "THEME_LIGHT": "#fff8f2",
+    "THEME_DARK": "#0d1a22"
   },
   "landing": {
-    "heroBefore": "Cada pago con ClinPays ahora ",
-    "heroEm": "premia",
+    "heroBefore": "Tu billetera para pagar en los comercios de Marcas Astrales, ",
+    "heroEm": "más rápido",
     "heroAfter": ".",
-    "lead": "Sellos, puntos, cashback y gift cards para los comercios que cobran con ClinPays. Tus clientes juntan recompensas en el Wallet de su teléfono y vuelven a comprarte, sin descargar nada.",
-    "cta": "Crear el programa de mi comercio",
+    "lead": "Recargas con tu tarjeta de crédito o débito, pagas con tu saldo desde la app y juntas puntos en cada compra. Los comercios reciben el pago en su billetera al instante.",
+    "cta": "Abrir mi billetera",
     "demoCards": [
       {
         "type": "giftcard",
@@ -35,7 +35,7 @@
         "businessName": "Farmacia La Esperanza",
         "label": "Cashback 3%",
         "value": "L 86.40",
-        "color": "#16a34a"
+        "color": "#ee7520"
       },
       {
         "type": "puntos",
@@ -49,7 +49,7 @@
       "businessName": "Café La Ceiba",
       "customerName": "Andrea Paz",
       "reward": "Café gratis",
-      "color": "#0d2240",
+      "color": "#14344a",
       "design": {
         "stamp_icon": "cafe",
         "pattern": "puntos",
@@ -58,44 +58,48 @@
     },
     "steps": [
       {
-        "title": "Cobras con ClinPays",
-        "text": "Con tu link de pago, el botón de tu página, el QR o en caja, con el banco que ya usas. Al registrar la compra, el cliente suma; conectado a tus cobros de ClinPays, sumaría solo."
+        "icon": "card",
+        "title": "Recargas con tu tarjeta",
+        "text": "Crédito o débito, Visa o Mastercard. Tu banco autoriza la recarga y el saldo queda disponible para compras."
       },
       {
-        "title": "Tu cliente junta recompensas",
-        "text": "Escanea el QR del mostrador o recibe su tarjeta por WhatsApp. Cada compra le suma sellos, puntos o cashback en el Wallet de su teléfono."
+        "icon": "wallet",
+        "title": "Pagas con tu saldo",
+        "text": "Muestras tu QR en caja y el pago pasa de tu billetera a la del comercio, sin efectivo y sin comisiones para ti."
       },
       {
-        "title": "Vuelve y canjea",
-        "text": "Su tarjeta le dice cuánto le falta para el premio. En tu panel ves a tus clientes, sus visitas y sus premios, y publicas promociones."
+        "icon": "store",
+        "title": "El comercio recibe al instante",
+        "text": "El franquiciado ve el pago en su billetera, paga sus cuotas a Marcas Astrales con su saldo o lo liquida a su cuenta de banco."
       }
     ],
     "industries": [
       {
-        "name": "Menupays",
-        "text": "Restaurantes: «8 almuerzos = 1 gratis» y cashback en cada pedido."
+        "icon": "card",
+        "name": "Cash in",
+        "text": "Recarga con tarjeta: entra saldo a la billetera del cliente."
       },
       {
-        "name": "Pymepays",
-        "text": "PYMES y tiendas: puntos por cada L 100 y gift cards para regalar."
+        "icon": "wallet",
+        "name": "Billetera",
+        "text": "Pagos entre billeteras de clientes, comercios y Marcas Astrales, sin movimiento de fondos FIAT."
       },
       {
-        "name": "Edupays",
-        "text": "Colegios: premios por pagar la colegiatura a tiempo."
+        "icon": "hq",
+        "name": "Cuotas y suscripciones",
+        "text": "El franquiciado paga a Marcas Astrales con el saldo de su billetera."
       },
       {
-        "name": "Rentapays",
-        "text": "Inmobiliarias: cashback por renta puntual."
-      },
-      {
-        "name": "Segupays",
-        "text": "Seguros: puntos por cada póliza renovada."
+        "icon": "bank",
+        "name": "Cash out",
+        "text": "Liquidación a las cuentas de los franquiciados: cuentas BAC sin costo adicional; otros bancos, por ACH."
       }
     ],
-    "localTitle": "Para toda Centroamérica y el Caribe",
-    "localText": "Honduras, El Salvador, Nicaragua, Costa Rica, Panamá y República Dominicana. Funciona con las tarjetas, billeteras y bancos que tus clientes ya usan con ClinPays.",
-    "footer": "Turbo-Cash, con pagos de ClinPays y la tecnología de Sula Rewards",
-    "footerNote": "Demo preparada para Turbo-Cash. Los comercios y clientes de ejemplo son ficticios."
+    "localTitle": "Seguro de punta a punta",
+    "localText": "Tu identidad se verifica al activar la billetera y tu tarjeta se guarda encriptada en ClinPays. Turbo-Cash nunca ve el número completo.",
+    "footer": "Turbo-Cash, de Marcas Astrales. Pagos procesados por ClinPays.",
+    "footerNote": "Demo preparada para Marcas Astrales. Los comercios y clientes de ejemplo son ficticios.",
+    "industriesTitle": "La billetera al centro"
   },
   "deploy": {
     "apiEnv": "turbocash",

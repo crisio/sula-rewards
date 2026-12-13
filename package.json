@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/open-sans": "^5.3.1",
     "@fontsource/poppins": "^5.3.1",
     "@gutenye/ocr-models": "1.4.2",
     "jsqr": "^1.4.0",

@@ -9,7 +9,7 @@ import '@fontsource/poppins/latin-700.css'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { BRAND, BRAND_MARK, OPERATOR, OPERATOR_LOGO } from '../brand'
+import { BRAND, BRAND_ART, BRAND_MARK, OPERATOR, OPERATOR_LOGO, type ArtName } from '../brand'
 import { BrandBadge } from './CardCheckout'
 import { useApi } from '../lib/useApi'
 import { formatDay } from '../lib/format'
@@ -82,6 +82,12 @@ export function Icon({ name, size = 24, stroke = 1.8 }: { name: string; size?: n
   )
 }
 
+/** Un dibujo de la marca (brands/<id>/art/), si lo trae; si no, lo que se pase en «fallback». */
+export function Art({ name, size = 48, fallback = null }: { name: ArtName; size?: number; fallback?: ReactNode }) {
+  const src = BRAND_ART[name]
+  return src ? <img className="rx-art" src={src} width={size} height={size} alt="" /> : <>{fallback}</>
+}
+
 /** La moneda dorada de los lempiras. */
 export function CoinL({ size = 48 }: { size?: number }) {
   return (
@@ -147,6 +153,16 @@ export function LevelStar({ level, size = 120 }: { level: string; size?: number 
 
 /** El dibujo de cuando no hay nada: el ícono sobre unas nubes suaves. */
 export function EmptyArt({ icon, title, text }: { icon: 'tarjeta' | 'estado'; title: string; text: string }) {
+  const art = BRAND_ART[icon === 'tarjeta' ? 'card' : 'docs']
+  if (art) {
+    return (
+      <div className="rx-empty">
+        <img className="rx-art" src={art} width={120} height={120} alt="" />
+        <strong>{title}</strong>
+        <span>{text}</span>
+      </div>
+    )
+  }
   return (
     <div className="rx-empty">
       <svg width="200" height="120" viewBox="0 0 200 120" aria-hidden="true">

@@ -1,45 +1,55 @@
-/* La demo de ClinPays para Turbo-Cash: el azul marino y el rojo de su logo, con los pagos procesados por ClinPays
-   (brand.json: «operator», y su logo en operator.svg). */
+/* Turbo-Cash (Marcas Astrales), con pagos procesados por ClinPays: la línea de su presentación «Flujos de la billetera».
+   El naranja de sus íconos 3D (brands/turbocash/art/) para la acción principal, el azul marino de su escudo para la
+   cabecera, el crema de sus láminas de fondo y su letra (Segoe UI; en los teléfonos que no la tienen, Open Sans). */
+@import '@fontsource/open-sans/latin-400.css';
+@import '@fontsource/open-sans/latin-600.css';
+@import '@fontsource/open-sans/latin-700.css';
+@import '@fontsource/open-sans/latin-800.css';
+
 :root {
-  --bg: #f4f6fb;
+  --font-sans: 'Segoe UI', 'Open Sans', system-ui, -apple-system, sans-serif;
+  --bg: #fff8f2;
   --surface: #ffffff;
-  --surface-2: #eef2f9;
-  --ink: #0f1b2d;
-  --muted: #5d6a80;
-  --line: #dbe2ee;
-  --focus: #c8102e;
-  --brand: #d81f2d;
+  --surface-2: #fff0e3;
+  --ink: #262626;
+  --muted: #6b625b;
+  --line: #f0dfd0;
+  --focus: #14344a;
+  --brand: #d9600c;
   --brand-ink: #ffffff;
-  --sellos: #d81f2d;
-  --puntos: #0d2240;
-  --giftcard: #0f1b2d;
+  --sellos: #ee7520;
+  --puntos: #14344a;
+  --giftcard: #262626;
+  --viz: #c2560b;
 }
 
 /* Modo noche: según el sistema, salvo que la persona elija «Día»; o siempre, si elige «Noche» (src/lib/theme.ts). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0b1220;
-    --surface: #131c2e;
-    --surface-2: #18233a;
-    --ink: #eef2f8;
-    --muted: #9aa6ba;
-    --line: #26324a;
-    --focus: #ff6b74;
-    --brand: #e5353f;
-    --brand-ink: #ffffff;
+    --bg: #0d1a22;
+    --surface: #13232d;
+    --surface-2: #1a2d39;
+    --ink: #f3ede8;
+    --muted: #a9b4ba;
+    --line: #2a3e4a;
+    --focus: #ffa152;
+    --brand: #f07d2a;
+    --brand-ink: #1a0d03;
+    --viz: #ffa152;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #0b1220;
-  --surface: #131c2e;
-  --surface-2: #18233a;
-  --ink: #eef2f8;
-  --muted: #9aa6ba;
-  --line: #26324a;
-  --focus: #ff6b74;
-  --brand: #e5353f;
-  --brand-ink: #ffffff;
+  --bg: #0d1a22;
+  --surface: #13232d;
+  --surface-2: #1a2d39;
+  --ink: #f3ede8;
+  --muted: #a9b4ba;
+  --line: #2a3e4a;
+  --focus: #ffa152;
+  --brand: #f07d2a;
+  --brand-ink: #1a0d03;
+  --viz: #ffa152;
 }
 
 .logo img {
@@ -60,79 +70,70 @@
   }
 }
 
-/* Gráficas: el rojo del logo un paso más oscuro, para que contraste 3:1 con el fondo (claro y oscuro). */
-:root {
-  --viz: #c8102e;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --viz: #ff6b74;
-  }
-}
-
-:root[data-theme='dark'] {
-  --viz: #ff6b74;
-}
-
-/* La app del cliente (src/components/RewardsApp.tsx): encabezado azul marino, acentos en rojo. */
+/* La app del cliente (src/components/RewardsApp.tsx): cabecera azul marino del escudo, acentos naranja. */
 .rx {
-  --rx-head: #0d2240;
-  --rx-band: #163463;
-  --rx-ink-brand: #c8102e;
-  --rx-card-line: #d5deef;
-  --rx-soft: #eef2f9;
-  --rx-hello: #ffd27a;
-  --rx-gold: #b7860f;
-  --rx-off-ink: #3f4a5c;
-  --rx-empty: #f0f3f8;
-  --rx-empty-icon: #c3cee0;
-  --rx-empty-text: #a8b4c8;
-  --rx-banner-1: linear-gradient(135deg, #163463 0%, #0d2240 60%, #081629 100%);
-  --rx-banner-2: linear-gradient(135deg, #7a0d18 0%, #c8102e 55%, #e5353f 100%);
-  --rx-accent: #e5353f;
+  --rx-font: 'Segoe UI', 'Open Sans', system-ui, -apple-system, sans-serif;
+  --rx-head: #14344a;
+  --rx-band: #1b4560;
+  --rx-ink-brand: #c2560b;
+  --rx-bg: #fffaf5;
+  --rx-ink: #262626;
+  --rx-muted: #7a7069;
+  --rx-line: #f0e2d6;
+  --rx-card-line: #f3d2b3;
+  --rx-soft: #fff0e3;
+  --rx-hello: #ffb877;
+  --rx-gold: #c2560b;
+  --rx-off-ink: #4a4440;
+  --rx-empty: #fff0e3;
+  --rx-empty-icon: #f3c59c;
+  --rx-empty-text: #b9a594;
+  --rx-banner-0: linear-gradient(135deg, #0b1f2c 0%, #14344a 50%, #d9600c 100%);
+  --rx-banner-1: linear-gradient(135deg, #f39237 0%, #ee7520 55%, #c2560b 100%);
+  --rx-banner-2: linear-gradient(135deg, #1b4560 0%, #14344a 60%, #0b1f2c 100%);
+  --rx-accent: #ff9a4a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .rx {
-    --rx-head: #0a1a33;
-    --rx-band: #102a50;
-    --rx-ink-brand: #ff6b74;
-    --rx-bg: #0b1220;
-    --rx-surface: #131c2e;
-    --rx-ink: #eef2f8;
-    --rx-muted: #9aa6ba;
-    --rx-line: #26324a;
-    --rx-card-line: #2c3a56;
-    --rx-soft: #18233a;
-    --rx-gold: #f2c14e;
-    --rx-off: #3a4560;
-    --rx-tab: #8d98ad;
-    --rx-off-ink: #a7b1c4;
-    --rx-empty: #18233a;
-    --rx-empty-icon: #3a4866;
-    --rx-empty-text: #6f7d98;
-    --rx-shade: rgba(11, 18, 32, 0.96);
+    --rx-head: #0f2735;
+    --rx-band: #143344;
+    --rx-ink-brand: #ffa152;
+    --rx-bg: #0d1a22;
+    --rx-surface: #13232d;
+    --rx-ink: #f3ede8;
+    --rx-muted: #a9b4ba;
+    --rx-line: #2a3e4a;
+    --rx-card-line: #2f4553;
+    --rx-soft: #1a2d39;
+    --rx-gold: #ffa152;
+    --rx-off: #3a4d59;
+    --rx-tab: #8fa0aa;
+    --rx-off-ink: #b3bec4;
+    --rx-empty: #1a2d39;
+    --rx-empty-icon: #3d5462;
+    --rx-empty-text: #74868f;
+    --rx-shade: rgba(13, 26, 34, 0.96);
   }
 }
 
 :root[data-theme='dark'] .rx {
-  --rx-head: #0a1a33;
-  --rx-band: #102a50;
-  --rx-ink-brand: #ff6b74;
-  --rx-bg: #0b1220;
-  --rx-surface: #131c2e;
-  --rx-ink: #eef2f8;
-  --rx-muted: #9aa6ba;
-  --rx-line: #26324a;
-  --rx-card-line: #2c3a56;
-  --rx-soft: #18233a;
-  --rx-gold: #f2c14e;
-  --rx-off: #3a4560;
-  --rx-tab: #8d98ad;
-  --rx-off-ink: #a7b1c4;
-  --rx-empty: #18233a;
-  --rx-empty-icon: #3a4866;
-  --rx-empty-text: #6f7d98;
-  --rx-shade: rgba(11, 18, 32, 0.96);
+  --rx-head: #0f2735;
+  --rx-band: #143344;
+  --rx-ink-brand: #ffa152;
+  --rx-bg: #0d1a22;
+  --rx-surface: #13232d;
+  --rx-ink: #f3ede8;
+  --rx-muted: #a9b4ba;
+  --rx-line: #2a3e4a;
+  --rx-card-line: #2f4553;
+  --rx-soft: #1a2d39;
+  --rx-gold: #ffa152;
+  --rx-off: #3a4d59;
+  --rx-tab: #8fa0aa;
+  --rx-off-ink: #b3bec4;
+  --rx-empty: #1a2d39;
+  --rx-empty-icon: #3d5462;
+  --rx-empty-text: #74868f;
+  --rx-shade: rgba(13, 26, 34, 0.96);
 }
