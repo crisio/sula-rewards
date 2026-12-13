@@ -14,6 +14,7 @@ enum TurboRoute: Hashable {
     case agregarTarjeta
     case transferir
     case estado
+    case giftcard(String?)
 }
 
 extension View {
@@ -24,6 +25,7 @@ extension View {
             case .agregarTarjeta: TurboAgregarTarjetaView()
             case .transferir: TurboTransferView()
             case .estado: StatementView()
+            case .giftcard(let id): TurboGiftCardView(cardId: id)
             }
         }
         .customerDestinations()
@@ -116,6 +118,7 @@ struct TurboTabs: View {
             case "tarjeta": nav.open(.agregarTarjeta)
             case "transferir": nav.open(.transferir)
             case "estado": nav.open(.estado)
+            case "giftcard": nav.open(.giftcard(nil))
             default: break
             }
             if defaults.bool(forKey: "turboMenu") { nav.showingMenu = true }

@@ -388,7 +388,7 @@ const TABS = [
 ]
 
 /** Las pantallas que se abren encima, sin la barra de abajo ni el QR flotante. */
-const FULL = /^\/cuenta\/(recargar|qr|estado|transferir)/
+const FULL = /^\/cuenta\/(recargar|qr|estado|transferir|gift-card)/
 
 export default function RewardsApp() {
   const { pathname } = useLocation()
@@ -396,7 +396,7 @@ export default function RewardsApp() {
   const full = FULL.test(pathname)
   // Premios y Comercios son las pantallas de siempre: llevan la cabecera de color encima; Transferir, la de regreso.
   const plainHead = /^\/cuenta\/(premios|comercios)/.test(pathname)
-  const transfer = pathname.startsWith('/cuenta/transferir')
+  const transfer = /^\/cuenta\/(transferir|gift-card)/.test(pathname)
 
   useEffect(() => {
     void preloadPages()

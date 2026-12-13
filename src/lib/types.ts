@@ -336,7 +336,7 @@ export interface WalletSummary {
   phone: string | null
 }
 
-export type WalletMovementKind = 'recarga' | 'pago' | 'envio' | 'recibido'
+export type WalletMovementKind = 'recarga' | 'pago' | 'envio' | 'recibido' | 'giftcard'
 
 /** GET /me/wallet/movements: `cents` y `points` llevan signo (+ entra, − sale). */
 export interface WalletMovement {
@@ -363,6 +363,13 @@ export interface TopUpResult {
 export interface PayCode {
   code: string
   expires_at: string
+}
+
+/** POST /me/wallet/giftcard: el saldo que pasó a una gift card. */
+export interface GiftCardLoadResult {
+  balance_cents: number
+  loaded_cents: number
+  card: CardView
 }
 
 /** POST /me/wallet/transfer */

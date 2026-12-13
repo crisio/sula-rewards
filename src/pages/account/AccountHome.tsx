@@ -40,6 +40,11 @@ function Balance() {
             Transferir
           </Link>
         )}
+        {rules.transfer && (
+          <Link className="btn btn-ghost" to="/cuenta/gift-card">
+            Cargar gift card
+          </Link>
+        )}
       </div>
     </section>
   )

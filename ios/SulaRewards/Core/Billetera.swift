@@ -87,7 +87,7 @@ struct WalletAccount: Decodable {
 /// Un movimiento del estado de cuenta (GET /me/wallet/movements).
 struct WalletMovement: Decodable, Identifiable {
     let id: String
-    /// recarga | pago | envio | recibido
+    /// recarga | pago | envio | recibido | giftcard
     let kind: String
     let cents: Int
     let points: Int
@@ -118,6 +118,7 @@ struct WalletMovement: Decodable, Identifiable {
         case "pago": "Pago"
         case "envio": "Enviaste"
         case "recibido": "Recibiste"
+        case "giftcard": "Gift card"
         default: kind.prefix(1).uppercased() + kind.dropFirst()
         }
     }

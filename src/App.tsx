@@ -29,6 +29,7 @@ const TopUp = lazy(() => import('./pages/account/TopUp'))
 const Statement = lazy(() => import('./pages/account/Statement'))
 const PayQr = lazy(() => import('./pages/account/PayQr'))
 const Transfer = lazy(() => import('./pages/account/Transfer'))
+const GiftCardLoad = lazy(() => import('./pages/account/GiftCardLoad'))
 const Prizes = lazy(() => import('./pages/account/Prizes'))
 const Merchants = lazy(() => import('./pages/account/Merchants'))
 // La app del cliente de ClinPays (marcas con `walletHome`): otro diseño sobre la misma billetera
@@ -94,6 +95,7 @@ export default function App() {
             <Route path="estado" element={<RxEstado />} />
             <Route path="qr" element={<RxMiQr />} />
             <Route path="transferir" element={<Transfer />} />
+            <Route path="gift-card" element={<GiftCardLoad />} />
             <Route path="premios" element={<Prizes />} />
             <Route path="comercios" element={<Merchants />} />
           </Route>
@@ -105,6 +107,7 @@ export default function App() {
             <Route path="estado" element={<Statement />} />
             <Route path="qr" element={<PayQr />} />
             <Route path="transferir" element={<Transfer />} />
+            <Route path="gift-card" element={<GiftCardLoad />} />
             <Route path="premios" element={<Prizes />} />
             <Route path="comercios" element={<Merchants />} />
           </Route>

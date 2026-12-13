@@ -94,6 +94,7 @@ struct TurboComerciosView: View {
 
 struct TurboBilleteraView: View {
     @Environment(WalletStore.self) private var wallet
+    @Environment(BilleteraStore.self) private var billetera
     @Environment(TurboNav.self) private var nav
     @Environment(\.openURL) private var openURL
 
@@ -134,7 +135,17 @@ struct TurboBilleteraView: View {
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(card.rewards > 0 ? Turbo.inkBrand : Theme.ink)
                                 }
-                                if card.program.type != .giftcard {
+                                if card.program.type == .giftcard {
+                                    // Se carga con el saldo de la billetera (donde el saldo es de toda la red).
+                                    if billetera.account?.transfer != false {
+                                        Button {
+                                            nav.open(.giftcard(card.id))
+                                        } label: {
+                                            Label("Cargar con tu saldo", systemImage: "plus")
+                                        }
+                                        .buttonStyle(PillOutlineStyle(height: 44))
+                                    }
+                                } else {
                                     Button {
                                         openURL(Config.cardURL(card.id))
                                     } label: {

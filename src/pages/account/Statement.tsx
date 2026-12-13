@@ -18,6 +18,8 @@ export function title(m: WalletMovement) {
       return m.counterpart ? `Enviaste a ${m.counterpart}` : 'Envío de saldo'
     case 'recibido':
       return m.counterpart ? `Recibiste de ${m.counterpart}` : 'Saldo recibido'
+    case 'giftcard':
+      return m.business ? `Gift card de ${m.business.name}` : 'Carga a gift card'
   }
 }
 

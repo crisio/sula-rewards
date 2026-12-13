@@ -481,9 +481,13 @@ describe('billetera: demo del cliente', () => {
 
     // La tarjeta de ejemplo de Café La Ceiba (la de /demo/info) está en su cuenta.
     const info = await call('/demo/info', { env: DEMO })
-    const cards = (await call('/wallet', { token })).data as { id: string; business: { name: string } }[]
+    const cards = (await call('/wallet', { token })).data as { id: string; business: { name: string }; program: { type: string }; balance_cents: number }[]
     expect(cards.map((k) => k.id)).toContain(info.data.card_id)
     expect(cards.find((k) => k.id === info.data.card_id)!.business.name).toBe('Café La Ceiba')
+    // Y su gift card de Restaurante El Fogón con L 500.00, para cargarla con la billetera.
+    const gift = cards.find((k) => k.program.type === 'giftcard')!
+    expect(gift.business.name).toBe('Restaurante El Fogón')
+    expect(gift.balance_cents).toBe(50_000)
 
     const w = (await call('/me/wallet', { token, env: DEMO })).data
     expect(w).toEqual({
@@ -525,6 +529,13 @@ describe('billetera: demo del cliente', () => {
     const again = await customerSession()
     expect(again.user.id).toBe(user.id)
     expect((await call('/me/wallet', { token: again.token, env: DEMO })).data.balance_cents).toBe(55_000)
+
+    // Carga su gift card con su saldo; entrar otra vez no se la cambia.
+    const loaded = await call('/me/wallet/giftcard', { method: 'POST', token, env: DEMO, json: { card_id: gift.id, amount_cents: 10_000 } })
+    expect(loaded.data).toMatchObject({ balance_cents: 45_000, card: { balance_cents: 60_000 } })
+    await customerSession()
+    const reopened = (await call('/wallet', { token })).data as { id: string; balance_cents: number }[]
+    expect(reopened.filter((k) => k.id === gift.id).map((k) => k.balance_cents)).toEqual([60_000])
   })
 
   it('transfiere a Luis Mejía, paga en Café La Ceiba con su tarjeta y /demo/reset la regresa', async () => {
@@ -553,7 +564,10 @@ describe('billetera: demo del cliente', () => {
     expect((await call('/me/wallet/movements', { token, env: DEMO })).data).toHaveLength(8)
     const newInfo = (await call('/demo/info', { env: DEMO })).data
     expect(newInfo.card_id).not.toBe(info.card_id)
-    expect(((await call('/wallet', { token })).data as { id: string }[]).map((k) => k.id)).toEqual([newInfo.card_id])
+    // De nuevo con su tarjeta de ejemplo (la nueva) y su gift card.
+    const after = (await call('/wallet', { token })).data as { id: string; program: { type: string } }[]
+    expect(after.map((k) => k.id)).toContain(newInfo.card_id)
+    expect(after.map((k) => k.program.type).sort()).toEqual(['giftcard', 'sellos'])
     // Luis vuelve a empezar sin saldo.
     const luisId = await env.DB.prepare("SELECT id FROM users WHERE email = 'cliente2@demo.invalid'").first<string>('id')
     const luisWallet = await env.DB.prepare('SELECT COUNT(*) AS n FROM wallets WHERE user_id = ?').bind(luisId).first<number>('n')
@@ -572,5 +586,67 @@ describe('nota de la recarga con tarjeta', () => {
     expect(cardTopupNote({ brand: 'amex', last4: '0005' })).toBe('American Express terminada en 0005 (prueba)')
     expect(() => cardTopupNote({ brand: 'otra', last4: '1117', number: '6011111111111117' })).toThrow()
     expect(() => cardTopupNote({ brand: 'diners', last4: '1117' })).toThrow()
+  })
+})
+
+describe('billetera: cargar una gift card con el saldo', () => {
+  const load = (token: string, card_id: unknown, amount_cents: unknown, env: Record<string, unknown> = ON) =>
+    call('/me/wallet/giftcard', { method: 'POST', token, json: { card_id, amount_cents }, env })
+
+  /** Una tarjeta del programa, ya en la cuenta del cliente (el negocio la da de alta con su correo). */
+  async function myCard(merchant: string, programId: string, email: string, token: string) {
+    const id = await newCard(merchant, programId, { email })
+    expect((await call('/wallet', { token })).status).toBe(200)
+    return id
+  }
+
+  it('pasa saldo de la billetera a la gift card, sin puntos, con su movimiento en las dos', async () => {
+    const gift = await setupProgram('gc-negocio@test.hn', { type: 'giftcard', name: 'Tarjeta de regalo' })
+    const a = await customer('gc-a@test.hn', 'Ana Turcios')
+    const cardId = await myCard(gift.token, gift.program.id, 'gc-a@test.hn', a.token)
+    await topup(a.token, 50_000)
+
+    const res = await load(a.token, cardId, 12_550)
+    expect(res.status).toBe(200)
+    expect(res.data).toMatchObject({ balance_cents: 37_450, loaded_cents: 12_550, card: { id: cardId, balance_cents: 12_550, program: { type: 'giftcard' } } })
+    expect((await wallet(a.token)).data).toMatchObject({ balance_cents: 37_450, points: 50 })
+
+    const [m] = (await movements(a.token)).data
+    expect(m).toMatchObject({ kind: 'giftcard', cents: -12_550, points: 0, business: { name: gift.business.name }, note: 'Tarjeta de regalo' })
+    const detail = await call(`/wallet/cards/${cardId}`, { token: a.token })
+    expect(detail.data.balance_cents).toBe(12_550)
+    expect(detail.data.movements[0]).toMatchObject({ kind: 'recarga', cents: 12_550 })
+  })
+
+  it('todo o nada: sin saldo suficiente no cambia nada', async () => {
+    const gift = await setupProgram('gc-negocio2@test.hn', { type: 'giftcard', name: 'Tarjeta de regalo' })
+    const a = await customer('gc-b@test.hn')
+    const cardId = await myCard(gift.token, gift.program.id, 'gc-b@test.hn', a.token)
+    await topup(a.token, 20_000)
+    const res = await load(a.token, cardId, 20_001)
+    expect(res.status).toBe(409)
+    expect(res.data.error).toBe('Saldo insuficiente: tienes L 200.00')
+    expect((await wallet(a.token)).data.balance_cents).toBe(20_000)
+    expect((await call(`/wallet/cards/${cardId}`, { token: a.token })).data.balance_cents).toBe(0)
+    expect((await movements(a.token)).data).toHaveLength(1)
+  })
+
+  it('solo gift cards suyas, con un monto válido y solo en «red»', async () => {
+    const gift = await setupProgram('gc-negocio3@test.hn', { type: 'giftcard', name: 'Tarjeta de regalo' })
+    const cafe = await setupProgram('gc-cafe@test.hn', SELLOS)
+    const a = await customer('gc-c@test.hn')
+    const b = await customer('gc-d@test.hn')
+    const mine = await myCard(gift.token, gift.program.id, 'gc-c@test.hn', a.token)
+    const sellos = await myCard(cafe.token, cafe.program.id, 'gc-c@test.hn', a.token)
+    const ajena = await myCard(gift.token, gift.program.id, 'gc-d@test.hn', b.token)
+    await topup(a.token, 50_000)
+
+    expect((await load(a.token, ajena, 1_000)).status).toBe(404)
+    expect((await load(a.token, sellos, 1_000)).data.error).toBe('Con tu saldo solo se cargan gift cards')
+    expect((await load(a.token, mine, 50)).status).toBe(400)
+    expect((await load(a.token, undefined, 1_000)).status).toBe(400)
+    expect((await load(a.token, mine, 1_000, { ...ON, WALLET_SCOPE: 'negocio' })).status).toBe(403)
+    expect((await load(a.token, mine, 1_000, OFF)).status).toBe(404)
+    expect((await wallet(a.token)).data.balance_cents).toBe(50_000)
   })
 })

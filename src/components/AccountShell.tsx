@@ -19,6 +19,7 @@ const ICONS: Record<string, ReactNode> = {
   pago: <path d="M5 8h14l-1 12H6zm4 0V7a3 3 0 0 1 6 0v1" />,
   envio: <path d="M7 17 17 7m-8 0h8v8" />,
   recibido: <path d="M17 7 7 17m8 0H7V9" />,
+  giftcard: <path d="M3 7h18v12H3zm0 4h18M12 7v12M12 7c-1.5-3-5-3-5-1s3.5 1 5 1zm0 0c1.5-3 5-3 5-1s-3.5 1-5 1z" />,
   puntos: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
 }
 

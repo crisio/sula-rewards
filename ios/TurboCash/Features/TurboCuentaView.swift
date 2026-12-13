@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Cuenta (src/pages/rewards/Cuenta.tsx) como lista nativa de iOS: el nivel con su estrella y su avance, los lempiras con
-// «Recargar» y «Enviar saldo», los puntos y el estado de cuenta.
+// «Recargar», «Enviar saldo» y «Cargar gift card», los puntos y el estado de cuenta.
 
 struct TurboCuentaView: View {
     /// Abierta desde Inicio (con el botón de regresar de iOS), no como pestaña.
@@ -39,6 +39,9 @@ struct TurboCuentaView: View {
                     if account.transfer {
                         NavigationLink(value: TurboRoute.transferir) {
                             Label("Enviar saldo", systemImage: "arrow.left.arrow.right")
+                        }
+                        NavigationLink(value: TurboRoute.giftcard(nil)) {
+                            Label("Cargar gift card", systemImage: "giftcard")
                         }
                     }
                 }

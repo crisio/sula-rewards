@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
-import { DEMO_CUSTOMER2_EMAIL, DEMO_CUSTOMER_EMAIL, DEMO_EMAIL, USER_COLUMNS, type AppEnv, type Env, type User } from './env'
+import { DEMO_CUSTOMER2_EMAIL, DEMO_CUSTOMER_EMAIL, DEMO_EMAIL, USER_COLUMNS, type AppEnv, type Env, type Program, type User } from './env'
 import { createSession } from './auth'
+import { createCard } from './cards'
 import { fail } from './errors'
 import { slugify } from './businesses'
 import { DEMO_BUSINESSES, NETWORK_BUSINESSES, pickSlugs, runSeed, SAMPLE_PHONE, type SeedPlan } from './demo'
@@ -29,6 +30,9 @@ const CUSTOMERS = [
 ]
 const CUSTOMER_EMAILS = CUSTOMERS.map((c) => c.email)
 export const isDemoCustomer = (user: Pick<User, 'email'>) => CUSTOMER_EMAILS.includes(user.email.toLowerCase())
+
+/** El comercio de la demo donde Andrea Paz tiene su gift card. */
+const GIFT_BUSINESS = 'Restaurante El Fogón'
 
 /** Los comercios de la demo llevan ids fijos (ver ensureDemo). */
 const demoBusinessId = (name: string) => {
@@ -158,6 +162,17 @@ export async function ensureDemoCustomer(env: Env, { reset = false } = {}): Prom
     .prepare('UPDATE cards SET user_id = ?1 WHERE phone = ?2 AND program_id IN (SELECT id FROM programs WHERE business_id = ?3)')
     .bind(user.id, SAMPLE_PHONE, demoBusinessId(DEMO_BUSINESSES[0].name))
     .run()
+  // Y una gift card de Restaurante El Fogón con L 500.00, para cargarla con el saldo de su billetera. Se crea aquí (y no al
+  // sembrar) para que también salga en una demo que ya estaba sembrada.
+  const gift = await db
+    .prepare("SELECT * FROM programs WHERE business_id = ? AND type = 'giftcard' AND active = 1 ORDER BY created_at LIMIT 1")
+    .bind(demoBusinessId(GIFT_BUSINESS))
+    .first<Program>()
+  if (gift) {
+    const mine = await db.prepare('SELECT id FROM cards WHERE program_id = ? AND phone = ?').bind(gift.id, SAMPLE_PHONE).first('id')
+    if (mine) await db.prepare('UPDATE cards SET user_id = ? WHERE id = ?').bind(user.id, mine).run()
+    else await createCard(env, gift, { customer_name: 'Andrea Paz', phone: SAMPLE_PHONE, email: null }, { initialCents: 50_000, userId: user.id })
+  }
   const hasWallet = await db.prepare('SELECT 1 AS ok FROM wallets WHERE user_id = ?').bind(user.id).first('ok')
   if (reset || !hasWallet) await db.batch(setWalletStatements(db, user.id, demoWallet(Date.now())))
   return user

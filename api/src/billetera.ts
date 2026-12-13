@@ -1,12 +1,12 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
-import { USER_COLUMNS, type AppEnv, type Card, type Env, type Program, type User } from './env'
+import { USER_COLUMNS, type AppEnv, type Business, type Card, type Env, type Program, type User } from './env'
 import { ownedBusiness } from './access'
-import { applyCardAction, cardDetail, createCard } from './cards'
+import { afterCardChange, applyCardAction, cardDetail, cardView, createCard } from './cards'
 import { hmacBase64url, safeEqual } from './crypto'
 import { fail } from './errors'
 import { logoUrl } from './logo'
-import { lempiras, normalizePhone } from './rules'
+import { lempiras, MAX_CENTS, normalizePhone } from './rules'
 
 // Billetera del cliente: saldo en lempiras, puntos que suben de nivel, un QR que cambia cada 30 s para pagar en caja con
 // su saldo (y en el mismo cobro se le suma el sello o los puntos del comercio) o para que le recarguen en efectivo, y su
@@ -23,6 +23,7 @@ import { lempiras, normalizePhone } from './rules'
 //                                      (solo con WALLET_DEMO_TOPUP; «tarjeta» es el checkout de prueba: nunca el número)
 //   POST /me/wallet/pay-code           → { code, expires_at }
 //   POST /me/wallet/transfer           { phone, amount_cents }            (solo en «red»)
+//   POST /me/wallet/giftcard           { card_id, amount_cents }          (solo en «red»: carga una gift card suya)
 //   POST /businesses/:id/wallet/lookup { code }                (el dueño del negocio, en caja)
 //   POST /businesses/:id/wallet/charge { code, amount_cents }
 //   POST /businesses/:id/wallet/topup  { code, amount_cents }  (recarga en efectivo en caja)
@@ -72,7 +73,7 @@ export const LEVELS = [
   { name: 'Platino', min: 15_000 },
 ]
 
-export type WalletKind = 'recarga' | 'pago' | 'envio' | 'recibido'
+export type WalletKind = 'recarga' | 'pago' | 'envio' | 'recibido' | 'giftcard'
 
 interface Wallet {
   user_id: string
@@ -361,6 +362,58 @@ billeteraRoutes.post('/transfer', async (c) => {
     fail(409, `No se puede: su saldo no puede pasar de ${lempiras(MAX_BALANCE)}`)
   }
   return c.json({ balance_cents: wallet.balance_cents, to: { name: displayName(to) } })
+})
+
+// Cargar una gift card suya con el saldo de la billetera (solo en «red»: en «negocio» el saldo ya es de cada negocio).
+// Dos movimientos: «giftcard» (−) en la billetera, con el negocio, y «recarga» (+) en la tarjeta. No da puntos: el
+// dinero ya los dio cuando entró a la billetera.
+billeteraRoutes.post('/giftcard', async (c) => {
+  requireWallet(c)
+  if (walletScope(c.env) === 'negocio') fail(403, 'Aquí el saldo es de cada negocio: la gift card se recarga en su caja')
+  const body = await readBody(c)
+  if (typeof body.card_id !== 'string' || body.card_id === '') fail(400, 'Falta la gift card')
+  const cents = amount(body.amount_cents, 100, MAX_BALANCE, `El monto debe ser de ${lempiras(100)} a ${lempiras(MAX_BALANCE)}`)
+  const db = c.env.DB
+  const me = c.var.user
+  const card = await db.prepare('SELECT * FROM cards WHERE id = ? AND user_id = ?').bind(body.card_id, me.id).first<Card>()
+  if (!card) fail(404, 'No encontramos esa tarjeta en tu cuenta')
+  const program = await db.prepare('SELECT * FROM programs WHERE id = ?').bind(card.program_id).first<Program>()
+  const business = program && (await db.prepare('SELECT * FROM businesses WHERE id = ?').bind(program.business_id).first<Business>())
+  if (!program || !business) fail(404, 'Esa tarjeta ya no existe')
+  if (program.type !== 'giftcard') fail(400, 'Con tu saldo solo se cargan gift cards')
+  if (!program.active) fail(409, 'Esta gift card está pausada')
+  await ensureWallet(db, me.id)
+
+  const now = new Date().toISOString()
+  // Todo o nada: sale de la billetera solo si alcanza y si la tarjeta no pasa de su tope; entra a la tarjeta solo si salió.
+  const [, paid, , loaded] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO wallet_movements (id, user_id, kind, cents, points, business_id, note, created_at)
+         SELECT ?1, user_id, 'giftcard', -?2, 0, ?3, ?4, ?5 FROM wallets
+         WHERE user_id = ?6 AND balance_cents >= ?2 AND (SELECT balance_cents FROM cards WHERE id = ?7) + ?2 <= ?8`,
+      )
+      .bind(crypto.randomUUID(), cents, business.id, program.name, now, me.id, card.id, MAX_CENTS),
+    db.prepare('UPDATE wallets SET balance_cents = balance_cents - ?1 WHERE user_id = ?2 AND changes() = 1 RETURNING balance_cents').bind(cents, me.id),
+    db
+      .prepare(
+        `INSERT INTO movements (id, card_id, kind, cents, by_user)
+         SELECT ?1, id, 'recarga', CAST(?2 AS INTEGER), ?3 FROM cards WHERE id = ?4 AND changes() = 1`,
+      )
+      .bind(crypto.randomUUID(), cents, me.id, card.id),
+    db
+      .prepare('UPDATE cards SET balance_cents = balance_cents + CAST(?1 AS INTEGER), updated_at = ?2 WHERE id = ?3 AND changes() = 1 RETURNING *')
+      .bind(cents, Date.now(), card.id),
+  ])
+  const wallet = paid.results[0] as Pick<Wallet, 'balance_cents'> | undefined
+  const next = loaded.results[0] as Card | undefined
+  if (!wallet || !next) {
+    const mine = await ensureWallet(db, me.id)
+    if (mine.balance_cents < cents) fail(409, `Saldo insuficiente: tienes ${lempiras(mine.balance_cents)}`)
+    fail(409, `La gift card no puede pasar de ${lempiras(MAX_CENTS)}`)
+  }
+  afterCardChange(c, next, program, business)
+  return c.json({ balance_cents: wallet.balance_cents, loaded_cents: cents, card: cardView(c.env, new URL(c.req.url).origin, next, program, business) })
 })
 
 // --- Caja: el dueño del negocio cobra con el QR de la billetera ----------------------------------------------------

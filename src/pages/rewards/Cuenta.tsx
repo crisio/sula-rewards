@@ -59,6 +59,14 @@ export default function Cuenta() {
             </Link>
           )}
         </div>
+        {rules.transfer && (
+          <Link className="rx-card rx-wallet-row" to="/cuenta/gift-card">
+            <span className="rx-figure">
+              <span>Gift cards</span>
+              <strong>Cargar con tu saldo</strong>
+            </span>
+          </Link>
+        )}
         <div className="rx-card rx-wallet-row">
           <CoinPoints size={52} />
           <Link className="rx-figure" to="/cuenta/estado?ver=puntos">
