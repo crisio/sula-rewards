@@ -51,15 +51,15 @@ jobs:
           }
           shot 0-entrar -turbo.tutorial.v1 YES
           shot 1-inicio -turboDemo YES -turbo.tutorial.v1 YES
-          shot 2-cuenta -turboTab cuenta -turbo.tutorial.v1 YES
-          shot 3-recargar -turboRoute recargar -turbo.tutorial.v1 YES
-          shot 4-tarjeta -turboRoute tarjeta -turbo.tutorial.v1 YES
-          shot 5-comercios -turboTab comercios -turbo.tutorial.v1 YES
-          shot 6-premios -turboTab premios -turbo.tutorial.v1 YES
-          shot 7-menu -turboMenu YES -turbo.tutorial.v1 YES
-          shot 8-como-funciona -turbo.tutorial.v1 NO
+          shot 2-cuenta -turboDemo YES -turboTab cuenta -turbo.tutorial.v1 YES
+          shot 3-recargar -turboDemo YES -turboRoute recargar -turbo.tutorial.v1 YES
+          shot 4-tarjeta -turboDemo YES -turboRoute tarjeta -turbo.tutorial.v1 YES
+          shot 5-comercios -turboDemo YES -turboTab comercios -turbo.tutorial.v1 YES
+          shot 6-premios -turboDemo YES -turboTab premios -turbo.tutorial.v1 YES
+          shot 7-menu -turboDemo YES -turboMenu YES -turbo.tutorial.v1 YES
+          shot 8-como-funciona -turboDemo YES -turbo.tutorial.v1 NO
           xcrun simctl ui "$DEV" appearance dark
-          shot 9-inicio-noche -turbo.tutorial.v1 YES
+          shot 9-inicio-noche -turboDemo YES -turbo.tutorial.v1 YES
       - name: Capturas en el log
         run: |
           for f in shots/*.png; do
