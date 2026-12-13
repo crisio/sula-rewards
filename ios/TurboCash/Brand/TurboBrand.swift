@@ -17,7 +17,6 @@ enum Turbo {
     static let hello = Color(hex: 0xFFB877)
     static let soft = Color(light: 0xFFF0E3, dark: 0x1A2D39)
     static let cardLine = Color(light: 0xF3D2B3, dark: 0x2F4553)
-    static let tab = Color(light: 0x8B8B8B, dark: 0x8FA0AA)
 
     /// Los banners de las promociones, como en la web (--rx-banner-0, 1 y 2).
     static let banners: [LinearGradient] = [

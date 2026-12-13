@@ -1,10 +1,10 @@
 import SwiftUI
 
-// Las cuatro pestañas de la web (Inicio, Cuenta, Comercios, Premios) con el QR para pagar al centro, la barra de arriba
-// (menú, escudo y avisos), el menú y los avisos.
+// Las pestañas de la web (Inicio, Cuenta, Comercios, Premios) en la barra nativa de iOS, con «Pagar» al centro (abre
+// el QR para pagar y no cambia de pestaña), la barra de arriba (menú, escudo y avisos), el menú y los avisos.
 
 enum TurboTab: Hashable {
-    case inicio, cuenta, comercios, premios
+    case inicio, cuenta, pagar, comercios, premios
 }
 
 /// Las pantallas propias de Turbo-Cash dentro de cada pestaña.
@@ -69,12 +69,24 @@ struct TurboTabs: View {
     @AppStorage("turbo.tutorial.v1") private var tutorialSeen = false
 
     var body: some View {
-        TabView(selection: $nav.tab) {
-            stack(.inicio) { TurboHomeView() }
-            stack(.cuenta) { TurboCuentaView() }
-            stack(.comercios) { TurboComerciosView() }
-            stack(.premios) { TurboPremiosView() }
+        TabView(selection: selection) {
+            Tab("Inicio", systemImage: "house", value: TurboTab.inicio) {
+                stack(.inicio) { TurboHomeView() }
+            }
+            Tab("Cuenta", systemImage: "creditcard", value: TurboTab.cuenta) {
+                stack(.cuenta) { TurboCuentaView() }
+            }
+            Tab("Pagar", systemImage: "qrcode", value: TurboTab.pagar) {
+                Color.clear
+            }
+            Tab("Comercios", systemImage: "storefront", value: TurboTab.comercios) {
+                stack(.comercios) { TurboComerciosView() }
+            }
+            Tab("Premios", systemImage: "gift", value: TurboTab.premios) {
+                stack(.premios) { TurboPremiosView() }
+            }
         }
+        .tint(Turbo.inkBrand)
         .environment(nav)
         .fullScreenCover(isPresented: $nav.showingQR, onDismiss: { Task { await billetera.refresh() } }) {
             WalletQRView()
@@ -112,74 +124,22 @@ struct TurboTabs: View {
         }
     }
 
+    /// «Pagar» abre el QR encima y deja la pestaña donde estaba; tocar la pestaña de ahora regresa a su inicio.
+    private var selection: Binding<TurboTab> {
+        Binding(get: { nav.tab }, set: { next in
+            if next == .pagar {
+                Haptics.tap()
+                nav.showingQR = true
+            } else {
+                nav.go(next)
+            }
+        })
+    }
+
     private func stack<Content: View>(_ tab: TurboTab, @ViewBuilder content: () -> Content) -> some View {
         NavigationStack(path: Binding(get: { nav.path(tab) }, set: { nav.paths[tab] = $0 })) {
             content().turboDestinations()
         }
-        // El botón del QR sobresale de la barra: margen extra para que lo último de cada pantalla quede a la vista.
-        .contentMargins(.bottom, 36, for: .scrollContent)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            TurboTabBar()
-        }
-        .toolbar(.hidden, for: .tabBar)
-        .tag(tab)
-    }
-}
-
-/// La barra de abajo: Inicio, Cuenta, el QR flotante, Comercios y Premios.
-struct TurboTabBar: View {
-    @Environment(TurboNav.self) private var nav
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            item(.inicio, "Inicio", "house")
-            item(.cuenta, "Cuenta", "creditcard")
-            Button {
-                Haptics.tap()
-                nav.showingQR = true
-            } label: {
-                Image(systemName: "qrcode")
-                    .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 66, height: 66)
-                    .background(Turbo.navy, in: .circle)
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.18)))
-                    .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
-            }
-            .buttonStyle(.plain)
-            .offset(y: -18)
-            .frame(maxWidth: .infinity)
-            .accessibilityLabel("Mi QR para pagar")
-            item(.comercios, "Comercios", "storefront")
-            item(.premios, "Premios", "gift")
-        }
-        .padding(.top, 8)
-        .padding(.horizontal, 6)
-        .background {
-            Theme.surface
-                .shadow(color: .black.opacity(0.06), radius: 10, y: -2)
-                .ignoresSafeArea(edges: .bottom)
-        }
-    }
-
-    private func item(_ tab: TurboTab, _ title: String, _ icon: String) -> some View {
-        let on = nav.tab == tab
-        return Button {
-            nav.go(tab)
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: on ? "\(icon).fill" : icon)
-                    .font(.system(size: 22))
-                    .frame(height: 26)
-                Text(title)
-                    .font(TurboFont.font(13, on ? .bold : .semibold, relativeTo: .caption))
-            }
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(on ? Turbo.inkBrand : Turbo.tab)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
