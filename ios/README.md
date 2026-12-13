@@ -86,4 +86,5 @@ cliente de la web de la marca `turbocash` (`src/components/RewardsApp.tsx`) hech
   ClinPays. La letra es Open Sans (`TurboCash/Fonts`, licencia OFL), la más parecida a la Segoe UI de la presentación.
 - Las tarjetas que agrega el cliente solo viven en la memoria de la app (marca, últimos 4 dígitos y nombre); a la API
   llegan la marca y los últimos 4 dígitos.
-- Para publicarla hace falta crear la app con ese bundle ID en App Store Connect (ver `docs/app-store.md`).
+- Se sube a TestFlight desde GitHub Actions (workflow **iOS TestFlight**): pasos, ficha y etiquetas de privacidad en
+  `docs/turbocash-app-store.md`.

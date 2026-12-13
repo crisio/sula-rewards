@@ -1,0 +1,93 @@
+name: iOS TestFlight
+
+# Firma y sube una app de iPhone a App Store Connect (TestFlight). Se lanza a mano:
+#   gh api repos/crisio/sula-rewards/actions/workflows/ios-testflight.yml/dispatches -f ref=main -f inputs[app]=TurboCash
+# Firma con la llave de la API de App Store Connect (firma automática de Xcode, sin certificados en el repo).
+# Secretos: ASC_KEY_ID, ASC_ISSUER_ID y ASC_KEY_P8 (el contenido del archivo .p8). Sin ellos solo comprueba que el
+# archivo de Release se arma, sin firmar ni subir. Pasos en docs/turbocash-app-store.md.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App que se sube
+        type: choice
+        options: [TurboCash, SulaRewards]
+        default: TurboCash
+
+concurrency:
+  group: ios-testflight-${{ inputs.app }}
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      SCHEME: ${{ inputs.app }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      # El número de build sube solo en cada corrida; App Store Connect no acepta uno repetido.
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versión de Xcode
+        run: xcodebuild -version
+      - name: Llave de App Store Connect
+        id: key
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::warning::Faltan ASC_KEY_ID, ASC_ISSUER_ID o ASC_KEY_P8: solo se arma el archivo de Release, sin firmar ni subir."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          chmod 600 "$KEY"
+          echo "path=$KEY" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Armar sin firmar (falta la llave)
+        if: steps.key.outputs.ready != 'true'
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project ios/SulaRewards.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -5
+      - name: Armar y firmar
+        if: steps.key.outputs.ready == 'true'
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project ios/SulaRewards.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${{ steps.key.outputs.path }}" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" 2>&1 | tail -20
+      - name: Subir a App Store Connect
+        if: steps.key.outputs.ready == 'true'
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${{ steps.key.outputs.path }}" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tail -20
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$RUNNER_TEMP/app.xcarchive/Info.plist")
+          echo "### $SCHEME $VERSION ($BUILD_NUMBER) subida a App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+          echo "Aparece en TestFlight cuando Apple termina de procesarla (10 a 30 minutos)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Borrar la llave
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

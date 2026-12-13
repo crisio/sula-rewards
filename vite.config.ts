@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync, copyFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -115,6 +115,33 @@ function brandPwa(id: string, base: string): Plugin {
   }
 }
 
+/**
+ * Las páginas propias de una marca (brands/<id>/public/: privacidad, soporte, borrar cuenta) en lugar de las de Sula
+ * Rewards (public/). En desarrollo se sirven desde ahí; al compilar, se copian encima de las de public/.
+ */
+function brandPublic(id: string): Plugin {
+  const dir = resolve(brandDir(id), 'public')
+  const files = existsSync(dir) ? readdirSync(dir) : []
+  let outDir = 'dist'
+  return {
+    name: 'brand-public',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir)
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = req.url?.split('?')[0].split('/').pop()
+        if (!name || !files.includes(name)) return next()
+        res.setHeader('content-type', 'text/html; charset=utf-8')
+        res.end(readFileSync(resolve(dir, name)))
+      })
+    },
+    writeBundle() {
+      for (const name of files) copyFileSync(resolve(dir, name), resolve(outDir, name))
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const brand = env.VITE_BRAND || 'sula'
@@ -122,7 +149,7 @@ export default defineConfig(({ mode }) => {
   const base = env.VITE_BASE || '/sula-rewards/'
   return {
     base,
-    plugins: [react(), brandHtml(brand), brandPwa(brand, base), ocrAssets()],
+    plugins: [react(), brandHtml(brand), brandPwa(brand, base), ocrAssets(), brandPublic(brand)],
     resolve: { alias: { '@brand': brandDir(brand) } },
   }
 })

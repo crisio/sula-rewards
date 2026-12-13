@@ -35,7 +35,8 @@ Empujar a `main` publica solo, según lo que cambió:
 | `deploy-api.yml` | La API de Sula Rewards (`sula-rewards-api`) y sus migraciones |
 | `deploy-brands.yml` | La API y la web de cada marca con `deploy` en su `brand.json` (hoy ClinPays Rewards) |
 | `android.yml` | Pruebas, lint, APK de cada marca y AAB de Sula Rewards (artefactos) |
-| `ios.yml` | Compila la app de iPhone |
+| `ios.yml` | Compila las apps de iPhone (Sula Rewards y Turbo-Cash) |
+| `ios-testflight.yml` | A mano: firma y sube una app de iPhone a TestFlight (`docs/turbocash-app-store.md`) |
 
 Para lanzar uno a mano: `gh api repos/crisio/sula-rewards/actions/workflows/<archivo>/dispatches -f ref=main`
 (en `deploy-brands.yml` se puede agregar `-f inputs[brand]=<id>`). Revisa el resultado con
@@ -45,7 +46,7 @@ Secretos que usan: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `AUTH_SECRET
 `APPLE_PASS_CERT`/`APPLE_PASS_KEY`/`APPLE_WWDR_CERT`, `REVIEW_EMAIL`/`REVIEW_CODE`, `APPLE_SIGNIN_KEY`,
 `ANTHROPIC_API_KEY` (asistente de Claude), `APNS_KEY`/`APNS_KEY_ID` (avisos de Apple Wallet, opcional: ver
 `docs/wallet.md`) y, para firmar Android, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. La variable `VITE_API_URL` es la API de Sula Rewards.
+`ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD` y, para subir a TestFlight, `ASC_KEY_ID`, `ASC_ISSUER_ID` y `ASC_KEY_P8`. La variable `VITE_API_URL` es la API de Sula Rewards.
 
 ## Estilo de la web
 
